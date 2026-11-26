@@ -205,6 +205,34 @@ function(this)
           },
         },
       },
+      diskReadLatency: {
+        name: 'Disk read latency',
+        nameShort: 'Read latency',
+        type: 'raw',
+        description: 'Average time per read operation',
+        unit: 's',
+        sources: {
+          // v0.20.0 to v0.32.1 export these counters with the same names and meaning, so one source serves every metricsSource.
+          prometheus: {
+            expr: 'rate(windows_logical_disk_read_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) / rate(windows_logical_disk_reads_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s])',
+            legendCustomTemplate: '{{ volume }} read latency',
+          },
+        },
+      },
+      diskWriteLatency: {
+        name: 'Disk write latency',
+        nameShort: 'Write latency',
+        type: 'raw',
+        description: 'Average time per write operation',
+        unit: 's',
+        sources: {
+          // v0.20.0 to v0.32.1 export these counters with the same names and meaning, so one source serves every metricsSource.
+          prometheus: {
+            expr: 'rate(windows_logical_disk_write_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) / rate(windows_logical_disk_writes_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s])',
+            legendCustomTemplate: '{{ volume }} write latency',
+          },
+        },
+      },
       diskReads: {
         name: 'Disk reads',
         nameShort: 'Reads',

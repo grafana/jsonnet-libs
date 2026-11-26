@@ -63,6 +63,24 @@ groups:
           for: 5m
           labels:
             severity: critical
+        - alert: WindowsDiskReadLatencyHigh
+          annotations:
+            description: Volume {{ $labels.volume }} on {{ $labels.instance }} has averaged more than 0.05 seconds per read operation for 15 minutes. The current value is {{ $value | humanizeDuration }}.
+            summary: Windows disk read latency is high.
+          expr: |
+            (rate(windows_logical_disk_read_seconds_total{volume!~"HarddiskVolume.*", }[5m]) / rate(windows_logical_disk_reads_total{volume!~"HarddiskVolume.*", }[5m])) > 0.05
+          for: 15m
+          labels:
+            severity: warning
+        - alert: WindowsDiskWriteLatencyHigh
+          annotations:
+            description: Volume {{ $labels.volume }} on {{ $labels.instance }} has averaged more than 0.05 seconds per write operation for 15 minutes. The current value is {{ $value | humanizeDuration }}.
+            summary: Windows disk write latency is high.
+          expr: |
+            (rate(windows_logical_disk_write_seconds_total{volume!~"HarddiskVolume.*", }[5m]) / rate(windows_logical_disk_writes_total{volume!~"HarddiskVolume.*", }[5m])) > 0.05
+          for: 15m
+          labels:
+            severity: warning
         - alert: WindowsNTPClientDelay
           annotations:
             description: Round-trip time of NTP client on instance {{ $labels.instance }} is greater than 1 second. Delay is {{ printf "%.2f" $value }} sec.

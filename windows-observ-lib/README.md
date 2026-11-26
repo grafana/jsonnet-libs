@@ -72,6 +72,7 @@ local config = (import 'config.libsonnet')._config;
     alertsCPUThresholdWarning: '90',
     alertMemoryUsageThresholdCritical: '90',
     alertDiskUsageThresholdCritical: '90',
+    alertsDiskLatencyThresholdWarning: '0.05',  // seconds per read or write operation
     // set to false to disable logs dashboard and logs annotations
     enableLokiLogs: true,
     extraLogLabels: ['channel', 'source', 'keywords', 'level'],
