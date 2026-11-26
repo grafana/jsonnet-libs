@@ -65,3 +65,62 @@ tests:
               description: |
                 CPU usage on host host1 is above 90%. The current value is 95.00%.
               summary: 'High CPU usage on Windows host.'
+
+  # A v0.31 host (name label) and a v0.32 host (device_id label) each fire once.
+  - interval: 1m
+    input_series:
+      - series: 'windows_diskdrive_status{instance="host1", name="PHYSICALDRIVE0", status="OK"}'
+        values: '0x30'
+      - series: 'windows_diskdrive_status{instance="host1", name="PHYSICALDRIVE1", status="OK"}'
+        values: '1x30'
+      - series: 'windows_diskdrive_status{instance="host2", device_id="PHYSICALDRIVE0", status="OK"}'
+        values: '0x30'
+      - series: 'windows_diskdrive_status{instance="host2", device_id="PHYSICALDRIVE1", status="OK"}'
+        values: '1x30'
+
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: WindowsDiskDriveNotHealthy
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: host1
+              name: PHYSICALDRIVE0
+              status: OK
+            exp_annotations:
+              description: 'Windows disk PHYSICALDRIVE0 is not in a healthy state. Its status is not OK.'
+              summary: 'Windows physical disk is not healthy.'
+          - exp_labels:
+              severity: critical
+              instance: host2
+              name: PHYSICALDRIVE0
+              device_id: PHYSICALDRIVE0
+              status: OK
+            exp_annotations:
+              description: 'Windows disk PHYSICALDRIVE0 is not in a healthy state. Its status is not OK.'
+              summary: 'Windows physical disk is not healthy.'
+
+  # host1 is down for 3m and host2 for 16m around the reboot. Both fire.
+  - interval: 1m
+    input_series:
+      - series: 'windows_system_boot_time_timestamp{instance="host1"}'
+        values: '0x36 _ _ _ 2340x20'
+      - series: 'windows_system_boot_time_timestamp{instance="host2"}'
+        values: '0x23 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 2340x20'
+
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: WindowsNodeHasRebooted
+        exp_alerts:
+          - exp_labels:
+              severity: info
+              instance: host1
+            exp_annotations:
+              description: 'Node host1 has rebooted 360 seconds ago.'
+              summary: 'Node has rebooted.'
+          - exp_labels:
+              severity: info
+              instance: host2
+            exp_annotations:
+              description: 'Node host2 has rebooted 360 seconds ago.'
+              summary: 'Node has rebooted.'

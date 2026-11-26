@@ -52,10 +52,14 @@ groups:
             severity: critical
         - alert: WindowsDiskDriveNotHealthy
           annotations:
-            description: Windows disk {{ $labels.name }} is not in healthy state, currently in '{{ $labels.status }}' status.
+            description: Windows disk {{ $labels.name }} is not in a healthy state. Its status is not OK.
             summary: Windows physical disk is not healthy.
           expr: |
-            (windows_disk_drive_status{status="OK"}) != 1
+            (label_replace(windows_diskdrive_status{device_id!="", status="OK"}, "name", "$1", "device_id", "(.+)")
+            or
+            windows_diskdrive_status{name!="", status="OK"}
+            or
+            windows_diskdrive_status{name!="", status="OK"} or windows_disk_drive_status{status="OK"}) != 1
           for: 5m
           labels:
             severity: critical
@@ -90,11 +94,11 @@ groups:
             or
             time() - windows_system_system_up_time{}) < 600
             and
-            ((time() - windows_system_boot_time_timestamp_seconds{} offset 10m)
+            last_over_time((time() - windows_system_boot_time_timestamp_seconds{}
             or
-            (time() - windows_system_boot_time_timestamp{} offset 10m)
+            time() - windows_system_boot_time_timestamp{}
             or
-            (time() - windows_system_system_up_time{} offset 10m)) > 600
+            time() - windows_system_system_up_time{})[1h:1m] offset 10m) > 600
           labels:
             severity: info
         - alert: WindowsServiceNotHealthy

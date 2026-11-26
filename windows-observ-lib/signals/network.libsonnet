@@ -138,11 +138,11 @@ function(this)
         name: 'Network interface status',
         nameShort: 'Status',
         type: 'gauge',
-        description: 'Network interface status (1=up, 0=down)',
+        description: 'Network interface status (1=up, 0=not up)',
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_net_interface_status{%(queriesSelector)s}',
+            expr: 'windows_net_nic_operation_status{status="up", %(queriesSelector)s}',
             legendCustomTemplate: '{{ nic }}',
             valueMappings: [
               {
@@ -154,7 +154,7 @@ function(this)
                     index: 1,
                   },
                   '0': {
-                    text: 'Down',
+                    text: 'Not up',
                     color: 'light-red',
                     index: 0,
                   },

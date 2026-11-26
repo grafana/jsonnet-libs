@@ -112,7 +112,7 @@ function(this)
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_system_exceptions_total{%(queriesSelector)s}',
+            expr: 'windows_system_exception_dispatches_total{%(queriesSelector)s}',
           },
         },
       },
@@ -183,7 +183,7 @@ function(this)
       timeAdjustments: {
         name: 'Time adjustments',
         nameShort: 'Time adjustments',
-        type: 'counter',
+        type: 'gauge',
         description: 'Total adjustment made to the local system clock frequency by W32Time in parts per billion (PPB) units',
         unit: 'short',
         sources: {
@@ -197,11 +197,14 @@ function(this)
             legendCustomTemplate: 'Time adjustments',
           },
           // https://github.com/prometheus-community/windows_exporter/pull/1910
-          prometheus_pre_0_31: {
+          // v0.30.6 backports the rename to ppb, so v0.30.x hosts export either name.
+          prometheus_pre_0_31: self.prometheus_pre_0_30 {
+            expr: 'windows_time_clock_frequency_adjustment_ppb{%(queriesSelector)s} or windows_time_clock_frequency_adjustment_ppb_total{%(queriesSelector)s}',
+          },
+          prometheus_pre_0_30: {
             expr: 'windows_time_clock_frequency_adjustment_ppb_total{%(queriesSelector)s}',
             legendCustomTemplate: 'Time adjustments',
           },
-          prometheus_pre_0_30: self.prometheus_pre_0_32,
         },
       },
       osTimezone: {

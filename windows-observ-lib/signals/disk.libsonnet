@@ -238,8 +238,13 @@ function(this)
         description: 'Physical disk drive status',
         unit: 'short',
         sources: {
-          prometheus: {
-            expr: 'windows_disk_drive_status{%(queriesSelector)s}',
+          // windows_exporter v0.32.0 replaces the name label with device_id. Copy it to name for the legend and alert.
+          prometheus: self.prometheus_pre_0_32 {
+            expr: 'label_replace(windows_diskdrive_status{device_id!="", %(queriesSelector)s}, "name", "$1", "device_id", "(.+)")',
+          },
+          // name!="" keeps v0.32.0 series out, so the default list does not return them twice.
+          prometheus_pre_0_32: {
+            expr: 'windows_diskdrive_status{name!="", %(queriesSelector)s}',
             legendCustomTemplate: '{{ name }}',
             valueMappings: [
               {
@@ -258,6 +263,10 @@ function(this)
                 },
               },
             ],
+          },
+          prometheus_pre_0_31: self.prometheus_pre_0_32,
+          prometheus_pre_0_30: self.prometheus_pre_0_32 {
+            expr: 'windows_diskdrive_status{name!="", %(queriesSelector)s} or windows_disk_drive_status{%(queriesSelector)s}',
           },
         },
       },
