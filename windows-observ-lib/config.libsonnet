@@ -25,6 +25,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   // optional
   ignoreVolumes: 'HarddiskVolume.*',
   alertsCPUThresholdWarning: '90',
+  alertsCPUSaturationThresholdWarning: '2',  // threads waiting per logical processor
   alertMemoryUsageThresholdCritical: '90',
   alertDiskUsageThresholdCritical: '90',
   alertsDiskLatencyThresholdWarning: '0.05',  // seconds per read or write operation

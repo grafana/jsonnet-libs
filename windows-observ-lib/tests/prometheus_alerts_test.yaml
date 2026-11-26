@@ -242,7 +242,7 @@ tests:
         values: '0x40'
 
     alert_rule_test:
-      # At 15m the alert is still pending, which checks the 15m `for`.
+      # A missing `for` fires at 15m and fails here.
       - eval_time: 15m
         alertname: WindowsNetworkErrors
         exp_alerts: []
@@ -256,3 +256,46 @@ tests:
             exp_annotations:
               description: 'Packet errors on interface eth0 on host1 have exceeded 1% of all packets for 15 minutes. The current value is 2.00%.'
               summary: 'Windows network packet errors are high.'
+
+  # host1 queues 2.5 threads per processor. host2 queues exactly 2, which is not above the threshold.
+  # host3 reports processors through the pre-v0.30 cs metric.
+  # host4 peaks at 3 every third minute but averages 2 or less, so only the average keeps it out.
+  # The series start at 1m, so the alert is pending at 15m and firing at 30m.
+  - interval: 1m
+    input_series:
+      - series: 'windows_system_processor_queue_length{instance="host1"}'
+        values: '_ 10x40'
+      - series: 'windows_cpu_logical_processor{instance="host1"}'
+        values: '_ 4x40'
+      - series: 'windows_system_processor_queue_length{instance="host2"}'
+        values: '_ 8x40'
+      - series: 'windows_cpu_logical_processor{instance="host2"}'
+        values: '_ 4x40'
+      - series: 'windows_system_processor_queue_length{instance="host3"}'
+        values: '_ 6x40'
+      - series: 'windows_cs_logical_processors{instance="host3"}'
+        values: '_ 2x40'
+      - series: 'windows_system_processor_queue_length{instance="host4"}'
+        values: '_ 4 4 12 4 4 12 4 4 12 4 4 12 4 4 12 4 4 12 4 4 12 4 4 12 4 4 12 4 4 12 4 4 12 4 4 12 4 4 12 4'
+      - series: 'windows_cpu_logical_processor{instance="host4"}'
+        values: '_ 4x40'
+
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: WindowsCPUSaturation
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: WindowsCPUSaturation
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: 'More than 2 threads per logical processor have been waiting for CPU time on host1 for 15 minutes. The current value is 2.50.'
+              summary: 'Windows processor queue is long.'
+          - exp_labels:
+              severity: warning
+              instance: host3
+            exp_annotations:
+              description: 'More than 2 threads per logical processor have been waiting for CPU time on host3 for 15 minutes. The current value is 3.00.'
+              summary: 'Windows processor queue is long.'
