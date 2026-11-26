@@ -111,6 +111,26 @@
                    },
                  },
                  {
+                   alert: 'WindowsCPUSaturation',
+                   // The queue length is an instantaneous sample, so it is averaged.
+                   // 5m instead of the cpu group's 2m, as upstream does, so one quiet sample does not restart the 15m `for`.
+                   expr: |||
+                     (%(queue)s) / ((%(cores)s) > 0) > %(threshold)s
+                   ||| % {
+                     queue: signals.cpu.cpuQueueLength.withAlertsInterval('5m').withExprWrappersMixin(['avg_over_time(', '[%(interval)s])']).asRuleExpression(),
+                     cores: signals.system.cpuCount.asRuleExpression(),
+                     threshold: config.alertsCPUSaturationThresholdWarning,
+                   },
+                   'for': '15m',
+                   labels: {
+                     severity: 'warning',
+                   },
+                   annotations: {
+                     summary: 'Windows processor queue is long.',
+                     description: 'More than %s threads per logical processor have been waiting for CPU time on {{ $labels.%s }} for 15 minutes. The current value is {{ printf "%%.2f" $value }}.' % [config.alertsCPUSaturationThresholdWarning, instanceLabel],
+                   },
+                 },
+                 {
                    alert: 'WindowsMemoryHighUtilization',
                    expr: |||
                      (%s) > %s

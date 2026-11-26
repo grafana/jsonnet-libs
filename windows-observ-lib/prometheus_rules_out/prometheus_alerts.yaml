@@ -14,6 +14,19 @@ groups:
           keep_firing_for: 5m
           labels:
             severity: warning
+        - alert: WindowsCPUSaturation
+          annotations:
+            description: More than 2 threads per logical processor have been waiting for CPU time on {{ $labels.instance }} for 15 minutes. The current value is {{ printf "%.2f" $value }}.
+            summary: Windows processor queue is long.
+          expr: |
+            (avg_over_time(
+              windows_system_processor_queue_length{}
+            [5m])) / ((windows_cpu_logical_processor{}
+            or
+            windows_cs_logical_processors{}) > 0) > 2
+          for: 15m
+          labels:
+            severity: warning
         - alert: WindowsMemoryHighUtilization
           annotations:
             description: |
