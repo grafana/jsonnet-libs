@@ -124,3 +124,49 @@ tests:
             exp_annotations:
               description: 'Node host2 has rebooted 360 seconds ago.'
               summary: 'Node has rebooted.'
+
+  # windows_exporter v0.32.0 and later. Only svc_stopped fires: svc_running runs, svc_manual is manual and svc_trigger is trigger-start.
+  - interval: 1m
+    input_series:
+      - series: 'windows_service_state{instance="host1", service="svc_stopped", state="running"}'
+        values: '0x40'
+      - series: 'windows_service_state{instance="host1", service="svc_running", state="running"}'
+        values: '1x40'
+      - series: 'windows_service_state{instance="host1", service="svc_manual", state="running"}'
+        values: '0x40'
+      - series: 'windows_service_state{instance="host1", service="svc_trigger", state="running"}'
+        values: '0x40'
+      - series: 'windows_service_start_mode{instance="host1", service="svc_stopped", start_mode="auto"}'
+        values: '1x40'
+      - series: 'windows_service_start_mode{instance="host1", service="svc_running", start_mode="auto"}'
+        values: '1x40'
+      - series: 'windows_service_start_mode{instance="host1", service="svc_manual", start_mode="auto"}'
+        values: '0x40'
+      - series: 'windows_service_start_mode{instance="host1", service="svc_manual", start_mode="manual"}'
+        values: '1x40'
+      - series: 'windows_service_start_mode{instance="host1", service="svc_trigger", start_mode="auto"}'
+        values: '1x40'
+      - series: 'windows_service_info{instance="host1", service="svc_stopped", display_name="Stopped", run_as="LocalSystem", path_name="C:/stopped.exe", delayed_start="false", trigger_start="false"}'
+        values: '1x40'
+      - series: 'windows_service_info{instance="host1", service="svc_trigger", display_name="Trigger", run_as="LocalSystem", path_name="C:/trigger.exe", delayed_start="false", trigger_start="true"}'
+        values: '1x40'
+      # host2 uses the v0.31 name label, so service!="" keeps it out.
+      - series: 'windows_service_state{instance="host2", name="svc_stopped", state="running"}'
+        values: '0x40'
+      - series: 'windows_service_start_mode{instance="host2", name="svc_stopped", start_mode="auto"}'
+        values: '1x40'
+      - series: 'windows_service_info{instance="host2", name="svc_stopped", display_name="Stopped", run_as="LocalSystem", path_name="C:/stopped.exe"}'
+        values: '1x40'
+
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: WindowsServiceNotRunning
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+              service: svc_stopped
+              start_mode: auto
+            exp_annotations:
+              description: 'Service svc_stopped on host1 starts automatically but has not been running for 15 minutes.'
+              summary: 'Windows automatic service is not running.'

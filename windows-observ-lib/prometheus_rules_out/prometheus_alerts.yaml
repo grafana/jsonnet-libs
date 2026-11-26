@@ -101,6 +101,17 @@ groups:
             time() - windows_system_system_up_time{})[1h:1m] offset 10m) > 600
           labels:
             severity: info
+        - alert: WindowsServiceNotRunning
+          annotations:
+            description: Service {{ $labels.service }} on {{ $labels.instance }} starts automatically but has not been running for 15 minutes.
+            summary: Windows automatic service is not running.
+          expr: |
+            windows_service_start_mode{service!="", start_mode="auto", } == 1
+            and ignoring (start_mode, state) (windows_service_state{service!="", state="running", } == 0)
+            unless ignoring (start_mode, display_name, run_as, path_name, delayed_start, trigger_start) (windows_service_info{service!="", trigger_start="true", } == 1)
+          for: 15m
+          labels:
+            severity: warning
         - alert: WindowsServiceNotHealthy
           annotations:
             description: Windows service {{ $labels.name }} is not in healthy state, currently in '{{ $labels.status }}'.
