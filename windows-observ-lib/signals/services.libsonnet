@@ -61,6 +61,24 @@ function(this)
           },
         },
       },
+      serviceAutoNotRunning: {
+        name: 'Automatic service not running',
+        nameShort: 'Not running',
+        type: 'raw',
+        description: 'Service that starts automatically but is not running. Trigger-start services are skipped.',
+        unit: 'short',
+        sources: {
+          // windows_exporter v0.32.0 adds trigger_start. Older sources fall back to this one. service!="" keeps their name-labelled series out.
+          prometheus: {
+            expr: |||
+              windows_service_start_mode{service!="", start_mode="auto", %(queriesSelector)s} == 1
+              and ignoring (start_mode, state) (windows_service_state{service!="", state="running", %(queriesSelector)s} == 0)
+              unless ignoring (start_mode, display_name, run_as, path_name, delayed_start, trigger_start) (windows_service_info{service!="", trigger_start="true", %(queriesSelector)s} == 1)
+            |||,
+            legendCustomTemplate: '{{ service }}',
+          },
+        },
+      },
 
       ntpDelay: {
         name: 'NTP round trip delay',

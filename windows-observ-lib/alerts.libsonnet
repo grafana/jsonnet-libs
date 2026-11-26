@@ -241,6 +241,22 @@
                    },
                  },
                ]
+               // The rule only has a v0.32.0 source.
+               + (if std.member(config.metricsSource, 'prometheus') then
+                    [
+                      {
+                        alert: 'WindowsServiceNotRunning',
+                        expr: signals.services.serviceAutoNotRunning.asRuleExpression(),
+                        'for': '15m',
+                        labels: {
+                          severity: 'warning',
+                        },
+                        annotations: {
+                          summary: 'Windows automatic service is not running.',
+                          description: 'Service {{ $labels.service }} on {{ $labels.%s }} starts automatically but has not been running for 15 minutes.' % instanceLabel,
+                        },
+                      },
+                    ] else [])
                + (if std.member(config.metricsSource, 'prometheus_pre_0_30') then
                     [
                       {
