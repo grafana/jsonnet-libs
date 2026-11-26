@@ -56,9 +56,9 @@
           config.alertsHighPasswordChanges,
         ],
         'for': '5m',
+        keep_firing_for: '24h',
         labels: {
           severity: 'warning',
-          keep_firing_for: '24h',
         },
         annotations: {
           summary: 'There is a high number of password changes. This may indicate unauthorized changes or attacks.',
@@ -184,7 +184,7 @@
                    },
                    annotations: {
                      summary: 'Windows physical disk is not healthy.',
-                     description: "Windows disk {{ $labels.name }} is not in healthy state, currently in '{{ $labels.status }}' status.",
+                     description: 'Windows disk {{ $labels.name }} is not in a healthy state. Its status is not OK.',
                    },
                  },
                  {
@@ -223,13 +223,14 @@
                  },
                  {
                    alert: 'WindowsNodeHasRebooted',
+                   // last_over_time keeps the pre-reboot uptime when the host was down for longer than the 5m lookback.
                    expr: |||
                      (%s) < 600
                      and
-                     (%s) > 600
+                     last_over_time((%s)[1h:1m] offset 10m) > 600
                    ||| % [
                      signals.system.uptime.asRuleExpression(),
-                     signals.system.uptime.withOffset('10m').asRuleExpression(),
+                     signals.system.uptime.asRuleExpression(),
                    ],
                    labels: {
                      severity: 'info',
@@ -240,26 +241,26 @@
                    },
                  },
                ]
-               + if std.member(config.metricsSource, 'prometheus_pre_0_30') then
-                 [
-                   {
-                     alert: 'WindowsServiceNotHealthy',
-                     expr: |||
-                       (%s) > 0
-                     ||| % [
-                       signals.services.serviceNotHealthy.asRuleExpression(),
-                     ],
-                     'for': '5m',
-                     labels: {
-                       severity: 'critical',
-                     },
-                     annotations: {
-                       summary: 'Windows service is not healthy.',
-                       description: "Windows service {{ $labels.name }} is not in healthy state, currently in '{{ $labels.status }}'.",
-                     },
-                   },
-                 ] else []
-                        + if config.enableADDashboard then ADAlerts else [],
+               + (if std.member(config.metricsSource, 'prometheus_pre_0_30') then
+                    [
+                      {
+                        alert: 'WindowsServiceNotHealthy',
+                        expr: |||
+                          (%s) > 0
+                        ||| % [
+                          signals.services.serviceNotHealthy.asRuleExpression(),
+                        ],
+                        'for': '5m',
+                        labels: {
+                          severity: 'critical',
+                        },
+                        annotations: {
+                          summary: 'Windows service is not healthy.',
+                          description: "Windows service {{ $labels.name }} is not in healthy state, currently in '{{ $labels.status }}'.",
+                        },
+                      },
+                    ] else [])
+               + (if config.enableADDashboard then ADAlerts else []),
       },
     ],
   },
