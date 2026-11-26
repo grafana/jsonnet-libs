@@ -11,6 +11,7 @@ function(this)
     aggFunction: 'avg',
     discoveryMetric: {
       prometheus: 'windows_ad_replication_pending_operations',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       replicationPendingOperations: {

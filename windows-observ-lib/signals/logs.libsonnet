@@ -17,6 +17,7 @@ function(this)
     aggFunction: 'avg',
     discoveryMetric: {
       prometheus: 'windows_logical_disk_size_bytes',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       serviceFailedLogs: {

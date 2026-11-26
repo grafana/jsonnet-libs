@@ -11,6 +11,7 @@ function(this)
     rangeFunction: 'irate',
     discoveryMetric: {
       prometheus: 'windows_os_info',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       osInfo: {
@@ -186,7 +187,12 @@ function(this)
         description: 'Total adjustment made to the local system clock frequency by W32Time in parts per billion (PPB) units',
         unit: 'short',
         sources: {
-          prometheus: {
+          // windows_exporter v0.32.0 renames the ppb gauge to a ratio (ppb * 1e-9). Scale it back to ppb.
+          prometheus: self.prometheus_pre_0_32 {
+            expr: 'windows_time_clock_frequency_adjustment_ratio{%(queriesSelector)s}',
+            exprWrappers: [['', ' * 1e9']],
+          },
+          prometheus_pre_0_32: {
             expr: 'windows_time_clock_frequency_adjustment_ppb{%(queriesSelector)s}',
             legendCustomTemplate: 'Time adjustments',
           },
@@ -195,6 +201,7 @@ function(this)
             expr: 'windows_time_clock_frequency_adjustment_ppb_total{%(queriesSelector)s}',
             legendCustomTemplate: 'Time adjustments',
           },
+          prometheus_pre_0_30: self.prometheus_pre_0_32,
         },
       },
       osTimezone: {

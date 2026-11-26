@@ -12,6 +12,7 @@ function(this)
     rangeFunction: 'irate',
     discoveryMetric: {
       prometheus: 'windows_logical_disk_size_bytes',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       diskTotal: {
@@ -147,10 +148,16 @@ function(this)
         description: 'Average read requests queued',
         unit: 'short',
         sources: {
-          prometheus: {
+          // windows_exporter v0.32.0 removes avg_read_requests_queued. Its replacement is the rate of read_seconds_total.
+          prometheus: self.prometheus_pre_0_32 {
+            expr: 'windows_logical_disk_read_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}',
+          },
+          prometheus_pre_0_32: {
             expr: 'windows_logical_disk_avg_read_requests_queued{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}',
             legendCustomTemplate: '{{ volume }} read queue',
           },
+          prometheus_pre_0_31: self.prometheus_pre_0_32,
+          prometheus_pre_0_30: self.prometheus_pre_0_32,
         },
       },
       diskWriteQueue: {
@@ -160,10 +167,16 @@ function(this)
         description: 'Average write requests queued',
         unit: 'short',
         sources: {
-          prometheus: {
+          // windows_exporter v0.32.0 removes avg_write_requests_queued. Its replacement is the rate of write_seconds_total.
+          prometheus: self.prometheus_pre_0_32 {
+            expr: 'windows_logical_disk_write_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}',
+          },
+          prometheus_pre_0_32: {
             expr: 'windows_logical_disk_avg_write_requests_queued{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}',
             legendCustomTemplate: '{{ volume }} write queue',
           },
+          prometheus_pre_0_31: self.prometheus_pre_0_32,
+          prometheus_pre_0_30: self.prometheus_pre_0_32,
         },
       },
       diskReadTime: {

@@ -17,9 +17,10 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 
   // 'prometheus_pre_0_30' points to old metrics schema prior to breaking changes in windows_exporter v0.30.0,
   // 'prometheus_pre_0_31' points to metrics schema from v0.30.0 to v0.31.0,
-  // 'prometheus' points to current metrics schema (v0.31.0+, Alloy v1.11+).
+  // 'prometheus_pre_0_32' points to metrics schema of v0.31.x (Alloy v1.11+),
+  // 'prometheus' points to current metrics schema (v0.32.0+).
   // Use any of the above or combination based on your exporter version.
-  metricsSource: ['prometheus', 'prometheus_pre_0_31', 'prometheus_pre_0_30'],
+  metricsSource: ['prometheus', 'prometheus_pre_0_32', 'prometheus_pre_0_31', 'prometheus_pre_0_30'],
 
   // optional
   ignoreVolumes: 'HarddiskVolume.*',
