@@ -6,6 +6,8 @@
     local instanceLabel = xtd.array.slice(config.instanceLabels, -1)[0],
     // query() is unsupported by Grafana-managed alerting. Query-based descriptions are opt-in via alertsQueryTemplateEnabled.
     local queryDescription(text) = if config.alertsQueryTemplateEnabled then text else '',
+    // The network signals use irate for panels. Alerts average them with rate instead.
+    local rated(signal) = '(%s)' % signal.withRangeFunction('rate').asRuleExpression(),
     local ADAlerts = [
       {
         alert: 'WindowsActiveDirectoryHighPendingReplicationOperations',
@@ -219,6 +221,29 @@
                    annotations: {
                      summary: 'Windows disk write latency is high.',
                      description: 'Volume {{ $labels.volume }} on {{ $labels.%s }} has averaged more than %s seconds per write operation for 15 minutes. The current value is {{ $value | humanizeDuration }}.' % [instanceLabel, config.alertsDiskLatencyThresholdWarning],
+                   },
+                 },
+                 {
+                   alert: 'WindowsNetworkErrors',
+                   expr: |||
+                     (
+                       (%(errorsReceived)s + %(errorsSent)s)
+                       / ((%(packetsReceived)s + %(packetsSent)s) > 0)
+                     ) * 100 > %(threshold)s
+                   ||| % {
+                     errorsReceived: rated(signals.network.networkErrorsReceived),
+                     errorsSent: rated(signals.network.networkErrorsTransmitted),
+                     packetsReceived: rated(signals.network.networkPacketsReceived),
+                     packetsSent: rated(signals.network.networkPacketsTransmitted),
+                     threshold: config.alertsNetworkErrorsThresholdWarning,
+                   },
+                   'for': '15m',
+                   labels: {
+                     severity: 'warning',
+                   },
+                   annotations: {
+                     summary: 'Windows network packet errors are high.',
+                     description: 'Packet errors on interface {{ $labels.nic }} on {{ $labels.%s }} have exceeded %s%% of all packets for 15 minutes. The current value is {{ printf "%%.2f" $value }}%%.' % [instanceLabel, config.alertsNetworkErrorsThresholdWarning],
                    },
                  },
                  {

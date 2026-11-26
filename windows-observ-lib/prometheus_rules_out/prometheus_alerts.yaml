@@ -81,6 +81,18 @@ groups:
           for: 15m
           labels:
             severity: warning
+        - alert: WindowsNetworkErrors
+          annotations:
+            description: Packet errors on interface {{ $labels.nic }} on {{ $labels.instance }} have exceeded 1% of all packets for 15 minutes. The current value is {{ printf "%.2f" $value }}%.
+            summary: Windows network packet errors are high.
+          expr: |
+            (
+              ((rate(windows_net_packets_received_errors_total{}[5m])) + (rate(windows_net_packets_outbound_errors_total{}[5m])))
+              / (((rate(windows_net_packets_received_total{}[5m])) + (rate(windows_net_packets_sent_total{}[5m]))) > 0)
+            ) * 100 > 1
+          for: 15m
+          labels:
+            severity: warning
         - alert: WindowsNTPClientDelay
           annotations:
             description: Round-trip time of NTP client on instance {{ $labels.instance }} is greater than 1 second. Delay is {{ printf "%.2f" $value }} sec.

@@ -28,6 +28,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   alertMemoryUsageThresholdCritical: '90',
   alertDiskUsageThresholdCritical: '90',
   alertsDiskLatencyThresholdWarning: '0.05',  // seconds per read or write operation
+  alertsNetworkErrorsThresholdWarning: '1',  // percent of all packets sent and received
   // The `query` template function is only supported by Prometheus/Mimir (datasource-managed) rule evaluation.
   // Set to false when alerts are installed as Grafana-managed rules, which do not support it.
   alertsQueryTemplateEnabled: true,
