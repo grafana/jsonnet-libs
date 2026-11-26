@@ -8,6 +8,7 @@ function(this)
     enableLokiLogs: this.enableLokiLogs,
     aggLevel: 'none',
     aggFunction: 'avg',
+    // Keeps the [2m] window that WindowsCPUHighUsage used before the lib moved to signals.
     alertsInterval: '2m',
     discoveryMetric: {
       prometheus: 'windows_cpu_time_seconds_total',

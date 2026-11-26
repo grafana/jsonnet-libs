@@ -128,18 +128,6 @@ function(this)
           },
         },
       },
-      processorQueueLength: {
-        name: 'Processor queue length',
-        nameShort: 'Queue length',
-        type: 'gauge',
-        description: 'Average processor queue length',
-        unit: 'short',
-        sources: {
-          prometheus: {
-            expr: 'windows_system_processor_queue_length{%(queriesSelector)s}',
-          },
-        },
-      },
       timeNtpStatus: {
         name: 'NTP status',
         nameShort: 'NTP status',
