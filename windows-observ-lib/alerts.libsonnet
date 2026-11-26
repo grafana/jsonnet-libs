@@ -188,6 +188,40 @@
                    },
                  },
                  {
+                   alert: 'WindowsDiskReadLatencyHigh',
+                   expr: |||
+                     (%s) > %s
+                   ||| % [
+                     signals.disk.diskReadLatency.asRuleExpression(),
+                     config.alertsDiskLatencyThresholdWarning,
+                   ],
+                   'for': '15m',
+                   labels: {
+                     severity: 'warning',
+                   },
+                   annotations: {
+                     summary: 'Windows disk read latency is high.',
+                     description: 'Volume {{ $labels.volume }} on {{ $labels.%s }} has averaged more than %s seconds per read operation for 15 minutes. The current value is {{ $value | humanizeDuration }}.' % [instanceLabel, config.alertsDiskLatencyThresholdWarning],
+                   },
+                 },
+                 {
+                   alert: 'WindowsDiskWriteLatencyHigh',
+                   expr: |||
+                     (%s) > %s
+                   ||| % [
+                     signals.disk.diskWriteLatency.asRuleExpression(),
+                     config.alertsDiskLatencyThresholdWarning,
+                   ],
+                   'for': '15m',
+                   labels: {
+                     severity: 'warning',
+                   },
+                   annotations: {
+                     summary: 'Windows disk write latency is high.',
+                     description: 'Volume {{ $labels.volume }} on {{ $labels.%s }} has averaged more than %s seconds per write operation for 15 minutes. The current value is {{ $value | humanizeDuration }}.' % [instanceLabel, config.alertsDiskLatencyThresholdWarning],
+                   },
+                 },
+                 {
                    alert: 'WindowsNTPClientDelay',
                    expr: |||
                      (%s) > 1
