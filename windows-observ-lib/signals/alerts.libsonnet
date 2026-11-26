@@ -10,6 +10,7 @@ function(this)
     aggFunction: 'avg',
     discoveryMetric: {
       prometheus: 'ALERTS',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       alertsCritical: {

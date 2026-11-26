@@ -10,6 +10,7 @@ function(this)
     aggFunction: 'avg',
     discoveryMetric: {
       prometheus: 'windows_service_state',
+      prometheus_pre_0_32: self.prometheus,
       prometheus_pre_0_30: 'windows_service_status',
     },
     signals: {

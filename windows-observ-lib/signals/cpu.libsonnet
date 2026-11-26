@@ -10,7 +10,10 @@ function(this)
     aggFunction: 'avg',
     alertsInterval: '2m',
     discoveryMetric: {
-      prometheus: 'windows_cpu_time_total',
+      prometheus: 'windows_cpu_time_seconds_total',
+      prometheus_pre_0_32: 'windows_cpu_time_total',
+      prometheus_pre_0_31: self.prometheus_pre_0_32,
+      prometheus_pre_0_30: self.prometheus_pre_0_32,
     },
     signals: {
       cpuUsage: {
@@ -21,10 +24,16 @@ function(this)
         unit: 'percent',
 
         sources: {
-          prometheus: {
+          // windows_exporter v0.32.0 renames windows_cpu_time_total to windows_cpu_time_seconds_total.
+          prometheus: self.prometheus_pre_0_32 {
+            expr: '100 - (avg without (mode,core) (rate(windows_cpu_time_seconds_total{mode="idle", %(queriesSelector)s}[%(interval)s])*100))',
+          },
+          prometheus_pre_0_32: {
             expr: '100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode="idle", %(queriesSelector)s}[%(interval)s])*100))',
             legendCustomTemplate: 'CPU usage',
           },
+          prometheus_pre_0_31: self.prometheus_pre_0_32,
+          prometheus_pre_0_30: self.prometheus_pre_0_32,
         },
       },
       cpuUsageByMode: {
@@ -34,10 +43,15 @@ function(this)
         description: 'CPU usage by mode (user, system, idle, etc.)',
         unit: 'percent',
         sources: {
-          prometheus: {
+          prometheus: self.prometheus_pre_0_32 {
+            expr: 'sum by(instance, mode, %(agg)s) (irate(windows_cpu_time_seconds_total{%(queriesSelector)s}[$__rate_interval])) \n/ on(instance) \ngroup_left sum by (instance) ((irate(windows_cpu_time_seconds_total{%(queriesSelector)s}[$__rate_interval]))) * 100\n',
+          },
+          prometheus_pre_0_32: {
             expr: 'sum by(instance, mode, %(agg)s) (irate(windows_cpu_time_total{%(queriesSelector)s}[$__rate_interval])) \n/ on(instance) \ngroup_left sum by (instance) ((irate(windows_cpu_time_total{%(queriesSelector)s}[$__rate_interval]))) * 100\n',
             legendCustomTemplate: '{{ mode }}',
           },
+          prometheus_pre_0_31: self.prometheus_pre_0_32,
+          prometheus_pre_0_30: self.prometheus_pre_0_32,
         },
       },
       cpuQueueLength: {

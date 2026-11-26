@@ -12,6 +12,7 @@ function(this)
     aggKeepLabels: ['nic'],
     discoveryMetric: {
       prometheus: 'windows_net_bytes_received_total',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       networkBytesReceived: {

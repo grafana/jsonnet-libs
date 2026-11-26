@@ -47,3 +47,21 @@ tests:
                 Total disk size: 1G.
                 Consider cleaning up unnecessary files or increasing disk capacity.
               summary: 'Disk is almost full on Windows host.'
+
+  # windows_exporter v0.32.0 and later: windows_cpu_time_seconds_total.
+  - interval: 1m
+    input_series:
+      - series: 'windows_cpu_time_seconds_total{instance="host1", core="0", mode="idle"}'
+        values: '0+3x40'
+
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: WindowsCPUHighUsage
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: |
+                CPU usage on host host1 is above 90%. The current value is 95.00%.
+              summary: 'High CPU usage on Windows host.'

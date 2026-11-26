@@ -10,6 +10,7 @@ function(this)
     aggFunction: 'avg',
     discoveryMetric: {
       prometheus: 'windows_memory_physical_total_bytes',
+      prometheus_pre_0_32: self.prometheus,
       prometheus_pre_0_30: 'windows_cs_physical_memory_bytes',
       prometheus_pre_0_31: self.prometheus_pre_0_30,
     },

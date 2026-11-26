@@ -63,7 +63,7 @@ local config = (import 'config.libsonnet')._config;
     uid: 'windows',
     // prefix dashboards titles
     dashboardNamePrefix: '',
-    metricSource: ['prometheus', 'prometheus_pre_0_30'],
+    metricsSource: ['prometheus', 'prometheus_pre_0_32', 'prometheus_pre_0_31', 'prometheus_pre_0_30'],
     dashboardTags: ['windows'],
     dashboardPeriod: 'now-1h',
     dashboardTimezone: '',
@@ -98,6 +98,19 @@ Logs dashboard:
 Drill down disks dashboard:
 ![image](https://github.com/grafana/jsonnet-libs/assets/14870891/dfcda70d-4c2e-494f-b092-7d37a13d65d1)
 
+
+## Metrics sources
+
+`metricsSource` selects the windows_exporter metric schemas that the queries cover. Listing several sources joins their queries with `or`, so a fleet on mixed exporter versions works during an upgrade.
+
+| Source | windows_exporter versions |
+|---|---|
+| `prometheus` | v0.32.0 and later |
+| `prometheus_pre_0_32` | v0.31.x |
+| `prometheus_pre_0_31` | v0.30.x |
+| `prometheus_pre_0_30` | before v0.30.0 |
+
+The default lists all four.
 
 ## Collectors used:
 
