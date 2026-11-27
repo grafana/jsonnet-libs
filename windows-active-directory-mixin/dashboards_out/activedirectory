@@ -78,8 +78,23 @@
                            "value": null
                         }
                      ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD pending replication operations"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 3,
@@ -87,7 +102,6 @@
                "x": 0,
                "y": 0
             },
-            "id": 1,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -133,8 +147,23 @@
                            "value": null
                         }
                      ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD directory service threads"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 3,
@@ -142,7 +171,6 @@
                "x": 6,
                "y": 0
             },
-            "id": 2,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -179,11 +207,10 @@
                "x": 12,
                "y": 0
             },
-            "id": 3,
             "options": {
                "alertInstanceLabelFilter": "job=~\"${job:regex}\",instance=~\"${instance:regex}\""
             },
-            "pluginVersion": "v10.0.0",
+            "pluginVersion": "v11.4.0",
             "title": "Windows Active Directory alerts",
             "type": "alertlist"
          },
@@ -207,8 +234,23 @@
                            "value": null
                         }
                      ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD pending synchronizations"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 3,
@@ -216,7 +258,6 @@
                "x": 0,
                "y": 3
             },
-            "id": 4,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -266,7 +307,21 @@
                      "steps": [ ]
                   },
                   "unit": "ops"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD LDAP bind requests"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "ops"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -274,7 +329,6 @@
                "x": 12,
                "y": 3
             },
-            "id": 5,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -326,7 +380,21 @@
                      "steps": [ ]
                   },
                   "unit": "ops"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD LDAP operations"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "ops"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -334,7 +402,6 @@
                "x": 0,
                "y": 9
             },
-            "id": 6,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -622,7 +689,6 @@
                "x": 0,
                "y": 15
             },
-            "id": 7,
             "pluginVersion": "v11.4.0",
             "targets": [
                {
@@ -767,7 +833,21 @@
                      "steps": [ ]
                   },
                   "unit": "bps"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD intrasite replication traffic"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "bps"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -775,7 +855,6 @@
                "x": 0,
                "y": 21
             },
-            "id": 8,
             "options": {
                "legend": {
                   "calcs": [
@@ -834,7 +913,21 @@
                      "steps": [ ]
                   },
                   "unit": "bps"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD intersite replication traffic"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "bps"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -842,7 +935,6 @@
                "x": 12,
                "y": 21
             },
-            "id": 9,
             "options": {
                "legend": {
                   "calcs": [
@@ -897,8 +989,35 @@
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
+                  },
+                  "unit": "reqps"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD inbound object replication updates"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "reqps"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD inbound property replication updates"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "reqps"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -906,7 +1025,6 @@
                "x": 0,
                "y": 27
             },
-            "id": 10,
             "options": {
                "legend": {
                   "calcs": [
@@ -1080,7 +1198,6 @@
                "x": 0,
                "y": 33
             },
-            "id": 11,
             "pluginVersion": "v11.4.0",
             "targets": [
                {
@@ -1179,7 +1296,21 @@
                      "steps": [ ]
                   },
                   "unit": "ops"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "AD database operations"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "ops"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -1187,7 +1318,6 @@
                "x": 12,
                "y": 33
             },
-            "id": 12,
             "options": {
                "legend": {
                   "calcs": [
@@ -1222,7 +1352,7 @@
          }
       ],
       "refresh": "1m",
-      "schemaVersion": 36,
+      "schemaVersion": 39,
       "tags": [
          "windows"
       ],
@@ -1232,7 +1362,7 @@
                "label": "Prometheus data source",
                "name": "prometheus_datasource",
                "query": "prometheus",
-               "regex": "",
+               "regex": "Prometheus|Cortex|Mimir|grafanacloud-.+-prom",
                "type": "datasource"
             },
             {
@@ -1268,7 +1398,7 @@
                "label": "Loki data source",
                "name": "loki_datasource",
                "query": "loki",
-               "regex": "",
+               "regex": "Loki|.+logs",
                "type": "datasource"
             }
          ]

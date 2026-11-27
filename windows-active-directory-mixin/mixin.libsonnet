@@ -1,5 +1,4 @@
 local windowsobservlib = import '../windows-observ-lib/main.libsonnet';
-local alerts = import './alerts/alerts.libsonnet';
 local g = import './g.libsonnet';
 local var = g.dashboard.variable;
 local config = (import './config.libsonnet')._config;
@@ -20,19 +19,27 @@ local activedirectorymixin =
           + link.dashboards.options.withKeepTime(true)
           + link.dashboards.options.withAsDropdown(true),
       },
-      variables+: {
-        datasources+: {
-          loki+: var.datasource.withRegex('Loki|.+logs'),
-          prometheus+: var.datasource.withRegex('Prometheus|Cortex|Mimir|grafanacloud-.+-prom'),
-        },
-      },
+    },
+  };
 
+local datasourceRegexes = {
+  loki_datasource: 'Loki|.+logs',
+  prometheus_datasource: 'Prometheus|Cortex|Mimir|grafanacloud-.+-prom',
+};
+
+local withDatasourceRegexes(dashboard) =
+  dashboard {
+    templating+: {
+      list: [
+        if std.objectHas(datasourceRegexes, v.name) then v + var.datasource.withRegex(datasourceRegexes[v.name]) else v
+        for v in super.list
+      ],
     },
   };
 
 local activedirectorydashboards = ['activedirectory', 'logs'];
 local selectedDashboards = {
-  [key]: activedirectorymixin.grafana.dashboards[key]
+  [key]: withDatasourceRegexes(activedirectorymixin.grafana.dashboards[key])
   for key in activedirectorydashboards
   if key in activedirectorymixin.grafana.dashboards
 };
