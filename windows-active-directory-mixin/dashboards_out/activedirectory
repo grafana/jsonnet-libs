@@ -201,6 +201,7 @@
                "type": "datasource",
                "uid": "-- Mixed --"
             },
+            "description": "Firing and pending alerts of the selected Active Directory domain controllers.",
             "gridPos": {
                "h": 6,
                "w": 12,
@@ -434,7 +435,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "Distribution of different types of operations performed on the Active Directory database.\n",
+            "description": "Rate of bind requests per bind method, for each domain controller.\n",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -990,7 +991,7 @@
                      "mode": "absolute",
                      "steps": [ ]
                   },
-                  "unit": "reqps"
+                  "unit": "ops"
                },
                "overrides": [
                   {
@@ -1001,7 +1002,7 @@
                      "properties": [
                         {
                            "id": "unit",
-                           "value": "reqps"
+                           "value": "ops"
                         }
                      ]
                   },
@@ -1013,7 +1014,7 @@
                      "properties": [
                         {
                            "id": "unit",
-                           "value": "reqps"
+                           "value": "ops"
                         }
                      ]
                   }

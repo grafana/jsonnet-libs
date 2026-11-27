@@ -47,6 +47,7 @@
       },
       "links": [
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows fleet",
             "type": "link",

@@ -83,7 +83,7 @@ function(this)
         nameShort: 'LDAP binds',
         type: 'counter',
         description: 'Rate of LDAP bind requests in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_binds_total{bind_method=~"ldap", %(queriesSelector)s}',
@@ -96,7 +96,7 @@ function(this)
         nameShort: 'LDAP operations',
         type: 'counter',
         description: 'Rate of LDAP operations in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_directory_operations_total{origin=~"ldap", %(queriesSelector)s}',
@@ -110,7 +110,7 @@ function(this)
         nameShort: 'Bind operations',
         type: 'counter',
         description: 'Rate of bind operations in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_binds_total{%(queriesSelector)s}',
@@ -154,7 +154,7 @@ function(this)
         nameShort: 'Object updates',
         type: 'counter',
         description: 'Rate of inbound object replication updates in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_replication_inbound_objects_updated_total{%(queriesSelector)s}',
@@ -166,7 +166,7 @@ function(this)
         nameShort: 'Property updates',
         type: 'counter',
         description: 'Rate of inbound property replication updates in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_replication_inbound_properties_updated_total{%(queriesSelector)s}',
@@ -178,7 +178,7 @@ function(this)
         nameShort: 'DB operations',
         type: 'counter',
         description: 'Rate of database operations in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_database_operations_total{%(queriesSelector)s}',

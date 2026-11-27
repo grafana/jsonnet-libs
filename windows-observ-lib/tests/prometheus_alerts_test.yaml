@@ -374,7 +374,7 @@ tests:
               instance: host1
             exp_annotations:
               description: |
-                The number of pending replication operations on host1 is 60.00 which is above the threshold of 50.
+                The number of pending replication operations on host1 is 60.00 which is at or above the threshold of 50.
               summary: 'There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsadpendingreplication.md'
           - exp_labels:
@@ -382,7 +382,7 @@ tests:
               instance: host3
             exp_annotations:
               description: |
-                The number of pending replication operations on host3 is 50.00 which is above the threshold of 50.
+                The number of pending replication operations on host3 is 50.00 which is at or above the threshold of 50.
               summary: 'There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsadpendingreplication.md'
 
@@ -504,13 +504,13 @@ tests:
               severity: warning
               instance: host1
             exp_annotations:
-              description: 'Round-trip time of NTP client on instance host1 is greater than 1 second. Delay is 2.00 sec.'
+              description: 'Round-trip time of NTP client on instance host1 is greater than 1 sec. Delay is 2.00 sec.'
               summary: 'NTP client delay.'
           - exp_labels:
               severity: warning
               instance: host2
             exp_annotations:
-              description: 'Round-trip time of NTP client on instance host2 is greater than 1 second. Delay is 2.00 sec.'
+              description: 'Round-trip time of NTP client on instance host2 is greater than 1 sec. Delay is 2.00 sec.'
               summary: 'NTP client delay.'
       - eval_time: 25m
         alertname: WindowsNTPClientDelay
@@ -519,7 +519,7 @@ tests:
               severity: warning
               instance: host1
             exp_annotations:
-              description: 'Round-trip time of NTP client on instance host1 is greater than 1 second. Delay is 2.00 sec.'
+              description: 'Round-trip time of NTP client on instance host1 is greater than 1 sec. Delay is 2.00 sec.'
               summary: 'NTP client delay.'
       - eval_time: 4m
         alertname: WindowsNTPTimeOffset
@@ -531,14 +531,14 @@ tests:
               severity: warning
               instance: host1
             exp_annotations:
-              description: 'NTP time offset for instance host1 is greater than 1 second. Offset is 5 sec.'
+              description: 'NTP time offset for instance host1 is greater than 1 sec. Offset is 5.00 sec.'
               summary: 'NTP time offset is too large.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsclockskewdetected.md'
           - exp_labels:
               severity: warning
               instance: host2
             exp_annotations:
-              description: 'NTP time offset for instance host2 is greater than 1 second. Offset is 5 sec.'
+              description: 'NTP time offset for instance host2 is greater than 1 sec. Offset is 5.00 sec.'
               summary: 'NTP time offset is too large.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsclockskewdetected.md'
       - eval_time: 25m
@@ -548,7 +548,7 @@ tests:
               severity: warning
               instance: host1
             exp_annotations:
-              description: 'NTP time offset for instance host1 is greater than 1 second. Offset is 5 sec.'
+              description: 'NTP time offset for instance host1 is greater than 1 sec. Offset is 5.00 sec.'
               summary: 'NTP time offset is too large.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsclockskewdetected.md'
 

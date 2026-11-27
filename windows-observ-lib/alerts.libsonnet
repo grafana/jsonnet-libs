@@ -10,6 +10,14 @@
     local rated(signal) = '(%s)' % signal.withRangeFunction('rate').asRuleExpression(),
     // Upstream windows_exporter runbooks, pinned to the release the lib targets.
     local runbookUrl(name) = 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/%s.md' % name,
+    // One value drives both `for` and the "N minutes" text of the alerts that quote it.
+    local sustainedMinutes = 15,
+    local sustainedFor = '%dm' % sustainedMinutes,
+    local sustainedText = '%d minutes' % sustainedMinutes,
+    // The reboot signal is wrapped by hand because withOffset cannot look back past the 5m staleness window.
+    local rebootLookback = '1h',
+    local rebootStep = '1m',
+    local rebootOffset = '10m',
     local ADAlerts = [
       {
         alert: 'WinADHighPendingReplicationOperations',
@@ -28,7 +36,7 @@
           summary: 'There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.',
           runbook_url: runbookUrl('windowsadpendingreplication'),
           description: |||
-            The number of pending replication operations on {{$labels.%s}} is {{ printf "%%.2f" $value }} which is above the threshold of %s.
+            The number of pending replication operations on {{$labels.%s}} is {{ printf "%%.2f" $value }} which is at or above the threshold of %s.
           ||| % [instanceLabel, config.alertsHighPendingReplicationOperations],
         },
       },
@@ -126,14 +134,14 @@
                      cores: signals.system.cpuCount.asRuleExpression(),
                      threshold: config.alertsCPUSaturationThresholdWarning,
                    },
-                   'for': '15m',
+                   'for': sustainedFor,
                    labels: {
                      severity: 'warning',
                    },
                    annotations: {
                      summary: 'Windows processor queue is long.',
                      runbook_url: runbookUrl('windowscpusaturation'),
-                     description: 'More than %s threads per logical processor have been waiting for CPU time on {{ $labels.%s }} for 15 minutes. The current value is {{ printf "%%.2f" $value }}.' % [config.alertsCPUSaturationThresholdWarning, instanceLabel],
+                     description: 'More than %s threads per logical processor have been waiting for CPU time on {{ $labels.%s }} for %s. The current value is {{ printf "%%.2f" $value }}.' % [config.alertsCPUSaturationThresholdWarning, instanceLabel, sustainedText],
                    },
                  },
                  {
@@ -227,14 +235,14 @@
                      signals.disk.diskReadLatency.asRuleExpression(),
                      config.alertsDiskLatencyThresholdWarning,
                    ],
-                   'for': '15m',
+                   'for': sustainedFor,
                    labels: {
                      severity: 'warning',
                    },
                    annotations: {
                      summary: 'Windows disk read latency is high.',
                      runbook_url: runbookUrl('windowsdiskreadlatencyhigh'),
-                     description: 'Volume {{ $labels.volume }} on {{ $labels.%s }} has averaged more than %s seconds per read operation for 15 minutes. The current value is {{ $value | humanizeDuration }}.' % [instanceLabel, config.alertsDiskLatencyThresholdWarning],
+                     description: 'Volume {{ $labels.volume }} on {{ $labels.%s }} has averaged more than %s seconds per read operation for %s. The current value is {{ $value | humanizeDuration }}.' % [instanceLabel, config.alertsDiskLatencyThresholdWarning, sustainedText],
                    },
                  },
                  {
@@ -245,14 +253,14 @@
                      signals.disk.diskWriteLatency.asRuleExpression(),
                      config.alertsDiskLatencyThresholdWarning,
                    ],
-                   'for': '15m',
+                   'for': sustainedFor,
                    labels: {
                      severity: 'warning',
                    },
                    annotations: {
                      summary: 'Windows disk write latency is high.',
                      runbook_url: runbookUrl('windowsdiskwritelatencyhigh'),
-                     description: 'Volume {{ $labels.volume }} on {{ $labels.%s }} has averaged more than %s seconds per write operation for 15 minutes. The current value is {{ $value | humanizeDuration }}.' % [instanceLabel, config.alertsDiskLatencyThresholdWarning],
+                     description: 'Volume {{ $labels.volume }} on {{ $labels.%s }} has averaged more than %s seconds per write operation for %s. The current value is {{ $value | humanizeDuration }}.' % [instanceLabel, config.alertsDiskLatencyThresholdWarning, sustainedText],
                    },
                  },
                  {
@@ -269,22 +277,23 @@
                      packetsSent: rated(signals.network.networkPacketsTransmitted),
                      threshold: config.alertsNetworkErrorsThresholdWarning,
                    },
-                   'for': '15m',
+                   'for': sustainedFor,
                    labels: {
                      severity: 'warning',
                    },
                    annotations: {
                      summary: 'Windows network packet errors are high.',
                      runbook_url: runbookUrl('windowsnetworkerrors'),
-                     description: 'Packet errors on interface {{ $labels.nic }} on {{ $labels.%s }} have exceeded %s%% of all packets for 15 minutes. The current value is {{ printf "%%.2f" $value }}%%.' % [instanceLabel, config.alertsNetworkErrorsThresholdWarning],
+                     description: 'Packet errors on interface {{ $labels.nic }} on {{ $labels.%s }} have exceeded %s%% of all packets for %s. The current value is {{ printf "%%.2f" $value }}%%.' % [instanceLabel, config.alertsNetworkErrorsThresholdWarning, sustainedText],
                    },
                  },
                  {
                    alert: 'WindowsNTPClientDelay',
                    expr: |||
-                     (%s) > 1
+                     (%s) > %s
                    ||| % [
                      signals.services.ntpDelay.asRuleExpression(),
+                     config.alertsNTPClientDelayThresholdWarning,
                    ],
                    'for': '5m',
                    keep_firing_for: '5m',
@@ -293,15 +302,16 @@
                    },
                    annotations: {
                      summary: 'NTP client delay.',
-                     description: 'Round-trip time of NTP client on instance {{ $labels.%s }} is greater than 1 second. Delay is {{ printf "%%.2f" $value }} sec.' % instanceLabel,
+                     description: 'Round-trip time of NTP client on instance {{ $labels.%s }} is greater than %s sec. Delay is {{ printf "%%.2f" $value }} sec.' % [instanceLabel, config.alertsNTPClientDelayThresholdWarning],
                    },
                  },
                  {
                    alert: 'WindowsNTPTimeOffset',
                    expr: |||
-                     (%s) > 1
+                     (%s) > %s
                    ||| % [
                      signals.services.ntpTimeOffset.asRuleExpression(),
+                     config.alertsNTPTimeOffsetThresholdWarning,
                    ],
                    'for': '5m',
                    keep_firing_for: '5m',
@@ -311,20 +321,23 @@
                    annotations: {
                      summary: 'NTP time offset is too large.',
                      runbook_url: runbookUrl('windowsclockskewdetected'),
-                     description: 'NTP time offset for instance {{ $labels.%s }} is greater than 1 second. Offset is {{ $value }} sec.' % instanceLabel,
+                     description: 'NTP time offset for instance {{ $labels.%s }} is greater than %s sec. Offset is {{ printf "%%.2f" $value }} sec.' % [instanceLabel, config.alertsNTPTimeOffsetThresholdWarning],
                    },
                  },
                  {
                    alert: 'WindowsNodeHasRebooted',
                    // last_over_time keeps the pre-reboot uptime when the host was down for longer than the 5m lookback.
                    expr: |||
-                     (%s) < 600
+                     (%(uptime)s) < %(threshold)s
                      and
-                     last_over_time((%s)[1h:1m] offset 10m) > 600
-                   ||| % [
-                     signals.system.uptime.asRuleExpression(),
-                     signals.system.uptime.asRuleExpression(),
-                   ],
+                     last_over_time((%(uptime)s)[%(lookback)s:%(step)s] offset %(offset)s) > %(threshold)s
+                   ||| % {
+                     uptime: signals.system.uptime.asRuleExpression(),
+                     threshold: config.alertsNodeRebootedUptimeThresholdInfo,
+                     lookback: rebootLookback,
+                     step: rebootStep,
+                     offset: rebootOffset,
+                   },
                    labels: {
                      severity: 'info',
                    },
@@ -344,14 +357,14 @@
                       {
                         alert: 'WindowsServiceNotRunning',
                         expr: serviceNotRunning.asRuleExpression(),
-                        'for': '15m',
+                        'for': sustainedFor,
                         labels: {
                           severity: 'warning',
                         },
                         annotations: {
                           summary: 'Windows automatic service is not running.',
                           runbook_url: runbookUrl('windowsservicenotrunning'),
-                          description: 'Service {{ $labels.service }} on {{ $labels.%s }} starts automatically but has not been running for 15 minutes.' % instanceLabel,
+                          description: 'Service {{ $labels.service }} on {{ $labels.%s }} starts automatically but has not been running for %s.' % [instanceLabel, sustainedText],
                         },
                       },
                     ] else [])
