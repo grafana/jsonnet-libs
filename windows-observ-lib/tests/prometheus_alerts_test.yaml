@@ -1,7 +1,7 @@
 rule_files:
   - ../prometheus_rules_out/prometheus_alerts.yaml
 
-evaluation_interval: 15m
+evaluation_interval: 1m
 
 tests:
   - interval: 1m
@@ -17,6 +17,9 @@ tests:
 
 
     alert_rule_test:
+      - eval_time: 14m
+        alertname: WindowsMemoryHighUtilization
+        exp_alerts: []
       - eval_time: 15m
         alertname: WindowsMemoryHighUtilization
         exp_alerts:
@@ -33,6 +36,9 @@ tests:
               summary: 'High memory usage on Windows host.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsmemoryhighusage.md'
 
+      - eval_time: 14m
+        alertname: WindowsDiskAlmostOutOfSpace
+        exp_alerts: []
       - eval_time: 15m
         alertname: WindowsDiskAlmostOutOfSpace
         exp_alerts:
@@ -57,6 +63,9 @@ tests:
         values: '0+3x40'
 
     alert_rule_test:
+      - eval_time: 14m
+        alertname: WindowsCPUHighUsage
+        exp_alerts: []
       - eval_time: 30m
         alertname: WindowsCPUHighUsage
         exp_alerts:
@@ -94,6 +103,9 @@ tests:
         values: '1x30'
 
     alert_rule_test:
+      - eval_time: 4m
+        alertname: WindowsDiskDriveNotHealthy
+        exp_alerts: []
       - eval_time: 20m
         alertname: WindowsDiskDriveNotHealthy
         exp_alerts:
@@ -176,8 +188,16 @@ tests:
         values: '1x40'
       - series: 'windows_service_info{instance="host2", name="svc_stopped", display_name="Stopped", run_as="LocalSystem", path_name="C:/stopped.exe"}'
         values: '1x40'
+      # sppsvc is stopped and automatic but the reference render excludes it with alertsServiceSelector.
+      - series: 'windows_service_state{instance="host1", service="sppsvc", state="running"}'
+        values: '0x40'
+      - series: 'windows_service_start_mode{instance="host1", service="sppsvc", start_mode="auto"}'
+        values: '1x40'
 
     alert_rule_test:
+      - eval_time: 14m
+        alertname: WindowsServiceNotRunning
+        exp_alerts: []
       - eval_time: 30m
         alertname: WindowsServiceNotRunning
         exp_alerts:
@@ -212,6 +232,12 @@ tests:
         values: '0+6x40'
 
     alert_rule_test:
+      - eval_time: 14m
+        alertname: WindowsDiskReadLatencyHigh
+        exp_alerts: []
+      - eval_time: 14m
+        alertname: WindowsDiskWriteLatencyHigh
+        exp_alerts: []
       - eval_time: 30m
         alertname: WindowsDiskReadLatencyHigh
         exp_alerts:
@@ -324,3 +350,232 @@ tests:
               description: 'More than 2 threads per logical processor have been waiting for CPU time on host3 for 15 minutes. The current value is 3.00.'
               summary: 'Windows processor queue is long.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowscpusaturation.md'
+
+  # host1 has 60 pending operations for the whole run and host2 stays at 10. host1 has had 60 since 0m so `for: 10m` fires at 10m.
+  # host3 sits at the threshold of 50, which fires because the rule uses >=.
+  - interval: 1m
+    input_series:
+      - series: 'windows_ad_replication_pending_operations{instance="host1"}'
+        values: '60x40'
+      - series: 'windows_ad_replication_pending_operations{instance="host2"}'
+        values: '10x40'
+      - series: 'windows_ad_replication_pending_operations{instance="host3"}'
+        values: '50x40'
+
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: WinADHighPendingReplicationOperations
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: WinADHighPendingReplicationOperations
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: |
+                The number of pending replication operations on host1 is 60.00 which is above the threshold of 50.
+              summary: 'There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.'
+              runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsadpendingreplication.md'
+          - exp_labels:
+              severity: warning
+              instance: host3
+            exp_annotations:
+              description: |
+                The number of pending replication operations on host3 is 50.00 which is above the threshold of 50.
+              summary: 'There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.'
+              runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsadpendingreplication.md'
+
+  # host1 fails 2 of every 10 sync requests per minute, so 10 failures accumulate over 5m. host2 succeeds every time.
+  - interval: 1m
+    input_series:
+      - series: 'windows_ad_replication_sync_requests_total{instance="host1"}'
+        values: '0+10x40'
+      - series: 'windows_ad_replication_sync_requests_success_total{instance="host1"}'
+        values: '0+8x40'
+      - series: 'windows_ad_replication_sync_requests_total{instance="host2"}'
+        values: '0+10x40'
+      - series: 'windows_ad_replication_sync_requests_success_total{instance="host2"}'
+        values: '0+10x40'
+
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: WinADHighReplicationSyncRequestFailures
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: WinADHighReplicationSyncRequestFailures
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: host1
+            exp_annotations:
+              description: |
+                The number of replication sync request failures on host1 is 10.00 which is above the threshold of 0.
+              summary: 'There are a number of replication synchronization request failures. These can cause authentication failures, outdated information being propagated across domain controllers, and potentially data loss or inconsistencies.'
+              runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsadreplicationfailures.md'
+
+  # host1 changes 10 passwords a minute for 20m and then stops. The alert outlasts the burst through `keep_firing_for: 24h`.
+  # host2 changes 1 a minute, which stays under the threshold of 25 per 5m.
+  - interval: 1m
+    input_series:
+      - series: 'windows_ad_sam_password_changes_total{instance="host1"}'
+        values: '0+10x20 200x1600'
+      - series: 'windows_ad_sam_password_changes_total{instance="host2"}'
+        values: '0+1x1620'
+
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: WinADHighPasswordChanges
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: WinADHighPasswordChanges
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: |
+                The number of password changes on host1 is 50.00 which is greater than the threshold of 25. This alert would resolve itself if no new anomalies are detected within 24 hours.
+              summary: 'There is a high number of password changes. This may indicate unauthorized changes or attacks.'
+      # The kept alert carries the annotation values of its last true evaluation.
+      - eval_time: 1000m
+        alertname: WinADHighPasswordChanges
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: |
+                The number of password changes on host1 is 37.50 which is greater than the threshold of 25. This alert would resolve itself if no new anomalies are detected within 24 hours.
+              summary: 'There is a high number of password changes. This may indicate unauthorized changes or attacks.'
+      - eval_time: 1600m
+        alertname: WinADHighPasswordChanges
+        exp_alerts: []
+
+  # host1 is down for the whole run and host2 is up.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="integrations/windows_exporter", instance="host1"}'
+        values: '0x30'
+      - series: 'up{job="integrations/windows_exporter", instance="host2"}'
+        values: '1x30'
+
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: WinADMetricsDown
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: WinADMetricsDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: host1
+              job: integrations/windows_exporter
+            exp_annotations:
+              description: 'There are no available metrics for Windows Active Directory integration from instance host1.'
+              summary: 'Windows Active Directory metrics are down.'
+              runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsexporterdown.md'
+
+  # host1 has a steady 2s delay and 5s offset. host2 has them for 10m only, so `keep_firing_for: 5m` holds the alerts until 15m.
+  # host3 stays under 1s.
+  - interval: 1m
+    input_series:
+      - series: 'windows_time_ntp_round_trip_delay_seconds{instance="host1"}'
+        values: '2x40'
+      - series: 'windows_time_computed_time_offset_seconds{instance="host1"}'
+        values: '5x40'
+      - series: 'windows_time_ntp_round_trip_delay_seconds{instance="host2"}'
+        values: '2x10 0x30'
+      - series: 'windows_time_computed_time_offset_seconds{instance="host2"}'
+        values: '5x10 0x30'
+      - series: 'windows_time_ntp_round_trip_delay_seconds{instance="host3"}'
+        values: '0.5x40'
+      - series: 'windows_time_computed_time_offset_seconds{instance="host3"}'
+        values: '0.5x40'
+
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: WindowsNTPClientDelay
+        exp_alerts: []
+      - eval_time: 13m
+        alertname: WindowsNTPClientDelay
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: 'Round-trip time of NTP client on instance host1 is greater than 1 second. Delay is 2.00 sec.'
+              summary: 'NTP client delay.'
+          - exp_labels:
+              severity: warning
+              instance: host2
+            exp_annotations:
+              description: 'Round-trip time of NTP client on instance host2 is greater than 1 second. Delay is 2.00 sec.'
+              summary: 'NTP client delay.'
+      - eval_time: 25m
+        alertname: WindowsNTPClientDelay
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: 'Round-trip time of NTP client on instance host1 is greater than 1 second. Delay is 2.00 sec.'
+              summary: 'NTP client delay.'
+      - eval_time: 4m
+        alertname: WindowsNTPTimeOffset
+        exp_alerts: []
+      - eval_time: 13m
+        alertname: WindowsNTPTimeOffset
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: 'NTP time offset for instance host1 is greater than 1 second. Offset is 5 sec.'
+              summary: 'NTP time offset is too large.'
+              runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsclockskewdetected.md'
+          - exp_labels:
+              severity: warning
+              instance: host2
+            exp_annotations:
+              description: 'NTP time offset for instance host2 is greater than 1 second. Offset is 5 sec.'
+              summary: 'NTP time offset is too large.'
+              runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsclockskewdetected.md'
+      - eval_time: 25m
+        alertname: WindowsNTPTimeOffset
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: 'NTP time offset for instance host1 is greater than 1 second. Offset is 5 sec.'
+              summary: 'NTP time offset is too large.'
+              runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsclockskewdetected.md'
+
+  # svc_bad is degraded. svc_ok is ok and svc_start is starting, which the rule ignores.
+  - interval: 1m
+    input_series:
+      - series: 'windows_service_status{instance="host1", name="svc_bad", status="degraded"}'
+        values: '1x30'
+      - series: 'windows_service_status{instance="host1", name="svc_ok", status="ok"}'
+        values: '1x30'
+      - series: 'windows_service_status{instance="host1", name="svc_start", status="starting"}'
+        values: '1x30'
+      - series: 'windows_service_status{instance="host1", name="svc_bad", status="ok"}'
+        values: '0x30'
+
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: WindowsServiceNotHealthy
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: WindowsServiceNotHealthy
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: host1
+              name: svc_bad
+              status: degraded
+            exp_annotations:
+              description: "Windows service svc_bad is not in healthy state, currently in 'degraded'."
+              summary: 'Windows service is not healthy.'
