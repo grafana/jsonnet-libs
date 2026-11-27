@@ -12,7 +12,7 @@
     local runbookUrl(name) = 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/%s.md' % name,
     local ADAlerts = [
       {
-        alert: 'WindowsActiveDirectoryHighPendingReplicationOperations',
+        alert: 'WinADHighPendingReplicationOperations',
         expr: |||
           (%s) >= %s
         ||| % [
@@ -33,7 +33,7 @@
         },
       },
       {
-        alert: 'WindowsActiveDirectoryHighReplicationSyncRequestFailures',
+        alert: 'WinADHighReplicationSyncRequestFailures',
         expr: |||
           (%s) > %s
         ||| % [
@@ -53,7 +53,7 @@
         },
       },
       {
-        alert: 'WindowsActiveDirectoryHighPasswordChanges',
+        alert: 'WinADHighPasswordChanges',
         expr: |||
           (%s) > %s
         ||| % [
@@ -73,7 +73,7 @@
         },
       },
       {
-        alert: 'WindowsActiveDirectoryMetricsDown',
+        alert: 'WinADMetricsDown',
         expr: |||
           (%s) == 0
         ||| % [
