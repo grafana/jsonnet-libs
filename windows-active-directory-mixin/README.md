@@ -8,10 +8,10 @@ The Windows Active Directory mixin contains the following dashboards:
 
 and the following alerts:
 
-- WindowsActiveDirectoryHighPendingReplicationOperations
-- WindowsActiveDirectoryHighReplicationSyncRequestFailures
-- WindowsActiveDirectoryHighPasswordChange
-- WindowsActiveDirectoryMetricsDown
+- WinADHighPendingReplicationOperations
+- WinADHighReplicationSyncRequestFailures
+- WinADHighPasswordChanges
+- WinADMetricsDown
 
 ## Windows Active Directory overview
 The Windows Active Directory overview dashboard provides details on alerts, LDAP operations and requests, bind operations, replication traffic, and database operations.
@@ -106,10 +106,10 @@ For the selectors to properly work with the Windows logs ingested into your logs
 ```
 
 ## Alerts overview
-- WindowsActiveDirectoryHighPendingReplicationOperations: There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.
-- WindowsActiveDirectoryHighReplicationSyncRequestFailures: There are a number of replication synchronization request failures. These can cause authentication failures, outdated information being propagated across domain controllers, and potentially data loss or inconsistencies.'
-- WindowsActiveDirectoryHighPasswordChange: There is a high number of password changes. This may indicate unauthorized changes or attacks.
-- WindowsActiveDirectoryMetricsDown: Windows Active Directory metrics are down.
+- WinADHighPendingReplicationOperations: There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.
+- WinADHighReplicationSyncRequestFailures: There are a number of replication synchronization request failures. These can cause authentication failures, outdated information being propagated across domain controllers, and potentially data loss or inconsistencies.'
+- WinADHighPasswordChanges: There is a high number of password changes. This may indicate unauthorized changes or attacks.
+- WinADMetricsDown: Windows Active Directory metrics are down.
 
 Default thresholds can be configured in `config.libsonnet`.
 
