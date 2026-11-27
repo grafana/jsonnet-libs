@@ -22,9 +22,18 @@ The Windows Active Directory overview dashboard provides details on alerts, LDAP
 The Windows logs dashboard provides details on incoming Windows application, security, and system logs.
 ![Windows logs dashboard](https://storage.googleapis.com/grafanalabs-integration-assets/windows-active-directory/screenshots/windows_active_directory_logs.png)
 
-Windows logs are enabled by default in the `config.libsonnet` and can be disabled by setting `enableLokiLogs` to `false`. Then run `make` again to regenerate the dashboard:
+The mixin is built with the [windows-observ-lib](../windows-observ-lib/README.md). Import the lib and apply your config with `new()` and `withConfigMixin()`:
 
+```jsonnet
+local winlib = import 'windows-observ-lib/main.libsonnet';
+local config = (import 'config.libsonnet')._config;
+
+(winlib.new() + winlib.withConfigMixin(config)).asMonitoringMixin()
 ```
+
+Windows logs are enabled by default and can be disabled by setting `enableLokiLogs` to `false` in `config.libsonnet`. Then run `make` again to regenerate the dashboards:
+
+```jsonnet
 {
   _config+:: {
     enableLokiLogs: false,
@@ -106,28 +115,42 @@ For the selectors to properly work with the Windows logs ingested into your logs
 ```
 
 ## Alerts overview
-- WinADHighPendingReplicationOperations: There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.
-- WinADHighReplicationSyncRequestFailures: There are a number of replication synchronization request failures. These can cause authentication failures, outdated information being propagated across domain controllers, and potentially data loss or inconsistencies.'
-- WinADHighPasswordChanges: There is a high number of password changes. This may indicate unauthorized changes or attacks.
+- WinADHighPendingReplicationOperations: There is a high number of pending replication operations in Active Directory. A high number sustained over a period of time can indicate a problem with replication.
+- WinADHighReplicationSyncRequestFailures: There are a number of replication synchronization request failures. These can cause authentication failures, outdated information being propagated across domain controllers, and potentially data loss or inconsistencies.
+- WinADHighPasswordChanges: There is a high number of password changes. This may indicate unauthorised changes or attacks.
 - WinADMetricsDown: Windows Active Directory metrics are down.
+- WindowsCPUHighUsage: CPU usage is high.
+- WindowsCPUSaturation: Threads are waiting for a logical processor.
+- WindowsMemoryHighUtilization: Memory usage is high.
+- WindowsDiskAlmostOutOfSpace: A disk volume is almost out of space.
+- WindowsDiskDriveNotHealthy: A disk drive reports an unhealthy status.
+- WindowsDiskReadLatencyHigh: Disk read latency is high.
+- WindowsDiskWriteLatencyHigh: Disk write latency is high.
+- WindowsNetworkErrors: The network interface reports packet errors.
+- WindowsNTPClientDelay: The NTP client delay is high.
+- WindowsNTPTimeOffset: The NTP time offset is high.
+- WindowsNodeHasRebooted: The node has rebooted recently.
+- WindowsServiceNotRunning: A monitored service is not running.
+- WindowsServiceNotHealthy: A monitored service is not healthy.
 
-Default thresholds can be configured in `config.libsonnet`.
+Default thresholds can be changed in `config.libsonnet`. Threshold values are strings.
 
-```js
+```jsonnet
 {
-    _configs+:: {
+  _config+:: {
     // alerts thresholds
-    alertsHighPendingReplicationOperations: 50,  // count
-    alertsHighReplicationSyncRequestFailures: 0, // count
-    alertsHighPasswordChanges: 25, //count
-    alertsMetricsDownJobName: 'integrations/windows',
-    }
+    alertsHighPendingReplicationOperations: '50',  // count
+    alertsHighReplicationSyncRequestFailures: '0',  // count
+    alertsHighPasswordChanges: '25',  // count
+    // used only when filteringSelector is empty, otherwise the selector already scopes the job
+    alertsMetricsDownJobName: 'integrations/windows_exporter',
+  },
 }
 ```
 
 Some alert descriptions use the `query` template function, which is only supported by Prometheus/Mimir (datasource-managed) rule evaluation. When installing the alerts as Grafana-managed rules, set `alertsQueryTemplateEnabled` to `false` in `config.libsonnet` to omit these lines:
 
-```js
+```jsonnet
 {
   _config+:: {
     alertsQueryTemplateEnabled: false,
