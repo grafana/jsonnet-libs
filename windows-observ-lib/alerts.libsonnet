@@ -118,12 +118,11 @@
                  },
                  {
                    alert: 'WindowsCPUSaturation',
-                   // The queue length is an instantaneous sample, so it is averaged.
-                   // 5m instead of the cpu group's 2m, as upstream does, so one quiet sample does not restart the 15m `for`.
+                   // The queue length is an instantaneous sample, so it is averaged over alertsInterval.
                    expr: |||
                      (%(queue)s) / ((%(cores)s) > 0) > %(threshold)s
                    ||| % {
-                     queue: signals.cpu.cpuQueueLength.withAlertsInterval('5m').withExprWrappersMixin(['avg_over_time(', '[%(interval)s])']).asRuleExpression(),
+                     queue: signals.cpu.cpuQueueLength.withExprWrappersMixin(['avg_over_time(', '[%(interval)s])']).asRuleExpression(),
                      cores: signals.system.cpuCount.asRuleExpression(),
                      threshold: config.alertsCPUSaturationThresholdWarning,
                    },
