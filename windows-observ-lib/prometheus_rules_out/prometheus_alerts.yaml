@@ -160,9 +160,9 @@ groups:
             runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsservicenotrunning.md
             summary: Windows automatic service is not running.
           expr: |
-            windows_service_start_mode{service!="", start_mode="auto", } == 1
-            and ignoring (start_mode, state) (windows_service_state{service!="", state="running", } == 0)
-            unless ignoring (start_mode, display_name, run_as, path_name, delayed_start, trigger_start) (windows_service_info{service!="", trigger_start="true", } == 1)
+            windows_service_start_mode{service!="", start_mode="auto", service!~"sppsvc|gupdate|edgeupdate"} == 1
+            and ignoring (start_mode, state) (windows_service_state{service!="", state="running", service!~"sppsvc|gupdate|edgeupdate"} == 0)
+            unless ignoring (start_mode, display_name, run_as, path_name, delayed_start, trigger_start) (windows_service_info{service!="", trigger_start="true", service!~"sppsvc|gupdate|edgeupdate"} == 1)
           for: 15m
           labels:
             severity: warning
@@ -172,6 +172,51 @@ groups:
             summary: Windows service is not healthy.
           expr: |
             (windows_service_status{status!~"starting|stopping|ok", }) > 0
+          for: 5m
+          labels:
+            severity: critical
+        - alert: WinADHighPendingReplicationOperations
+          annotations:
+            description: |
+                The number of pending replication operations on {{$labels.instance}} is {{ printf "%.2f" $value }} which is above the threshold of 50.
+            runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsadpendingreplication.md
+            summary: There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.
+          expr: |
+            (windows_ad_replication_pending_operations{}) >= 50
+          for: 10m
+          keep_firing_for: 5m
+          labels:
+            severity: warning
+        - alert: WinADHighReplicationSyncRequestFailures
+          annotations:
+            description: |
+                The number of replication sync request failures on {{$labels.instance}} is {{ printf "%.2f" $value }} which is above the threshold of 0.
+            runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsadreplicationfailures.md
+            summary: There are a number of replication synchronization request failures. These can cause authentication failures, outdated information being propagated across domain controllers, and potentially data loss or inconsistencies.
+          expr: |
+            (increase(windows_ad_replication_sync_requests_total{}[5m]) - increase(windows_ad_replication_sync_requests_success_total{}[5m])) > 0
+          for: 5m
+          keep_firing_for: 5m
+          labels:
+            severity: critical
+        - alert: WinADHighPasswordChanges
+          annotations:
+            description: |
+                The number of password changes on {{$labels.instance}} is {{ printf "%.2f" $value }} which is greater than the threshold of 25. This alert would resolve itself if no new anomalies are detected within 24 hours.
+            summary: There is a high number of password changes. This may indicate unauthorized changes or attacks.
+          expr: |
+            (increase(windows_ad_sam_password_changes_total{}[5m])) > 25
+          for: 5m
+          keep_firing_for: 24h
+          labels:
+            severity: warning
+        - alert: WinADMetricsDown
+          annotations:
+            description: There are no available metrics for Windows Active Directory integration from instance {{$labels.instance}}.
+            runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsexporterdown.md
+            summary: Windows Active Directory metrics are down.
+          expr: |
+            (up{job="integrations/windows_exporter", }) == 0
           for: 5m
           labels:
             severity: critical
