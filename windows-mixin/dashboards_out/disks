@@ -47,12 +47,14 @@
       },
       "links": [
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows fleet",
             "type": "link",
             "url": "/d/windows-fleet"
          },
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows overview",
             "type": "link",
@@ -585,7 +587,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The average time for requests issued to the device to be served.\nThis includes the time spent by the requests in queue and the time spent servicing them.'\n",
+            "description": "The average time for requests issued to the device to be served.\nThis includes the time spent by the requests in queue and the time spent servicing them.\n",
             "fieldConfig": {
                "defaults": {
                   "color": {

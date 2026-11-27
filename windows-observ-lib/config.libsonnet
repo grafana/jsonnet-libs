@@ -16,7 +16,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   dashboardNamePrefix: '',
 
   // 'prometheus_pre_0_30' points to old metrics schema prior to breaking changes in windows_exporter v0.30.0,
-  // 'prometheus_pre_0_31' points to metrics schema from v0.30.0 to v0.31.0,
+  // 'prometheus_pre_0_31' points to metrics schema of v0.30.x,
   // 'prometheus_pre_0_32' points to metrics schema of v0.31.x (Alloy v1.11+),
   // 'prometheus' points to current metrics schema (v0.32.0+).
   // Use any of the above or combination based on your exporter version.
@@ -24,12 +24,15 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 
   // optional
   ignoreVolumes: 'HarddiskVolume.*',
-  alertsCPUThresholdWarning: '90',
+  alertsCPUThresholdWarning: '90',  // percent
   alertsCPUSaturationThresholdWarning: '2',  // threads waiting per logical processor
-  alertMemoryUsageThresholdCritical: '90',
-  alertDiskUsageThresholdCritical: '90',
+  alertMemoryUsageThresholdCritical: '90',  // percent
+  alertDiskUsageThresholdCritical: '90',  // percent
   alertsDiskLatencyThresholdWarning: '0.05',  // seconds per read or write operation
   alertsNetworkErrorsThresholdWarning: '1',  // percent of all packets sent and received
+  alertsNTPClientDelayThresholdWarning: '1',  // seconds of NTP round-trip delay
+  alertsNTPTimeOffsetThresholdWarning: '1',  // seconds of NTP time offset
+  alertsNodeRebootedUptimeThresholdInfo: '600',  // seconds, a node with less uptime counts as rebooted
   alertsServiceSelector: '',  // extra matchers for WindowsServiceNotRunning only, i.e. service!~"sppsvc|gupdate"
   // The `query` template function is only supported by Prometheus/Mimir (datasource-managed) rule evaluation.
   // Set to false when alerts are installed as Grafana-managed rules, which do not support it.
@@ -37,6 +40,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   dashboardPeriod: 'now-1h',
   dashboardTimezone: commonlib.dashboards.defaultTimezone,
   dashboardRefresh: '1m',
+  prometheusDatasourceRegex: '',  // regex to filter the Prometheus datasource variable, empty lists all
+  lokiDatasourceRegex: '',  // regex to filter the Loki datasource variable, empty lists all
 
   // optional Windows AD
   alertsHighPendingReplicationOperations: '50',  // count

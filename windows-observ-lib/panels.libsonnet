@@ -122,7 +122,7 @@ local utils = commonlib.utils;
             signals.alerts.alertsCritical.asTableTarget() + g.query.prometheus.withRefId('CRITICAL'),
             signals.alerts.alertsWarning.asTableTarget() + g.query.prometheus.withRefId('WARNING'),
           ],
-          description="All Windows instances' perfomance at a glance."
+          description="All Windows instances' performance at a glance."
         )
         + g.panel.table.options.withFooter(
           value={
@@ -130,7 +130,6 @@ local utils = commonlib.utils;
             show: true,
             fields: [
               'Value #Cores',
-              'Value #Load 1',
               'Value #Memory total',
               'Value #Disk C: total',
             ],
@@ -243,13 +242,13 @@ local utils = commonlib.utils;
           ]
         ),
       uptime:
-        signals.system.uptime.withUnit('dtdurations').asStat('Uptime')
+        signals.system.uptime.asStat('Uptime')
         + commonlib.panels.system.stat.uptime.stylize()
         + g.panel.stat.options.withReduceOptions({})
         + g.panel.stat.options.reduceOptions.withCalcsMixin(['lastNotNull'])
         + withDescription('The duration of time that has passed since the last reboot or system start.'),
       systemContextSwitchesAndInterrupts:
-        signals.system.systemContextSwitches.asTimeSeries('Context switches/Interrupts')
+        signals.system.systemContextSwitches.asTimeSeries('Context switches/interrupts')
         + signals.system.systemInterrupts.asPanelMixin()
         + commonlib.panels.generic.timeSeries.base.stylize()
         + g.panel.timeSeries.standardOptions.withUnit('short')
@@ -258,11 +257,6 @@ local utils = commonlib.utils;
 
           A high number of context switches or interrupts can indicate that the system is overloaded or that there are problems with specific devices or processes.
         |||),
-      systemExceptions:
-        signals.system.systemExceptions.asTimeSeries('System calls and exceptions')
-        + signals.system.systemCalls.asPanelMixin()
-        + commonlib.panels.generic.timeSeries.base.stylize()
-        + g.panel.timeSeries.standardOptions.withUnit('short'),
       timeNtpStatus:
         signals.system.timeNtpStatus.asStatusHistory('NTP status')
         // The prototype limits points to avoid "Too many data points" and shows the state text in the cells.
@@ -284,7 +278,7 @@ local utils = commonlib.utils;
           Time offset: Absolute time offset between the system clock and the chosen time source, in seconds.
         |||),
       cpuCount:
-        signals.system.cpuCount.withUnit('none').asStat('CPU count')
+        signals.system.cpuCount.asStat('CPU count')
         + commonlib.panels.cpu.stat.count.stylize()
         + withDescription(|||
           CPU count is the number of processor cores or central processing units (CPUs) in a computer,
@@ -387,7 +381,7 @@ local utils = commonlib.utils;
         + commonlib.panels.disk.timeSeries.ioWaitTime.stylize()
         + withDescription(|||
           The average time for requests issued to the device to be served.
-          This includes the time spent by the requests in queue and the time spent servicing them.'
+          This includes the time spent by the requests in queue and the time spent servicing them.
         |||),
       osInfo: infoStat(signals.system.osInfo, 'OS family', 'product', 'OS family includes various versions and editions of the Windows operating system.'),
       osVersion: infoStat(signals.system.osInfo, 'OS version', 'version', 'Version of Windows operating system.'),
@@ -403,10 +397,12 @@ local utils = commonlib.utils;
         + commonlib.panels.network.timeSeries.errors.withNegateOutPackets()
         + withDescription(networkErrorsDescription),
       networkErrorsAndDroppedPerSecTopK:
+        // The per-query overrides of the signals set `short` here, so pps is set on the signals.
         local topk(s) =
           s
           .withUnit('pps')
-          .withExprWrappersMixin(['topk(25, ', ')>0.5'])
+          .withTopK(25)
+          .withExprWrappersMixin(['', '>0.5'])
           .withLegendFormat('{{' + instanceLabel + '}}: ' + s.asTarget().legendFormat);
         std.foldl(
           function(panel, s) panel + topk(s).asPanelMixin(),
@@ -417,47 +413,17 @@ local utils = commonlib.utils;
         + g.panel.timeSeries.fieldConfig.defaults.custom.withDrawStyle('points')
         + g.panel.timeSeries.fieldConfig.defaults.custom.withPointSize(5)
         + withDescription('Top 25.\n\n' + networkErrorsDescription),
-      networkErrorsPerSec:
-        signals.network.networkErrorsReceived.asTimeSeries('Network errors')
-        + signals.network.networkErrorsTransmitted.asPanelMixin()
-        + signals.network.networkPacketsReceivedUnknown.asPanelMixin()
-        + commonlib.panels.network.timeSeries.errors.stylize()
-        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets()
-        + withDescription(|||
-          Network errors refer to issues that occur during the transmission of data across a network. 
-
-          These errors can result from various factors, including physical issues, jitter, collisions, noise and interference.
-
-          Monitoring network errors is essential for diagnosing and resolving issues, as they can indicate problems with network hardware or environmental factors affecting network quality.
-        |||),
-      networkDroppedPerSec:
-        signals.network.networkDiscardsReceived.asTimeSeries('Dropped packets')
-        + signals.network.networkDiscardsTransmitted.asPanelMixin()
-        + commonlib.panels.network.timeSeries.dropped.stylize()
-        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets()
-        + withDescription(|||
-          Dropped packets occur when data packets traveling through a network are intentionally discarded or lost due to congestion, resource limitations, or network configuration issues. 
-
-          Common causes include network congestion, buffer overflows, QoS settings, and network errors, as corrupted or incomplete packets may be discarded by receiving devices.
-
-          Dropped packets can impact network performance and lead to issues such as degraded voice or video quality in real-time applications.
-        |||),
       networkUsagePerSec:
         signals.network.networkBytesReceived.asTimeSeries('Network traffic')
         + signals.network.networkBytesTransmitted.asPanelMixin()
         + commonlib.panels.network.timeSeries.traffic.stylize()
         + commonlib.panels.network.timeSeries.traffic.withNegateOutPackets()
         + withDescription('Network traffic (bits per sec) measures data transmitted and received.'),
-      networkPacketsPerSec:
-        signals.network.networkPacketsReceived.asTimeSeries('Network packets')
-        + signals.network.networkPacketsTransmitted.asPanelMixin()
-        + commonlib.panels.network.timeSeries.packets.stylize()
-        + commonlib.panels.network.timeSeries.traffic.withNegateOutPackets()
-        + withDescription('Network packet count tracks the number of data packets transmitted and received over a network connection, providing insight into network activity and performance.'),
 
       alertsPanel:
         g.panel.alertList.new('Windows Active Directory alerts')
-        + g.panel.alertList.options.UnifiedAlertListOptions.withAlertInstanceLabelFilter(signals.system.getVariables().queriesSelectorAdvancedSyntax),
+        + g.panel.alertList.options.UnifiedAlertListOptions.withAlertInstanceLabelFilter(signals.system.getVariables().queriesSelectorAdvancedSyntax)
+        + withDescription('Firing and pending alerts of the selected Active Directory domain controllers.'),
       replicationPendingOperations: countStat(
         signals.activeDirectory.replicationPendingOperations,
         'Replication pending operations',
@@ -481,13 +447,13 @@ local utils = commonlib.utils;
         |||
       ),
       ldapBindRequests:
-        signals.activeDirectory.ldapBindRequests.withUnit('ops').asTimeSeries('LDAP bind requests')
+        signals.activeDirectory.ldapBindRequests.asTimeSeries('LDAP bind requests')
         + commonlib.panels.generic.timeSeries.base.stylize()
         + withDescription(|||
           The rate at which LDAP bind requests are being made.
         |||),
       ldapOperations:
-        signals.activeDirectory.ldapOperations.withUnit('ops').asTimeSeries('LDAP operations')
+        signals.activeDirectory.ldapOperations.asTimeSeries('LDAP operations')
         + commonlib.panels.generic.timeSeries.base.stylize()
         + withDescription(|||
           The rate of LDAP read, search, and write operations.
@@ -519,7 +485,7 @@ local utils = commonlib.utils;
           },
         ])
         + withDescription(|||
-          Distribution of different types of operations performed on the Active Directory database.
+          Rate of bind requests per bind method, for each domain controller.
         |||),
       intrasiteReplicationTraffic:
         signals.activeDirectory.intrasiteReplicationTraffic.asTimeSeries('Intrasite replication traffic')
@@ -569,7 +535,7 @@ local utils = commonlib.utils;
           Distribution of different types of operations performed on the Active Directory database.
         |||),
       databaseOperations:
-        signals.activeDirectory.databaseOperations.withUnit('ops').asTimeSeries('Database operations')
+        signals.activeDirectory.databaseOperations.asTimeSeries('Database operations')
         + commonlib.panels.generic.timeSeries.base.stylize()
         + g.panel.timeSeries.options.legend.withDisplayMode('table')
         + g.panel.timeSeries.options.legend.withPlacement('right')

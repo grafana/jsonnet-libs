@@ -47,12 +47,14 @@
       },
       "links": [
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows fleet",
             "type": "link",
             "url": "/d/windows-fleet"
          },
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows overview",
             "type": "link",
@@ -515,14 +517,14 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum without (core) (irate(windows_cpu_interrupts_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))",
+                  "expr": "sum by (job,instance) (\n  irate(windows_cpu_interrupts_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "Interrupts",
                   "refId": "System interrupts"
                }
             ],
-            "title": "Context switches/Interrupts",
+            "title": "Context switches/interrupts",
             "type": "timeseries"
          },
          {

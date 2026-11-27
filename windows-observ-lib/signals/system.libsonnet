@@ -32,7 +32,7 @@ function(this)
         nameShort: 'Uptime',
         type: 'raw',
         description: 'System uptime in seconds',
-        unit: 's',
+        unit: 'dtdurations',
         sources: {
           prometheus: {
             expr: 'time() - windows_system_boot_time_timestamp{%(queriesSelector)s}',
@@ -68,7 +68,7 @@ function(this)
         nameShort: 'Cores',
         type: 'gauge',
         description: 'Number of logical processors',
-        unit: 'short',
+        unit: 'none',
         sources: {
           prometheus: {
             expr: 'windows_cpu_logical_processor{%(queriesSelector)s}',
@@ -94,12 +94,14 @@ function(this)
       systemInterrupts: {
         name: 'System interrupts',
         nameShort: 'Interrupts',
-        type: 'raw',
+        type: 'counter',
         description: 'Number of system interrupts per second',
         unit: 'short',
+        aggFunction: 'sum',
+        aggLevel: 'instance',
         sources: {
           prometheus: {
-            expr: 'sum without (core) (irate(windows_cpu_interrupts_total{%(queriesSelector)s}[%(interval)s]))',
+            expr: 'windows_cpu_interrupts_total{%(queriesSelector)s}',
             legendCustomTemplate: 'Interrupts',
           },
         },

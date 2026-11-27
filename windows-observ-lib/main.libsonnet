@@ -24,10 +24,12 @@ local commonlib = import 'common-lib/common/main.libsonnet';
         local link = g.dashboard.link,
         backToFleet:
           link.link.new('Back to Windows fleet', '/d/' + this.grafana.dashboards.fleet.uid)
-          + link.link.options.withKeepTime(true),
+          + link.link.options.withKeepTime(true)
+          + link.link.options.withIncludeVars(true),
         backToOverview:
           link.link.new('Back to Windows overview', '/d/' + this.grafana.dashboards.overview.uid)
-          + link.link.options.withKeepTime(true),
+          + link.link.options.withKeepTime(true)
+          + link.link.options.withIncludeVars(true),
         otherDashboards:
           link.dashboards.new('All Windows dashboards', this.config.dashboardTags)
           + link.dashboards.options.withIncludeVars(true)

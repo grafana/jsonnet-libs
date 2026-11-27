@@ -47,12 +47,14 @@
       },
       "links": [
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows fleet",
             "type": "link",
             "url": "/d/windows-fleet"
          },
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows overview",
             "type": "link",

@@ -1,8 +1,4 @@
 exclusions:
-  panel-units-rule:
-    entries:
-      - panel: Disk average queue
-      - panel: CPU count
   template-job-rule:
     reason: "The Active Directory dashboard sets allValue to null so the alert list panel filter matches selected hosts exactly"
     entries:

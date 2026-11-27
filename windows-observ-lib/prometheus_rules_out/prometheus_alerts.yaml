@@ -116,7 +116,7 @@ groups:
             severity: warning
         - alert: WindowsNTPClientDelay
           annotations:
-            description: Round-trip time of NTP client on instance {{ $labels.instance }} is greater than 1 second. Delay is {{ printf "%.2f" $value }} sec.
+            description: Round-trip time of NTP client on instance {{ $labels.instance }} is greater than 1 sec. Delay is {{ printf "%.2f" $value }} sec.
             summary: NTP client delay.
           expr: |
             (windows_time_ntp_round_trip_delay_seconds{}) > 1
@@ -126,7 +126,7 @@ groups:
             severity: warning
         - alert: WindowsNTPTimeOffset
           annotations:
-            description: NTP time offset for instance {{ $labels.instance }} is greater than 1 second. Offset is {{ $value }} sec.
+            description: NTP time offset for instance {{ $labels.instance }} is greater than 1 sec. Offset is {{ printf "%.2f" $value }} sec.
             runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsclockskewdetected.md
             summary: NTP time offset is too large.
           expr: |
@@ -178,7 +178,7 @@ groups:
         - alert: WinADHighPendingReplicationOperations
           annotations:
             description: |
-                The number of pending replication operations on {{$labels.instance}} is {{ printf "%.2f" $value }} which is above the threshold of 50.
+                The number of pending replication operations on {{$labels.instance}} is {{ printf "%.2f" $value }} which is at or above the threshold of 50.
             runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsadpendingreplication.md
             summary: There is a high number of pending replication operations in Active Directory. A high number of pending operations sustained over a period of time can indicate a problem with replication.
           expr: |
