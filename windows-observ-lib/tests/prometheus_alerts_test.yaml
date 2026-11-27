@@ -69,16 +69,28 @@ tests:
               summary: 'High CPU usage on Windows host.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowscpuhighusage.md'
 
-  # A v0.31 host (name label) and a v0.32 host (device_id label) each fire once.
+  # One series per status, 1 on the current one. host1 (v0.31 name label) has an Error drive and host2 (v0.32 device_id label) a Pred Fail drive. Healthy drives and host3's Unknown drive stay silent.
   - interval: 1m
     input_series:
       - series: 'windows_diskdrive_status{instance="host1", name="PHYSICALDRIVE0", status="OK"}'
         values: '0x30'
+      - series: 'windows_diskdrive_status{instance="host1", name="PHYSICALDRIVE0", status="Error"}'
+        values: '1x30'
       - series: 'windows_diskdrive_status{instance="host1", name="PHYSICALDRIVE1", status="OK"}'
         values: '1x30'
+      - series: 'windows_diskdrive_status{instance="host1", name="PHYSICALDRIVE1", status="Error"}'
+        values: '0x30'
       - series: 'windows_diskdrive_status{instance="host2", device_id="PHYSICALDRIVE0", status="OK"}'
         values: '0x30'
+      - series: 'windows_diskdrive_status{instance="host2", device_id="PHYSICALDRIVE0", status="Pred Fail"}'
+        values: '1x30'
       - series: 'windows_diskdrive_status{instance="host2", device_id="PHYSICALDRIVE1", status="OK"}'
+        values: '1x30'
+      - series: 'windows_diskdrive_status{instance="host2", device_id="PHYSICALDRIVE1", status="Pred Fail"}'
+        values: '0x30'
+      - series: 'windows_diskdrive_status{instance="host3", device_id="PHYSICALDRIVE0", status="OK"}'
+        values: '0x30'
+      - series: 'windows_diskdrive_status{instance="host3", device_id="PHYSICALDRIVE0", status="Unknown"}'
         values: '1x30'
 
     alert_rule_test:
@@ -89,9 +101,9 @@ tests:
               severity: critical
               instance: host1
               name: PHYSICALDRIVE0
-              status: OK
+              status: Error
             exp_annotations:
-              description: 'Windows disk PHYSICALDRIVE0 is not in a healthy state. Its status is not OK.'
+              description: 'Windows disk PHYSICALDRIVE0 is not in a healthy state. Its status is Error.'
               summary: 'Windows physical disk is not healthy.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsdiskdrivenotok.md'
           - exp_labels:
@@ -99,9 +111,9 @@ tests:
               instance: host2
               name: PHYSICALDRIVE0
               device_id: PHYSICALDRIVE0
-              status: OK
+              status: Pred Fail
             exp_annotations:
-              description: 'Windows disk PHYSICALDRIVE0 is not in a healthy state. Its status is not OK.'
+              description: 'Windows disk PHYSICALDRIVE0 is not in a healthy state. Its status is Pred Fail.'
               summary: 'Windows physical disk is not healthy.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsdiskdrivenotok.md'
 
