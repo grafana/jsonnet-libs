@@ -21,7 +21,7 @@
                   "uid": "${prometheus_datasource}"
                },
                "enable": true,
-               "expr": "windows_system_boot_time_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"}\nor\nwindows_system_boot_time_timestamp{job=~\"$job\",instance=~\"$instance\"}\nor\nwindows_system_system_up_time{job=~\"$job\",instance=~\"$instance\"}*1000 > $__from < $__to",
+               "expr": "(\n  windows_system_boot_time_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to\nor\n(\n  windows_system_boot_time_timestamp{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to\nor\n(\n  windows_system_system_up_time{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to",
                "hide": true,
                "iconColor": "#fade2a",
                "name": "Reboot",
@@ -699,7 +699,7 @@
                   "expr": "rate(windows_ad_binds_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])",
                   "format": "time_series",
                   "instant": false,
-                  "legendFormat": "{{ instance }} - {{ operation }}",
+                  "legendFormat": "{{ instance }} - {{ bind_method }}",
                   "refId": "AD bind operations"
                }
             ],

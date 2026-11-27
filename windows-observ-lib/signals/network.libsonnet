@@ -20,7 +20,7 @@ function(this)
         nameShort: 'Received',
         type: 'counter',
         description: 'Network bytes received per second',
-        unit: 'Bps',
+        unit: 'bps',
         sources: {
           prometheus: {
             expr: 'windows_net_bytes_received_total{%(queriesSelector)s}',
@@ -34,7 +34,7 @@ function(this)
         nameShort: 'Transmitted',
         type: 'counter',
         description: 'Network bytes transmitted per second',
-        unit: 'Bps',
+        unit: 'bps',
         sources: {
           prometheus: {
             expr: 'windows_net_bytes_sent_total{%(queriesSelector)s}',
@@ -140,7 +140,9 @@ function(this)
         type: 'gauge',
         description: 'Network interface status (1=up, 0=not up)',
         unit: 'short',
-        sources: {
+        optional: true,
+        // windows_net_nic_operation_status needs v0.31+. Older sources must not fall back to it.
+        sources: if std.member(this.metricsSource, 'prometheus') || std.member(this.metricsSource, 'prometheus_pre_0_32') then {
           prometheus: {
             expr: 'windows_net_nic_operation_status{status="up", %(queriesSelector)s}',
             legendCustomTemplate: '{{ nic }}',
@@ -162,7 +164,7 @@ function(this)
               },
             ],
           },
-        },
+        } else {},
       },
     },
   }

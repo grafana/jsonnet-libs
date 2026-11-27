@@ -8,6 +8,8 @@ local utils = commonlib.utils;
       local table = g.panel.table,
       local fieldOverride = g.panel.table.fieldOverride,
       local instanceLabel = this.config.instanceLabels[0],
+      local hostLabel = std.reverse(this.config.instanceLabels)[0],
+      local datasourceParam = '${%s:queryparam}' % this.signals.system.getVariables().datasources.prometheus.name,
       // Set last, so it replaces the description the signals accumulate.
       local withDescription(description) = { description: description },
       local infoStat(signal, title, field, description) =
@@ -22,13 +24,17 @@ local utils = commonlib.utils;
       // Signal wrappers apply to each source before the `or`, which would give up to 50 series and a mean that drops older hosts.
       // The prototype wraps the combined expression once.
       local topkPercentage(signal, title, instanceLabels) =
-        commonlib.panels.generic.timeSeries.topkPercentage.new(
+        local panel = commonlib.panels.generic.timeSeries.topkPercentage.new(
           title=title,
           target=signal.asTarget(),
           topk=25,
           instanceLabels=instanceLabels,
           drillDownDashboardUid=this.grafana.dashboards.overview.uid,
-        ),
+        );
+        // common-lib hard-codes ${datasource:queryparam}, which does not exist when Loki logs are enabled.
+        panel {
+          fieldConfig+: { defaults+: { links: [l { url: std.strReplace(l.url, '${datasource:queryparam}', datasourceParam) } for l in panel.fieldConfig.defaults.links] } },
+        },
       local networkErrorsDescription = |||
         **Network errors**:
 
@@ -75,7 +81,7 @@ local utils = commonlib.utils;
             {
               id: 'joinByLabels',
               options: {
-                join: ['instance'],
+                join: [hostLabel],
                 value: valueLabel,
               },
             },
@@ -83,7 +89,7 @@ local utils = commonlib.utils;
               id: 'groupBy',
               options: {
                 fields: {
-                  instance: {
+                  [hostLabel]: {
                     aggregations: [],
                     operation: 'groupby',
                   },
@@ -140,7 +146,7 @@ local utils = commonlib.utils;
             {
               targetBlank: false,
               title: 'Drill down to ${__field.name} ${__value.text}',
-              url: 'd/%s?var-%s=${__data.fields.%s}&${__url_time_range}&${datasource:queryparam}' % [this.grafana.dashboards.overview.uid, instanceLabel, instanceLabel],
+              url: 'd/%s?var-%s=${__data.fields.%s}&${__url_time_range}&%s' % [this.grafana.dashboards.overview.uid, instanceLabel, instanceLabel, datasourceParam],
             },
           ]),
           fieldOverride.byRegexp.new(std.join('|', std.map(utils.toSentenceCase, this.config.groupLabels)))
@@ -149,7 +155,7 @@ local utils = commonlib.utils;
             {
               targetBlank: false,
               title: 'Filter by ${__field.name}',
-              url: 'd/%s?var-${__field.name}=${__value.text}&${__url_time_range}&${datasource:queryparam}' % [this.grafana.dashboards.fleet.uid],
+              url: 'd/%s?var-${__field.name}=${__value.text}&${__url_time_range}&%s' % [this.grafana.dashboards.fleet.uid, datasourceParam],
             },
           ]),
           fieldOverride.byName.new('Cores')
@@ -386,7 +392,7 @@ local utils = commonlib.utils;
       osInfo: infoStat(signals.system.osInfo, 'OS family', 'product', 'OS family includes various versions and editions of the Windows operating system.'),
       osVersion: infoStat(signals.system.osInfo, 'OS version', 'version', 'Version of Windows operating system.'),
       osTimezone: infoStat(signals.system.osTimezone, 'Timezone', 'timezone', 'Current system timezone.'),
-      hostname: infoStat(signals.system.osInfo, 'Hostname', 'instance', "System's hostname."),
+      hostname: infoStat(signals.system.osInfo, 'Hostname', hostLabel, "System's hostname."),
       networkErrorsAndDroppedPerSec:
         std.foldl(
           function(panel, s) panel + s.asPanelMixin(),
@@ -499,7 +505,7 @@ local utils = commonlib.utils;
             id: 'filterFieldsByName',
             options: {
               include: {
-                pattern: 'instance|digest|ds_client|ds_server|external|fast|ldap|negotiate|ntlm|simple',
+                pattern: '%s|digest|ds_client|ds_server|external|fast|ldap|negotiate|ntlm|simple' % hostLabel,
               },
             },
           },
@@ -507,7 +513,7 @@ local utils = commonlib.utils;
             id: 'organize',
             options: {
               renameByName:
-                { 'instance (lastNotNull)': 'Instance' }
+                { ['%s (lastNotNull)' % hostLabel]: utils.toSentenceCase(hostLabel) }
                 + { [std.asciiLower(c) + ' (lastNotNull)']: c for c in columns },
             },
           },

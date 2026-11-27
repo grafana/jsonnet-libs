@@ -30,13 +30,12 @@ function(this)
       adReplicationSyncRequestFailures: {
         name: 'AD replication sync request failures',
         nameShort: 'Replication failures',
-        type: 'counter',
-        description: 'Number of replication synchronization request failures',
+        type: 'raw',
+        description: 'Number of failed replication synchronization requests',
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_ad_replication_sync_requests_schema_mismatch_failure_total{%(queriesSelector)s}',
-            rangeFunction: 'increase',
+            expr: 'increase(windows_ad_replication_sync_requests_total{%(queriesSelector)s}[%(interval)s]) - increase(windows_ad_replication_sync_requests_success_total{%(queriesSelector)s}[%(interval)s])',
           },
         },
       },
@@ -115,8 +114,8 @@ function(this)
         sources: {
           prometheus: {
             expr: 'windows_ad_binds_total{%(queriesSelector)s}',
-            aggKeepLabels: ['operation'],
-            legendCustomTemplate: '{{ %s }} - {{ operation }}' % xtd.array.slice(this.instanceLabels, -1),
+            aggKeepLabels: ['bind_method'],
+            legendCustomTemplate: '{{ %s }} - {{ bind_method }}' % xtd.array.slice(this.instanceLabels, -1),
           },
         },
       },
@@ -196,7 +195,8 @@ function(this)
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'up{job="' + this.alertsMetricsDownJobName + '"}',
+            // A non-empty filteringSelector already scopes the job, and a second job matcher could never match.
+            expr: if this.filteringSelector == '' then 'up{job="' + this.alertsMetricsDownJobName + '", %(queriesSelector)s}' else 'up{%(queriesSelector)s}',
             valueMappings: [
               {
                 type: 'value',

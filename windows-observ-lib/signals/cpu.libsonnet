@@ -46,10 +46,10 @@ function(this)
         aggLevel: 'instance',
         sources: {
           prometheus: self.prometheus_pre_0_32 {
-            expr: 'sum by (%(agg)s, mode) (irate(windows_cpu_time_seconds_total{%(queriesSelector)s}[$__rate_interval]))\n/ on (%(agg)s) group_left\nsum by (%(agg)s) (irate(windows_cpu_time_seconds_total{%(queriesSelector)s}[$__rate_interval])) * 100\n',
+            expr: 'sum by (%(agg)s, mode) (irate(windows_cpu_time_seconds_total{%(queriesSelector)s}[%(interval)s]))\n/ on (%(agg)s) group_left\nsum by (%(agg)s) (irate(windows_cpu_time_seconds_total{%(queriesSelector)s}[%(interval)s])) * 100\n',
           },
           prometheus_pre_0_32: {
-            expr: 'sum by (%(agg)s, mode) (irate(windows_cpu_time_total{%(queriesSelector)s}[$__rate_interval]))\n/ on (%(agg)s) group_left\nsum by (%(agg)s) (irate(windows_cpu_time_total{%(queriesSelector)s}[$__rate_interval])) * 100\n',
+            expr: 'sum by (%(agg)s, mode) (irate(windows_cpu_time_total{%(queriesSelector)s}[%(interval)s]))\n/ on (%(agg)s) group_left\nsum by (%(agg)s) (irate(windows_cpu_time_total{%(queriesSelector)s}[%(interval)s])) * 100\n',
             legendCustomTemplate: '{{ mode }}',
           },
           prometheus_pre_0_31: self.prometheus_pre_0_32,
