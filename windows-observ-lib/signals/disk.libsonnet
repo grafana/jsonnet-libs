@@ -205,6 +205,7 @@ function(this)
           },
         },
       },
+      // diskReadLatency and diskWriteLatency repeat diskReadTime and diskWriteTime with rate for the alerts. A raw expression cannot switch from the panels' irate.
       diskReadLatency: {
         name: 'Disk read latency',
         nameShort: 'Read latency',

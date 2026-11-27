@@ -115,6 +115,8 @@ Drill down disks dashboard:
 
 The default lists all four.
 
+`WindowsServiceNotRunning` needs windows_exporter v0.32.0 or later, which adds the `trigger_start` label. The rule renders only when `metricsSource` includes `prometheus`.
+
 ## Collectors used:
 
 Grafana Agent/Alloy or combination of windows_exporter/promtail can be used in order to collect data required.
