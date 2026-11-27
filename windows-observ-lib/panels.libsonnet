@@ -8,51 +8,113 @@ local utils = commonlib.utils;
       local table = g.panel.table,
       local fieldOverride = g.panel.table.fieldOverride,
       local instanceLabel = this.config.instanceLabels[0],
+      // Set last, so it replaces the description the signals accumulate.
+      local withDescription(description) = { description: description },
+      local infoStat(signal, title, field, description) =
+        signal.asStat()
+        + g.panel.stat.panelOptions.withTitle(title)
+        + { options+: { reduceOptions+: { fields: '/^%s$/' % field } } }
+        + withDescription(description),
+      local countStat(signal, title, description) =
+        signal.withExprWrappersMixin(['sum(', ')']).asStat(title)
+        + commonlib.panels.generic.stat.info.stylize()
+        + withDescription(description),
+      // Signal wrappers apply to each source before the `or`, which would give up to 50 series and a mean that drops older hosts.
+      // The prototype wraps the combined expression once.
+      local topkPercentage(signal, title, instanceLabels) =
+        commonlib.panels.generic.timeSeries.topkPercentage.new(
+          title=title,
+          target=signal.asTarget(),
+          topk=25,
+          instanceLabels=instanceLabels,
+          drillDownDashboardUid=this.grafana.dashboards.overview.uid,
+        ),
+      local networkErrorsDescription = |||
+        **Network errors**:
+
+        Network errors refer to issues that occur during the transmission of data across a network. 
+
+        These errors can result from various factors, including physical issues, jitter, collisions, noise and interference.
+
+        Monitoring network errors is essential for diagnosing and resolving issues, as they can indicate problems with network hardware or environmental factors affecting network quality.
+
+        **Dropped packets**:
+
+        Dropped packets occur when data packets traveling through a network are intentionally discarded or lost due to congestion, resource limitations, or network configuration issues. 
+
+        Common causes include network congestion, buffer overflows, QoS settings, and network errors, as corrupted or incomplete packets may be discarded by receiving devices.
+
+        Dropped packets can impact network performance and lead to issues such as degraded voice or video quality in real-time applications.
+      |||,
+      local networkErrorSignals = [
+        signals.network.networkErrorsTransmitted,
+        signals.network.networkErrorsReceived,
+        signals.network.networkPacketsReceivedUnknown,
+        signals.network.networkDiscardsTransmitted,
+        signals.network.networkDiscardsReceived,
+      ],
+      local cpuUsageDescription = |||
+        Total CPU utilization percent is a metric that indicates the overall level of central processing unit (CPU) usage in a computer system.
+        It represents the combined load placed on all CPU cores or processors.
+
+        For instance, if the total CPU utilization percent is 50%, it means that,
+        on average, half of the CPU's processing capacity is being used to execute tasks. A higher percentage indicates that the CPU is working more intensively, potentially leading to system slowdowns if it remains consistently high.
+      |||,
+      local adTableColumn(name) =
+        fieldOverride.byName.new(name)
+        + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
+        + fieldOverride.byName.withProperty('custom.align', 'left')
+        + fieldOverride.byName.withPropertiesFromOptions(
+          table.standardOptions.withUnit('ops')
+          + table.standardOptions.color.withMode('continuous-BlPu')
+        ),
+      // Joins one label's values into columns. asTable() merges on aggregation labels, which these tables do not use.
+      local adTableTransformations(valueLabel, columns) =
+        table.queryOptions.withTransformationsMixin(
+          [
+            {
+              id: 'joinByLabels',
+              options: {
+                join: ['instance'],
+                value: valueLabel,
+              },
+            },
+            {
+              id: 'groupBy',
+              options: {
+                fields: {
+                  instance: {
+                    aggregations: [],
+                    operation: 'groupby',
+                  },
+                } + {
+                  [std.asciiLower(c)]: {
+                    aggregations: ['lastNotNull'],
+                    operation: 'aggregate',
+                  }
+                  for c in columns
+                },
+              },
+            },
+          ]
+        ),
+
       fleetOverviewTable:
+        // Joined by instance with joinByField. asTable() merges on aggregation labels instead, so the columns are added here.
         commonlib.panels.generic.table.base.new(
           'Fleet overview',
           targets=
           [
-            signals.system.osInfo.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('OS Info'),
-            signals.system.uptime.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('Uptime'),
-            signals.system.cpuCount.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('Cores'),
-            signals.cpu.cpuUsage.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('CPU usage'),
-            signals.memory.memoryTotal.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('Memory total'),
-            signals.memory.memoryUsagePercent.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('Memory usage'),
-            signals.disk.diskC.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('Disk C: total'),
-            signals.disk.diskCUsagePercent.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('Disk C: used'),
-            signals.alerts.alertsCritical.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('CRITICAL'),
-            signals.alerts.alertsWarning.asTarget()
-            + g.query.prometheus.withFormat('table')
-            + g.query.prometheus.withInstant(true)
-            + g.query.prometheus.withRefId('WARNING'),
+            signals.system.osInfo.asTableTarget() + g.query.prometheus.withRefId('OS Info'),
+            signals.system.uptime.asTableTarget() + g.query.prometheus.withRefId('Uptime'),
+            signals.system.cpuCount.asTableTarget() + g.query.prometheus.withRefId('Cores'),
+            signals.cpu.cpuUsage.asTableTarget() + g.query.prometheus.withRefId('CPU usage'),
+            signals.memory.memoryTotal.asTableTarget() + g.query.prometheus.withRefId('Memory total'),
+            signals.memory.memoryUsagePercent.asTableTarget() + g.query.prometheus.withRefId('Memory usage'),
+            signals.disk.diskC.asTableTarget() + g.query.prometheus.withRefId('Disk C: total'),
+            signals.disk.diskCUsagePercent.asTableTarget() + g.query.prometheus.withRefId('Disk C: used'),
+            signals.alerts.alertsCritical.asTableTarget() + g.query.prometheus.withRefId('CRITICAL'),
+            signals.alerts.alertsWarning.asTableTarget() + g.query.prometheus.withRefId('WARNING'),
           ],
           description="All Windows instances' perfomance at a glance."
         )
@@ -174,682 +236,324 @@ local utils = commonlib.utils;
             },
           ]
         ),
-      uptime: commonlib.panels.system.stat.uptime.new(targets=[signals.system.uptime.asTarget()]),
+      uptime:
+        signals.system.uptime.asStat('Uptime')
+        + commonlib.panels.system.stat.uptime.stylize()
+        + g.panel.stat.options.withReduceOptions({})
+        + g.panel.stat.options.reduceOptions.withCalcsMixin(['lastNotNull'])
+        + withDescription('The duration of time that has passed since the last reboot or system start.'),
       systemContextSwitchesAndInterrupts:
-        commonlib.panels.generic.timeSeries.base.new(
-          'Context switches/Interrupts',
-          targets=[
-            signals.system.systemContextSwitches.asTarget(),
-            signals.system.systemInterrupts.asTarget(),
-          ],
-          description=|||
-            Context switches occur when the operating system switches from running one process to another. Interrupts are signals sent to the CPU by external devices to request its attention.
+        signals.system.systemContextSwitches.asTimeSeries('Context switches/Interrupts')
+        + signals.system.systemInterrupts.asPanelMixin()
+        + commonlib.panels.generic.timeSeries.base.stylize()
+        + g.panel.timeSeries.standardOptions.withUnit('short')
+        + withDescription(|||
+          Context switches occur when the operating system switches from running one process to another. Interrupts are signals sent to the CPU by external devices to request its attention.
 
-            A high number of context switches or interrupts can indicate that the system is overloaded or that there are problems with specific devices or processes.
-          |||
-        )
-        + g.panel.timeSeries.standardOptions.withUnit('short'),
+          A high number of context switches or interrupts can indicate that the system is overloaded or that there are problems with specific devices or processes.
+        |||),
       systemExceptions:
-        commonlib.panels.generic.timeSeries.base.new(
-          'System calls and exceptions',
-          targets=[
-            signals.system.systemExceptions.asTarget(),
-            signals.system.systemCalls.asTarget(),
-          ],
-        )
-        + g.panel.timeSeries.standardOptions.withUnit('short'),
-      systemThreads:
-        commonlib.panels.generic.timeSeries.base.new(
-          'System threads',
-          targets=[
-            signals.system.systemThreads.asTarget(),
-          ],
-        )
+        signals.system.systemExceptions.asTimeSeries('System calls and exceptions')
+        + signals.system.systemCalls.asPanelMixin()
+        + commonlib.panels.generic.timeSeries.base.stylize()
         + g.panel.timeSeries.standardOptions.withUnit('short'),
       timeNtpStatus:
-        commonlib.panels.system.statusHistory.ntp.new(
-          'NTP status',
-          targets=[signals.system.timeNtpStatus.asTarget()],
-          description='Status of time synchronization.'
-        )
-        + g.panel.timeSeries.standardOptions.withNoValue('No data. Please check that "time" collector is enabled.'),
+        signals.system.timeNtpStatus.asStatusHistory('NTP status')
+        + commonlib.panels.system.statusHistory.ntp.stylize()
+        + g.panel.timeSeries.standardOptions.withNoValue('No data. Please check that "time" collector is enabled.')
+        + withDescription('Status of time synchronization.'),
       timeNtpDelay:
-        commonlib.panels.generic.timeSeries.base.new(
-          'NTP delay',
-          targets=[
-            signals.system.timeNtpDelay.asTarget(),
-            signals.system.timeOffset.asTarget(),
-          ],
-          description=|||
-            NTP trip delay: Total roundtrip delay experienced by the NTP client in receiving a response from the server for the most recent request,
-            in seconds. This is the time elapsed on the NTP client between transmitting a request to the NTP server and receiving a valid response from the server.
-
-            Time offset: Absolute time offset between the system clock and the chosen time source, in seconds.
-          |||
-        )
+        signals.system.timeNtpDelay.asTimeSeries('NTP delay')
+        + signals.system.timeOffset.asPanelMixin()
+        + commonlib.panels.generic.timeSeries.base.stylize()
         + g.panel.timeSeries.standardOptions.withUnit('s')
-        + g.panel.timeSeries.standardOptions.withNoValue('No data. Please check that "time" collector is enabled.'),
-      cpuCount: commonlib.panels.cpu.stat.count.new(targets=[signals.system.cpuCount.asTarget()]),
-      cpuUsageTs: commonlib.panels.cpu.timeSeries.utilization.new(targets=[signals.cpu.cpuUsage.asTarget()]),
-      cpuUsageTopk: commonlib.panels.generic.timeSeries.topkPercentage.new(
-        title='CPU usage',
-        target=signals.cpu.cpuUsage.asTarget(),
-        topk=25,
-        instanceLabels=this.config.instanceLabels,
-        drillDownDashboardUid=this.grafana.dashboards.overview.uid,
-      ),
-      cpuUsageStat: commonlib.panels.cpu.stat.usage.new(targets=[signals.cpu.cpuUsage.asTarget()]),
-      cpuUsageByMode: commonlib.panels.cpu.timeSeries.utilizationByMode.new(
-        targets=[signals.cpu.cpuUsageByMode.asTarget()],
-        description=|||
+        + g.panel.timeSeries.standardOptions.withNoValue('No data. Please check that "time" collector is enabled.')
+        + withDescription(|||
+          NTP trip delay: Total roundtrip delay experienced by the NTP client in receiving a response from the server for the most recent request,
+          in seconds. This is the time elapsed on the NTP client between transmitting a request to the NTP server and receiving a valid response from the server.
+
+          Time offset: Absolute time offset between the system clock and the chosen time source, in seconds.
+        |||),
+      cpuCount:
+        signals.system.cpuCount.asStat('CPU count')
+        + commonlib.panels.cpu.stat.count.stylize()
+        + withDescription(|||
+          CPU count is the number of processor cores or central processing units (CPUs) in a computer,
+          determining its processing capability and ability to handle tasks concurrently.
+        |||),
+      cpuUsageTs:
+        signals.cpu.cpuUsage.asTimeSeries('CPU usage')
+        + commonlib.panels.cpu.timeSeries.utilization.stylize()
+        + withDescription(cpuUsageDescription),
+      cpuUsageTopk: topkPercentage(signals.cpu.cpuUsage, 'CPU usage', this.config.instanceLabels),
+      cpuUsageStat:
+        signals.cpu.cpuUsage.asStat('CPU usage')
+        + commonlib.panels.cpu.stat.usage.stylize()
+        + withDescription(cpuUsageDescription),
+      cpuUsageByMode:
+        signals.cpu.cpuUsageByMode.asTimeSeries('CPU usage by modes')
+        + commonlib.panels.cpu.timeSeries.utilizationByMode.stylize()
+        + withDescription(|||
           CPU usage by different modes.
-        |||
-      ),
+        |||),
       cpuQueue:
-        commonlib.panels.generic.timeSeries.base.new(
-          'CPU average queue size',
-          targets=[signals.cpu.cpuQueueLength.asTarget()],
-          description=|||
-            The CPU average queue size in Windows, often referred to as the "Processor Queue Length" or "CPU Queue Length," is a metric that measures the number of threads or tasks waiting to be processed by the central processing unit (CPU) at a given moment.
-            It is an essential performance indicator that reflects the workload and responsiveness of the CPU.
-            When the CPU queue length is high, it indicates that there are more tasks in line for processing than the CPU can handle immediately.
+        signals.cpu.cpuQueueLength.asTimeSeries('CPU average queue size')
+        + commonlib.panels.generic.timeSeries.base.stylize()
+        + g.panel.timeSeries.standardOptions.withUnit('short')
+        + withDescription(|||
+          The CPU average queue size in Windows, often referred to as the "Processor Queue Length" or "CPU Queue Length," is a metric that measures the number of threads or tasks waiting to be processed by the central processing unit (CPU) at a given moment.
+          It is an essential performance indicator that reflects the workload and responsiveness of the CPU.
+          When the CPU queue length is high, it indicates that there are more tasks in line for processing than the CPU can handle immediately.
 
-            This can lead to system slowdowns, decreased responsiveness, and potential performance issues. High CPU queue lengths are often associated with CPU saturation, where the CPU is struggling to keep up with the demands placed on it.
-          |||
-        )
-        + g.panel.timeSeries.standardOptions.withUnit('short'),
-      memoryTotalBytes: commonlib.panels.memory.stat.total.new(targets=[signals.memory.memoryTotal.asTarget()]),
+          This can lead to system slowdowns, decreased responsiveness, and potential performance issues. High CPU queue lengths are often associated with CPU saturation, where the CPU is struggling to keep up with the demands placed on it.
+        |||),
+      memoryTotalBytes:
+        signals.memory.memoryTotal.asStat('Memory total')
+        + commonlib.panels.memory.stat.total.stylize()
+        + withDescription(|||
+          Amount of random-access memory (RAM) installed.
+          It represents the system's available working memory that applications and the operating system use to perform tasks.
+          A higher memory total generally leads to better system performance and the ability to run more demanding applications and processes simultaneously.
+        |||),
       memoryPageTotalBytes:
-        commonlib.panels.memory.stat.total.new(
-          'Pagefile size',
-          targets=[signals.memory.memoryPageTotal.asTarget()],
-          description=|||
-            A page file (also known as a "paging file") is an optional, hidden system file on a hard disk.
-            Page files enable the system to remove infrequently accessed modified pages from physical memory to let the system use physical memory more efficiently for more frequently accessed pages.
+        signals.memory.memoryPageTotal.asStat('Pagefile size')
+        + commonlib.panels.memory.stat.total.stylize()
+        + withDescription(|||
+          A page file (also known as a "paging file") is an optional, hidden system file on a hard disk.
+          Page files enable the system to remove infrequently accessed modified pages from physical memory to let the system use physical memory more efficiently for more frequently accessed pages.
 
-            https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/introduction-to-the-page-file
-          |||
-        ),
-      memoryUsageStatPercent: commonlib.panels.memory.stat.usage.new(targets=[signals.memory.memoryUsagePercent.asTarget()]),
-      memoryUsageTopKPercent: commonlib.panels.generic.timeSeries.topkPercentage.new(
-        title='Memory usage',
-        target=signals.memory.memoryUsagePercent.asTarget(),
-        topk=25,
-        instanceLabels=this.config.instanceLabels,
-        drillDownDashboardUid=this.grafana.dashboards.overview.uid,
-      ),
-      memoryUsageTsBytes: commonlib.panels.memory.timeSeries.usageBytes.new(targets=[signals.memory.memoryUsed.asTarget(), signals.memory.memoryTotal.asTarget()]),
+          https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/introduction-to-the-page-file
+        |||),
+      memoryUsageStatPercent:
+        signals.memory.memoryUsagePercent.asStat('Memory usage')
+        + commonlib.panels.memory.stat.usage.stylize()
+        + withDescription('RAM (random-access memory) currently in use by the operating system and running applications, in percent.'),
+      memoryUsageTopKPercent: topkPercentage(signals.memory.memoryUsagePercent, 'Memory usage', this.config.instanceLabels),
+      memoryUsageTsBytes:
+        signals.memory.memoryUsed.asTimeSeries('Memory usage')
+        + signals.memory.memoryTotal.asPanelMixin()
+        + commonlib.panels.memory.timeSeries.usageBytes.stylize()
+        + withDescription(|||
+          RAM (random-access memory) currently in use by the operating system and running applications, in bytes.
+        |||),
       diskTotalC:
-        commonlib.panels.disk.stat.total.new(
-          'Disk C: size',
-          targets=[signals.disk.diskC.asTarget()],
-          description=|||
-            Total storage capacity on the primary hard drive (usually the system drive) of a computer running a Windows operating system.
-          |||
-        ),
+        signals.disk.diskC.asStat('Disk C: size')
+        + commonlib.panels.disk.stat.total.stylize()
+        + withDescription(|||
+          Total storage capacity on the primary hard drive (usually the system drive) of a computer running a Windows operating system.
+        |||),
+      // The prototype builds the total, used and free columns from two table targets.
       diskUsage: commonlib.panels.disk.table.usage.new(
-        totalTarget=signals.disk.diskTotal.asTarget()
-                    + g.query.prometheus.withFormat('table')
-                    + g.query.prometheus.withInstant(true),
-        freeTarget=signals.disk.diskFree.asTarget()
-                   + g.query.prometheus.withFormat('table')
-                   + g.query.prometheus.withInstant(true),
+        totalTarget=signals.disk.diskTotal.asTableTarget(),
+        freeTarget=signals.disk.diskFree.asTableTarget(),
         groupLabel='volume'
       ),
       diskFreeTs:
-        commonlib.panels.disk.timeSeries.available.new(
-          'Filesystem space available',
-          targets=[
-            signals.disk.diskFree.asTarget(),
-          ],
-          description='Filesystem space utilisation in bytes.'
-        ),
-      diskUsagePercentTopK: commonlib.panels.generic.timeSeries.topkPercentage.new(
-        title='Disk space usage',
-        target=signals.disk.diskUsagePercent.asTarget(),
-        topk=25,
-        instanceLabels=this.config.instanceLabels + ['volume'],
-        drillDownDashboardUid=this.grafana.dashboards.overview.uid,
-      ),
-      diskIOBytesPerSec: commonlib.panels.disk.timeSeries.ioBytesPerSec.new(
-        targets=[signals.disk.diskIOReadBytes.asTarget(), signals.disk.diskIOWriteBytes.asTarget(), signals.disk.diskIOUtilization.asTarget()]
-      ),
-      diskIOutilPercentTopK:
-        commonlib.panels.generic.timeSeries.topkPercentage.new(
-          title='Disk IO',
-          target=signals.disk.diskIOUtilization.asTarget(),
-          topk=25,
-          instanceLabels=this.config.instanceLabels + ['volume'],
-          drillDownDashboardUid=this.grafana.dashboards.overview.uid,
-        ),
+        signals.disk.diskFree.asTimeSeries('Filesystem space available')
+        + commonlib.panels.disk.timeSeries.available.stylize()
+        + withDescription('Filesystem space utilisation in bytes.'),
+      diskUsagePercentTopK: topkPercentage(signals.disk.diskUsagePercent, 'Disk space usage', this.config.instanceLabels + ['volume']),
+      diskIOBytesPerSec:
+        signals.disk.diskIOReadBytes.asTimeSeries('Disk reads/writes')
+        + signals.disk.diskIOWriteBytes.asPanelMixin()
+        + signals.disk.diskIOUtilization.asPanelMixin()
+        + commonlib.panels.disk.timeSeries.ioBytesPerSec.stylize()
+        + withDescription('Disk read/writes in bytes per second.'),
+      diskIOutilPercentTopK: topkPercentage(signals.disk.diskIOUtilization, 'Disk IO', this.config.instanceLabels + ['volume']),
       diskIOps:
-        commonlib.panels.disk.timeSeries.iops.new(
-          targets=[
-            signals.disk.diskReads.asTarget(),
-            signals.disk.diskWrites.asTarget(),
-          ]
-        ),
-
+        signals.disk.diskReads.asTimeSeries('Disk I/O')
+        + signals.disk.diskWrites.asPanelMixin()
+        + commonlib.panels.disk.timeSeries.iops.stylize()
+        + withDescription(|||
+          The number of I/O requests per second for the device/volume.
+        |||),
       diskQueue:
-        commonlib.panels.disk.timeSeries.ioQueue.new(
-          'Disk average queue',
-          targets=
-          [
-            signals.disk.diskReadQueue.asTarget(),
-            signals.disk.diskWriteQueue.asTarget(),
-          ]
-        ),
-      diskIOWaitTime: commonlib.panels.disk.timeSeries.ioWaitTime.new(
-        targets=[
-          signals.disk.diskReadTime.asTarget(),
-          signals.disk.diskWriteTime.asTarget(),
-        ]
-      )
-      ,
-      osInfo: commonlib.panels.generic.stat.info.new(
-        'OS family',
-        targets=[signals.system.osInfo.asTarget()],
-        description='OS family includes various versions and editions of the Windows operating system.'
-      )
-              { options+: { reduceOptions+: { fields: '/^product$/' } } },
-      osVersion:
-        commonlib.panels.generic.stat.info.new('OS version',
-                                               targets=[signals.system.osInfo.asTarget()],
-                                               description='Version of Windows operating system.')
-        { options+: { reduceOptions+: { fields: '/^version$/' } } },
-      osTimezone:
-        commonlib.panels.generic.stat.info.new(
-          'Timezone', targets=[signals.system.osTimezone.asTarget()], description='Current system timezone.'
-        )
-        { options+: { reduceOptions+: { fields: '/^timezone$/' } } },
-      hostname:
-        commonlib.panels.generic.stat.info.new(
-          'Hostname',
-          targets=[signals.system.osInfo.asTarget()],
-          description="System's hostname."
-        )
-        { options+: { reduceOptions+: { fields: '/^instance$/' } } },
+        signals.disk.diskReadQueue.asTimeSeries('Disk average queue')
+        + signals.disk.diskWriteQueue.asPanelMixin()
+        + commonlib.panels.disk.timeSeries.ioQueue.stylize()
+        + withDescription('Disk average IO queue.'),
+      diskIOWaitTime:
+        signals.disk.diskReadTime.asTimeSeries('Disk average wait time')
+        + signals.disk.diskWriteTime.asPanelMixin()
+        + commonlib.panels.disk.timeSeries.ioWaitTime.stylize()
+        + withDescription(|||
+          The average time for requests issued to the device to be served.
+          This includes the time spent by the requests in queue and the time spent servicing them.'
+        |||),
+      osInfo: infoStat(signals.system.osInfo, 'OS family', 'product', 'OS family includes various versions and editions of the Windows operating system.'),
+      osVersion: infoStat(signals.system.osInfo, 'OS version', 'version', 'Version of Windows operating system.'),
+      osTimezone: infoStat(signals.system.osTimezone, 'Timezone', 'timezone', 'Current system timezone.'),
+      hostname: infoStat(signals.system.osInfo, 'Hostname', 'instance', "System's hostname."),
       networkErrorsAndDroppedPerSec:
-        commonlib.panels.network.timeSeries.errors.new(
-          'Network errors and dropped packets',
-          targets=
-          [
-            signals.network.networkErrorsTransmitted.asTarget(),
-            signals.network.networkErrorsReceived.asTarget(),
-            signals.network.networkPacketsReceivedUnknown.asTarget(),
-            signals.network.networkDiscardsTransmitted.asTarget(),
-            signals.network.networkDiscardsReceived.asTarget(),
-          ],
-          description=|||
-            **Network errors**:
-
-            Network errors refer to issues that occur during the transmission of data across a network. 
-
-            These errors can result from various factors, including physical issues, jitter, collisions, noise and interference.
-
-            Monitoring network errors is essential for diagnosing and resolving issues, as they can indicate problems with network hardware or environmental factors affecting network quality.
-
-            **Dropped packets**:
-
-            Dropped packets occur when data packets traveling through a network are intentionally discarded or lost due to congestion, resource limitations, or network configuration issues. 
-
-            Common causes include network congestion, buffer overflows, QoS settings, and network errors, as corrupted or incomplete packets may be discarded by receiving devices.
-
-            Dropped packets can impact network performance and lead to issues such as degraded voice or video quality in real-time applications.
-          |||
+        std.foldl(
+          function(panel, s) panel + s.asPanelMixin(),
+          networkErrorSignals[1:],
+          networkErrorSignals[0].asTimeSeries('Network errors and dropped packets'),
         )
-        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets(),
+        + commonlib.panels.network.timeSeries.errors.stylize()
+        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets()
+        + withDescription(networkErrorsDescription),
       networkErrorsAndDroppedPerSecTopK:
-        commonlib.panels.network.timeSeries.errors.new(
-          'Network errors and dropped packets',
-          targets=std.map(
-            function(t) t
-                        {
-              expr: 'topk(25, ' + t.expr + ')>0.5',
-              legendFormat: '{{' + this.config.instanceLabels[0] + '}}: ' + std.get(t, 'legendFormat', '{{ nic }}'),
-            },
-            [
-              signals.network.networkErrorsTransmitted.asTarget(),
-              signals.network.networkErrorsReceived.asTarget(),
-              signals.network.networkPacketsReceivedUnknown.asTarget(),
-              signals.network.networkDiscardsTransmitted.asTarget(),
-              signals.network.networkDiscardsReceived.asTarget(),
-            ]
-          ),
-          description=|||
-            Top 25.
-
-            **Network errors**:
-
-            Network errors refer to issues that occur during the transmission of data across a network. 
-
-            These errors can result from various factors, including physical issues, jitter, collisions, noise and interference.
-
-            Monitoring network errors is essential for diagnosing and resolving issues, as they can indicate problems with network hardware or environmental factors affecting network quality.
-
-            **Dropped packets**:
-
-            Dropped packets occur when data packets traveling through a network are intentionally discarded or lost due to congestion, resource limitations, or network configuration issues. 
-
-            Common causes include network congestion, buffer overflows, QoS settings, and network errors, as corrupted or incomplete packets may be discarded by receiving devices.
-
-            Dropped packets can impact network performance and lead to issues such as degraded voice or video quality in real-time applications.
-          |||
+        local topk(s) =
+          s
+          .withExprWrappersMixin(['topk(25, ', ')>0.5'])
+          .withLegendFormat('{{' + instanceLabel + '}}: ' + s.asTarget().legendFormat);
+        std.foldl(
+          function(panel, s) panel + topk(s).asPanelMixin(),
+          networkErrorSignals[1:],
+          topk(networkErrorSignals[0]).asTimeSeries('Network errors and dropped packets'),
         )
+        + commonlib.panels.network.timeSeries.errors.stylize()
         + g.panel.timeSeries.fieldConfig.defaults.custom.withDrawStyle('points')
-        + g.panel.timeSeries.fieldConfig.defaults.custom.withPointSize(5),
+        + g.panel.timeSeries.fieldConfig.defaults.custom.withPointSize(5)
+        + withDescription('Top 25.\n\n' + networkErrorsDescription),
+      networkErrorsPerSec:
+        signals.network.networkErrorsReceived.asTimeSeries('Network errors')
+        + signals.network.networkErrorsTransmitted.asPanelMixin()
+        + signals.network.networkPacketsReceivedUnknown.asPanelMixin()
+        + commonlib.panels.network.timeSeries.errors.stylize()
+        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets(),
+      networkDroppedPerSec:
+        signals.network.networkDiscardsReceived.asTimeSeries('Dropped packets')
+        + signals.network.networkDiscardsTransmitted.asPanelMixin()
+        + commonlib.panels.network.timeSeries.dropped.stylize()
+        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets(),
+      networkUsagePerSec:
+        signals.network.networkBytesReceived.asTimeSeries('Network traffic')
+        + signals.network.networkBytesTransmitted.asPanelMixin()
+        + commonlib.panels.network.timeSeries.traffic.stylize()
+        + commonlib.panels.network.timeSeries.traffic.withNegateOutPackets()
+        + withDescription('Network traffic (bits per sec) measures data transmitted and received.'),
+      networkPacketsPerSec:
+        signals.network.networkPacketsReceived.asTimeSeries('Network packets')
+        + signals.network.networkPacketsTransmitted.asPanelMixin()
+        + commonlib.panels.network.timeSeries.packets.stylize()
+        + commonlib.panels.network.timeSeries.traffic.withNegateOutPackets(),
 
-      networkErrorsPerSec: commonlib.panels.network.timeSeries.errors.new('Network errors',
-                                                                          targets=[signals.network.networkErrorsReceived.asTarget(), signals.network.networkErrorsTransmitted.asTarget(), signals.network.networkPacketsReceivedUnknown.asTarget()])
-                           + commonlib.panels.network.timeSeries.errors.withNegateOutPackets(),
-      networkDroppedPerSec: commonlib.panels.network.timeSeries.dropped.new(
-                              targets=[signals.network.networkDiscardsReceived.asTarget(), signals.network.networkDiscardsTransmitted.asTarget()]
-                            )
-                            + commonlib.panels.network.timeSeries.errors.withNegateOutPackets(),
-      networkUsagePerSec: commonlib.panels.network.timeSeries.traffic.new(
-                            targets=[signals.network.networkBytesReceived.asTarget(), signals.network.networkBytesTransmitted.asTarget()]
-                          )
-                          + commonlib.panels.network.timeSeries.traffic.withNegateOutPackets(),
-      networkPacketsPerSec: commonlib.panels.network.timeSeries.packets.new(
-                              targets=[signals.network.networkPacketsReceived.asTarget(), signals.network.networkPacketsTransmitted.asTarget()]
-                            )
-                            + commonlib.panels.network.timeSeries.traffic.withNegateOutPackets(),
-
-      alertsPanel: g.panel.alertList.new(
-                     'Windows Active Directory alerts'
-                   )
-                   + g.panel.alertList.options.UnifiedAlertListOptions.withAlertInstanceLabelFilter(signals.system.getVariables().queriesSelectorAdvancedSyntax),
-      replicationPendingOperations: commonlib.panels.generic.stat.info.new(
+      alertsPanel:
+        g.panel.alertList.new('Windows Active Directory alerts')
+        + g.panel.alertList.options.UnifiedAlertListOptions.withAlertInstanceLabelFilter(signals.system.getVariables().queriesSelectorAdvancedSyntax),
+      replicationPendingOperations: countStat(
+        signals.activeDirectory.replicationPendingOperations,
         'Replication pending operations',
-        targets=[signals.activeDirectory.replicationPendingOperations.withExprWrappersMixin(['sum(', ')']).asTarget()],
-        description=|||
+        |||
           The number of replication operations that are pending in Active Directory.
           These operations could include a variety of tasks, such as updating directory objects, processing changes made on other domain controllers, or applying new schema updates.
         |||
       ),
-      directoryServiceThreads: commonlib.panels.generic.stat.info.new(
+      directoryServiceThreads: countStat(
+        signals.activeDirectory.directoryServiceThreads,
         'Directory service threads',
-        targets=[signals.activeDirectory.directoryServiceThreads.withExprWrappersMixin(['sum(', ')']).asTarget()],
-        description=|||
+        |||
           The current number of active threads in the directory service.
         |||
       ),
-      replicationPendingSynchronizations: commonlib.panels.generic.stat.info.new(
+      replicationPendingSynchronizations: countStat(
+        signals.activeDirectory.replicationPendingSynchronizations,
         'Replication pending synchronizations',
-        targets=[signals.activeDirectory.replicationPendingSynchronizations.withExprWrappersMixin(['sum(', ')']).asTarget()],
-        description=|||
+        |||
           The number of synchronization requests that are pending in Active Directory. Synchronization in AD refers to the process of ensuring that changes (like updates to user accounts, group policies, etc.) are consistently applied across all domain controllers.
         |||
       ),
-      ldapBindRequests: commonlib.panels.generic.timeSeries.base.new(
-                          'LDAP bind requests',
-                          targets=[signals.activeDirectory.ldapBindRequests.asTarget()],
-                          description=|||
-                            The rate at which LDAP bind requests are being made.
-                          |||
-                        )
-                        + g.panel.timeSeries.standardOptions.withUnit('ops'),
-
-      ldapOperations: commonlib.panels.generic.timeSeries.base.new(
-                        'LDAP operations',
-                        targets=[signals.activeDirectory.ldapOperations.asTarget()],
-                        description=|||
-                          The rate of LDAP read, search, and write operations.
-                        |||
-                      )
-                      + g.panel.timeSeries.standardOptions.withUnit('ops'),
-
-      bindOperationsOverview: commonlib.panels.generic.table.base.new(
-                                'Bind operations overview',
-                                targets=[signals.activeDirectory.bindOperations.asTarget()],
-                                description=|||
-                                  Distribution of different types of operations performed on the Active Directory database.
-                                |||
-                              )
-                              + g.panel.table.standardOptions.withOverridesMixin([
-                                fieldOverride.byName.new('Digest')
-                                + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                + fieldOverride.byName.withProperty('custom.align', 'left')
-                                + fieldOverride.byName.withPropertiesFromOptions(
-                                  table.standardOptions.withUnit('ops')
-                                  + table.standardOptions.color.withMode('continuous-BlPu')
-                                ),
-                              ])
-                              + g.panel.table.standardOptions.withOverridesMixin([
-                                fieldOverride.byName.new('DS_client')
-                                + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                + fieldOverride.byName.withProperty('custom.align', 'left')
-                                + fieldOverride.byName.withPropertiesFromOptions(
-                                  table.standardOptions.withUnit('ops')
-                                  + table.standardOptions.color.withMode('continuous-BlPu')
-                                ),
-                              ])
-                              + g.panel.table.standardOptions.withOverridesMixin([
-                                fieldOverride.byName.new('DS_server')
-                                + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                + fieldOverride.byName.withProperty('custom.align', 'left')
-                                + fieldOverride.byName.withPropertiesFromOptions(
-                                  table.standardOptions.withUnit('ops')
-                                  + table.standardOptions.color.withMode('continuous-BlPu')
-                                ),
-                              ])
-                              + g.panel.table.standardOptions.withOverridesMixin([
-                                fieldOverride.byName.new('External')
-                                + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                + fieldOverride.byName.withProperty('custom.align', 'left')
-                                + fieldOverride.byName.withPropertiesFromOptions(
-                                  table.standardOptions.withUnit('ops')
-                                  + table.standardOptions.color.withMode('continuous-BlPu')
-                                ),
-                              ])
-                              + g.panel.table.standardOptions.withOverridesMixin([
-                                fieldOverride.byName.new('Fast')
-                                + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                + fieldOverride.byName.withProperty('custom.align', 'left')
-                                + fieldOverride.byName.withPropertiesFromOptions(
-                                  table.standardOptions.withUnit('ops')
-                                  + table.standardOptions.color.withMode('continuous-BlPu')
-                                ),
-                              ])
-                              + g.panel.table.standardOptions.withOverridesMixin([
-                                fieldOverride.byName.new('LDAP')
-                                + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                + fieldOverride.byName.withProperty('custom.align', 'left')
-                                + fieldOverride.byName.withPropertiesFromOptions(
-                                  table.standardOptions.withUnit('ops')
-                                  + table.standardOptions.color.withMode('continuous-BlPu')
-                                ),
-                              ])
-                              + g.panel.table.standardOptions.withOverridesMixin([
-                                fieldOverride.byName.new('Negotiate')
-                                + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                + fieldOverride.byName.withProperty('custom.align', 'left')
-                                + fieldOverride.byName.withPropertiesFromOptions(
-                                  table.standardOptions.withUnit('ops')
-                                  + table.standardOptions.color.withMode('continuous-BlPu')
-                                ),
-                              ])
-                              + g.panel.table.standardOptions.withOverridesMixin([
-                                fieldOverride.byName.new('NTLM')
-                                + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                + fieldOverride.byName.withProperty('custom.align', 'left')
-                                + fieldOverride.byName.withPropertiesFromOptions(
-                                  table.standardOptions.withUnit('ops')
-                                  + table.standardOptions.color.withMode('continuous-BlPu')
-                                ),
-                              ])
-                              + g.panel.table.standardOptions.withOverridesMixin([
-                                fieldOverride.byName.new('Simple')
-                                + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                + fieldOverride.byName.withProperty('custom.align', 'left')
-                                + fieldOverride.byName.withPropertiesFromOptions(
-                                  table.standardOptions.withUnit('ops')
-                                  + table.standardOptions.color.withMode('continuous-BlPu')
-                                ),
-                              ])
-                              + table.queryOptions.withTransformationsMixin(
-                                [
-                                  {
-                                    id: 'joinByLabels',
-                                    options: {
-                                      join: [
-                                        'instance',
-                                      ],
-                                      value: 'bind_method',
-                                    },
-                                  },
-                                  {
-                                    id: 'groupBy',
-                                    options: {
-                                      fields: {
-                                        instance: {
-                                          aggregations: [],
-                                          operation: 'groupby',
-                                        },
-                                        digest: {
-                                          aggregations: [
-                                            'lastNotNull',
-                                          ],
-                                          operation: 'aggregate',
-                                        },
-                                        ds_client: {
-                                          aggregations: [
-                                            'lastNotNull',
-                                          ],
-                                          operation: 'aggregate',
-                                        },
-                                        ds_server: {
-                                          aggregations: [
-                                            'lastNotNull',
-                                          ],
-                                          operation: 'aggregate',
-                                        },
-                                        external: {
-                                          aggregations: [
-                                            'lastNotNull',
-                                          ],
-                                          operation: 'aggregate',
-                                        },
-                                        fast: {
-                                          aggregations: [
-                                            'lastNotNull',
-                                          ],
-                                          operation: 'aggregate',
-                                        },
-                                        ldap: {
-                                          aggregations: [
-                                            'lastNotNull',
-                                          ],
-                                          operation: 'aggregate',
-                                        },
-                                        negotiate: {
-                                          aggregations: [
-                                            'lastNotNull',
-                                          ],
-                                          operation: 'aggregate',
-                                        },
-                                        ntlm: {
-                                          aggregations: [
-                                            'lastNotNull',
-                                          ],
-                                          operation: 'aggregate',
-                                        },
-                                        simple: {
-                                          aggregations: [
-                                            'lastNotNull',
-                                          ],
-                                          operation: 'aggregate',
-                                        },
-                                      },
-                                    },
-                                  },
-                                  {
-                                    id: 'filterFieldsByName',
-                                    options: {
-                                      include: {
-                                        pattern: 'instance|digest|ds_client|ds_server|external|fast|ldap|negotiate|ntlm|simple',
-                                      },
-                                    },
-                                  },
-                                  {
-                                    id: 'organize',
-                                    options: {
-                                      renameByName:
-                                        {
-                                          'instance (lastNotNull)': 'Instance',
-                                          'digest (lastNotNull)': 'Digest',
-                                          'ds_client (lastNotNull)': 'DS_client',
-                                          'ds_server (lastNotNull)': 'DS_server',
-                                          'external (lastNotNull)': 'External',
-                                          'fast (lastNotNull)': 'Fast',
-                                          'ldap (lastNotNull)': 'LDAP',
-                                          'negotiate (lastNotNull)': 'Negotiate',
-                                          'ntlm (lastNotNull)': 'NTLM',
-                                          'simple (lastNotNull)': 'Simple',
-                                        },
-                                    },
-                                  },
-                                ]
-                              ),
-      intrasiteReplicationTraffic: commonlib.panels.network.timeSeries.traffic.new(
-                                     'Intrasite replication traffic',
-                                     targets=[signals.activeDirectory.intrasiteReplicationTraffic.asTarget()],
-                                     description=|||
-                                       Rate of replication traffic between servers within the same site.
-                                     |||
-                                   )
-                                   + g.panel.timeSeries.options.legend.withDisplayMode('table')
-                                   + g.panel.timeSeries.options.legend.withPlacement('bottom')
-                                   + g.panel.timeSeries.options.legend.withCalcs([
-                                     'min',
-                                     'max',
-                                     'mean',
-                                   ]),
-      intersiteReplicationTraffic: commonlib.panels.network.timeSeries.traffic.new(
-                                     'Intersite replication traffic',
-                                     targets=[signals.activeDirectory.intersiteReplicationTraffic.asTarget()],
-                                     description=|||
-                                       Rate of replication traffic between servers across different sites.
-                                     |||
-                                   )
-                                   + g.panel.timeSeries.options.legend.withDisplayMode('table')
-                                   + g.panel.timeSeries.options.legend.withPlacement('bottom')
-                                   + g.panel.timeSeries.options.legend.withCalcs([
-                                     'min',
-                                     'max',
-                                     'mean',
-                                   ]),
-      inboundReplicationUpdates: commonlib.panels.generic.timeSeries.base.new(
-                                   'Inbound replication updates',
-                                   targets=[signals.activeDirectory.inboundObjectsReplicationUpdates.asTarget(), signals.activeDirectory.inboundPropertiesReplicationUpdates.asTarget()],
-                                   description=|||
-                                     The rate of traffic received from other replication partners.
-                                   |||
-                                 )
-                                 + g.panel.timeSeries.options.legend.withDisplayMode('table')
-                                 + g.panel.timeSeries.options.legend.withPlacement('right')
-                                 + g.panel.timeSeries.options.legend.withCalcs([
-                                   'min',
-                                   'max',
-                                   'mean',
-                                 ]),
-      databaseOperationsOverview: commonlib.panels.generic.table.base.new(
-                                    'Database operations overview',
-                                    targets=[signals.activeDirectory.databaseOperations.asTarget()],
-                                    description=|||
-                                      Distribution of different types of operations performed on the Active Directory database.
-                                    |||
-                                  )
-                                  + g.panel.table.standardOptions.withOverridesMixin([
-                                    fieldOverride.byName.new('Add')
-                                    + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                    + fieldOverride.byName.withProperty('custom.align', 'left')
-                                    + fieldOverride.byName.withPropertiesFromOptions(
-                                      table.standardOptions.withUnit('ops')
-                                      + table.standardOptions.color.withMode('continuous-BlPu')
-                                    ),
-                                  ])
-                                  + g.panel.table.standardOptions.withOverridesMixin([
-                                    fieldOverride.byName.new('Delete')
-                                    + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                    + fieldOverride.byName.withProperty('custom.align', 'left')
-                                    + fieldOverride.byName.withPropertiesFromOptions(
-                                      table.standardOptions.withUnit('ops')
-                                      + table.standardOptions.color.withMode('continuous-BlPu')
-                                    ),
-                                  ])
-                                  + g.panel.table.standardOptions.withOverridesMixin([
-                                    fieldOverride.byName.new('Modify')
-                                    + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                    + fieldOverride.byName.withProperty('custom.align', 'left')
-                                    + fieldOverride.byName.withPropertiesFromOptions(
-                                      table.standardOptions.withUnit('ops')
-                                      + table.standardOptions.color.withMode('continuous-BlPu')
-                                    ),
-                                  ])
-                                  + g.panel.table.standardOptions.withOverridesMixin([
-                                    fieldOverride.byName.new('Recycle')
-                                    + fieldOverride.byName.withProperty('custom.displayMode', 'gradient-gauge')
-                                    + fieldOverride.byName.withProperty('custom.align', 'left')
-                                    + fieldOverride.byName.withPropertiesFromOptions(
-                                      table.standardOptions.withUnit('ops')
-                                      + table.standardOptions.color.withMode('continuous-BlPu')
-                                    ),
-                                  ])
-                                  + table.queryOptions.withTransformationsMixin(
-                                    [
-                                      {
-                                        id: 'joinByLabels',
-                                        options: {
-                                          join: [
-                                            'instance',
-                                          ],
-                                          value: 'operation',
-                                        },
-                                      },
-                                      {
-                                        id: 'groupBy',
-                                        options: {
-                                          fields: {
-                                            instance: {
-                                              aggregations: [],
-                                              operation: 'groupby',
-                                            },
-                                            add: {
-                                              aggregations: [
-                                                'lastNotNull',
-                                              ],
-                                              operation: 'aggregate',
-                                            },
-                                            delete: {
-                                              aggregations: [
-                                                'lastNotNull',
-                                              ],
-                                              operation: 'aggregate',
-                                            },
-                                            modify: {
-                                              aggregations: [
-                                                'lastNotNull',
-                                              ],
-                                              operation: 'aggregate',
-                                            },
-                                            recycle: {
-                                              aggregations: [
-                                                'lastNotNull',
-                                              ],
-                                              operation: 'aggregate',
-                                            },
-                                          },
-                                        },
-                                      },
-                                      {
-                                        id: 'organize',
-                                        options: {
-                                          renameByName:
-                                            {
-                                              'add (lastNotNull)': 'Add',
-                                              'delete (lastNotNull)': 'Delete',
-                                              'modify (lastNotNull)': 'Modify',
-                                              'recycle (lastNotNull)': 'Recycle',
-                                            },
-                                        },
-                                      },
-                                    ]
-                                  ),
-      databaseOperations: commonlib.panels.generic.timeSeries.base.new(
-                            'Database operations',
-                            targets=[signals.activeDirectory.databaseOperations.asTarget()],
-                            description=|||
-                              The rate of database operations.
-                            |||
-                          )
-                          + g.panel.timeSeries.standardOptions.withUnit('ops')
-                          + g.panel.timeSeries.options.legend.withDisplayMode('table')
-                          + g.panel.timeSeries.options.legend.withPlacement('right')
-                          + g.panel.timeSeries.options.legend.withCalcs([
-                            'min',
-                            'max',
-                            'mean',
-                          ]),
+      ldapBindRequests:
+        signals.activeDirectory.ldapBindRequests.asTimeSeries('LDAP bind requests')
+        + commonlib.panels.generic.timeSeries.base.stylize()
+        + g.panel.timeSeries.standardOptions.withUnit('ops')
+        + withDescription(|||
+          The rate at which LDAP bind requests are being made.
+        |||),
+      ldapOperations:
+        signals.activeDirectory.ldapOperations.asTimeSeries('LDAP operations')
+        + commonlib.panels.generic.timeSeries.base.stylize()
+        + g.panel.timeSeries.standardOptions.withUnit('ops')
+        + withDescription(|||
+          The rate of LDAP read, search, and write operations.
+        |||),
+      bindOperationsOverview:
+        local columns = ['Digest', 'DS_client', 'DS_server', 'External', 'Fast', 'LDAP', 'Negotiate', 'NTLM', 'Simple'];
+        commonlib.panels.generic.table.base.new(
+          'Bind operations overview',
+          targets=[signals.activeDirectory.bindOperations.asTarget()],
+        )
+        + table.standardOptions.withOverridesMixin([adTableColumn(c) for c in columns])
+        + adTableTransformations('bind_method', columns)
+        + table.queryOptions.withTransformationsMixin([
+          {
+            id: 'filterFieldsByName',
+            options: {
+              include: {
+                pattern: 'instance|digest|ds_client|ds_server|external|fast|ldap|negotiate|ntlm|simple',
+              },
+            },
+          },
+          {
+            id: 'organize',
+            options: {
+              renameByName:
+                { 'instance (lastNotNull)': 'Instance' }
+                + { [std.asciiLower(c) + ' (lastNotNull)']: c for c in columns },
+            },
+          },
+        ])
+        + withDescription(|||
+          Distribution of different types of operations performed on the Active Directory database.
+        |||),
+      intrasiteReplicationTraffic:
+        signals.activeDirectory.intrasiteReplicationTraffic.asTimeSeries('Intrasite replication traffic')
+        + commonlib.panels.network.timeSeries.traffic.stylize()
+        + g.panel.timeSeries.options.legend.withDisplayMode('table')
+        + g.panel.timeSeries.options.legend.withPlacement('bottom')
+        + g.panel.timeSeries.options.legend.withCalcs(['min', 'max', 'mean'])
+        + withDescription(|||
+          Rate of replication traffic between servers within the same site.
+        |||),
+      intersiteReplicationTraffic:
+        signals.activeDirectory.intersiteReplicationTraffic.asTimeSeries('Intersite replication traffic')
+        + commonlib.panels.network.timeSeries.traffic.stylize()
+        + g.panel.timeSeries.options.legend.withDisplayMode('table')
+        + g.panel.timeSeries.options.legend.withPlacement('bottom')
+        + g.panel.timeSeries.options.legend.withCalcs(['min', 'max', 'mean'])
+        + withDescription(|||
+          Rate of replication traffic between servers across different sites.
+        |||),
+      inboundReplicationUpdates:
+        signals.activeDirectory.inboundObjectsReplicationUpdates.asTimeSeries('Inbound replication updates')
+        + signals.activeDirectory.inboundPropertiesReplicationUpdates.asPanelMixin()
+        + commonlib.panels.generic.timeSeries.base.stylize()
+        + g.panel.timeSeries.options.legend.withDisplayMode('table')
+        + g.panel.timeSeries.options.legend.withPlacement('right')
+        + g.panel.timeSeries.options.legend.withCalcs(['min', 'max', 'mean'])
+        + withDescription(|||
+          The rate of traffic received from other replication partners.
+        |||),
+      databaseOperationsOverview:
+        local columns = ['Add', 'Delete', 'Modify', 'Recycle'];
+        commonlib.panels.generic.table.base.new(
+          'Database operations overview',
+          targets=[signals.activeDirectory.databaseOperations.asTarget()],
+        )
+        + table.standardOptions.withOverridesMixin([adTableColumn(c) for c in columns])
+        + adTableTransformations('operation', columns)
+        + table.queryOptions.withTransformationsMixin([
+          {
+            id: 'organize',
+            options: {
+              renameByName: { [std.asciiLower(c) + ' (lastNotNull)']: c for c in columns },
+            },
+          },
+        ])
+        + withDescription(|||
+          Distribution of different types of operations performed on the Active Directory database.
+        |||),
+      databaseOperations:
+        signals.activeDirectory.databaseOperations.asTimeSeries('Database operations')
+        + commonlib.panels.generic.timeSeries.base.stylize()
+        + g.panel.timeSeries.standardOptions.withUnit('ops')
+        + g.panel.timeSeries.options.legend.withDisplayMode('table')
+        + g.panel.timeSeries.options.legend.withPlacement('right')
+        + g.panel.timeSeries.options.legend.withCalcs(['min', 'max', 'mean'])
+        + withDescription(|||
+          The rate of database operations.
+        |||),
     },
 }
