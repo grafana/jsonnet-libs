@@ -430,7 +430,6 @@
                "x": 0,
                "y": 0
             },
-            "id": 1,
             "options": {
                "footer": {
                   "fields": [
@@ -672,7 +671,6 @@
                "x": 0,
                "y": 7
             },
-            "id": 2,
             "options": {
                "legend": {
                   "calcs": [
@@ -788,7 +786,6 @@
                "x": 0,
                "y": 14
             },
-            "id": 3,
             "options": {
                "legend": {
                   "calcs": [
@@ -904,7 +901,6 @@
                "x": 0,
                "y": 21
             },
-            "id": 4,
             "options": {
                "legend": {
                   "calcs": [
@@ -1020,7 +1016,6 @@
                "x": 12,
                "y": 21
             },
-            "id": 5,
             "options": {
                "legend": {
                   "calcs": [
@@ -1092,7 +1087,69 @@
                      "steps": [ ]
                   },
                   "unit": "pps"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network errors transmitted"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network errors received"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network unknown packets received"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network discards transmitted"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network discards received"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 7,
@@ -1100,7 +1157,6 @@
                "x": 0,
                "y": 28
             },
-            "id": 6,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -1118,7 +1174,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_outbound_errors_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "topk(25, \n  irate(windows_net_packets_outbound_errors_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} errors out",
@@ -1129,7 +1185,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_received_errors_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "topk(25, \n  irate(windows_net_packets_received_errors_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} errors in",
@@ -1140,7 +1196,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_received_unknown_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "topk(25, \n  irate(windows_net_packets_received_unknown_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} unknown in",
@@ -1151,7 +1207,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_outbound_discarded_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "topk(25, \n  irate(windows_net_packets_outbound_discarded_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} discards out",
@@ -1162,7 +1218,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_received_discarded_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "topk(25, \n  irate(windows_net_packets_received_discarded_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} discards in",
@@ -1174,7 +1230,7 @@
          }
       ],
       "refresh": "1m",
-      "schemaVersion": 36,
+      "schemaVersion": 39,
       "tags": [
          "windows"
       ],
@@ -1197,7 +1253,7 @@
                "label": "Job",
                "multi": true,
                "name": "job",
-               "query": "label_values(windows_os_info{}, job)",
+               "query": "label_values({__name__=~\"windows_os_info\"}, job)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -1212,7 +1268,7 @@
                "label": "Instance",
                "multi": true,
                "name": "instance",
-               "query": "label_values(windows_os_info{job=~\"$job\"}, instance)",
+               "query": "label_values({__name__=~\"windows_os_info\",job=~\"$job\"}, instance)",
                "refresh": 2,
                "sort": 1,
                "type": "query"

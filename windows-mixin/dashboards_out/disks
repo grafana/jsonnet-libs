@@ -78,7 +78,7 @@
                "x": 0,
                "y": 0
             },
-            "id": 1,
+            "panels": [ ],
             "title": "Disk",
             "type": "row"
          },
@@ -107,7 +107,21 @@
                      "steps": [ ]
                   },
                   "unit": "bytes"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Disk free"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "bytes"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
@@ -115,7 +129,6 @@
                "x": 0,
                "y": 1
             },
-            "id": 2,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -259,7 +272,6 @@
                "x": 12,
                "y": 1
             },
-            "id": 3,
             "pluginVersion": "v11.4.0",
             "targets": [
                {
@@ -433,7 +445,6 @@
                "x": 0,
                "y": 9
             },
-            "id": 4,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -531,7 +542,6 @@
                "x": 12,
                "y": 9
             },
-            "id": 5,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -618,7 +628,6 @@
                "x": 0,
                "y": 17
             },
-            "id": 6,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -681,7 +690,8 @@
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
-                  }
+                  },
+                  "unit": "short"
                },
                "overrides": [
                   {
@@ -704,7 +714,6 @@
                "x": 12,
                "y": 17
             },
-            "id": 7,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -745,7 +754,7 @@
          }
       ],
       "refresh": "1m",
-      "schemaVersion": 36,
+      "schemaVersion": 39,
       "tags": [
          "windows"
       ],
@@ -768,7 +777,7 @@
                "label": "Job",
                "multi": true,
                "name": "job",
-               "query": "label_values(windows_os_info{}, job)",
+               "query": "label_values({__name__=~\"windows_os_info\"}, job)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -783,7 +792,7 @@
                "label": "Instance",
                "multi": false,
                "name": "instance",
-               "query": "label_values(windows_os_info{job=~\"$job\"}, instance)",
+               "query": "label_values({__name__=~\"windows_os_info\",job=~\"$job\"}, instance)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
