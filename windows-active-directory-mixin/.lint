@@ -1,15 +1,9 @@
 exclusions:
   template-job-rule:
-    reason: "Prometheus datasource variable is being named as prometheus_datasource now while linter expects 'datasource'"
-  panel-datasource-rule:
-    reason: "Loki datasource variable is being named as loki_datasource now while linter expects 'datasource'"
-  template-datasource-rule:
-    reason: "Based on new convention we are using variable names prometheus_datasource and loki_datasource where as linter expects 'datasource'"
+    reason: "The Active Directory dashboard sets allValue to null so the alert list panel filter matches selected hosts exactly"
+    entries:
+      - dashboard: Windows Active Directory overview
   template-instance-rule:
-    reason: "Based on new convention we are using variable names prometheus_datasource and loki_datasource where as linter expects 'datasource'"
-  target-job-rule:
-    reason: "mixtool upgrade made this rule stricter. TODO: Fix errors and remove the warning exclusion"
-  panel-title-description-rule:
-    reason: "Not required for logs volume"
-  panel-units-rule:
-    reason: "Logs volume has no unit"
+    reason: "The Active Directory dashboard sets allValue to null so the alert list panel filter matches selected hosts exactly"
+    entries:
+      - dashboard: Windows Active Directory overview
