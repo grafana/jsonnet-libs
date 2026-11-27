@@ -78,7 +78,7 @@
                "x": 0,
                "y": 0
             },
-            "id": 1,
+            "panels": [ ],
             "title": "System",
             "type": "row"
          },
@@ -107,7 +107,21 @@
                      ]
                   },
                   "unit": "percent"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "CPU usage"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "percent"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -115,7 +129,6 @@
                "x": 0,
                "y": 1
             },
-            "id": 2,
             "options": {
                "colorMode": "value",
                "reduceOptions": {
@@ -168,7 +181,21 @@
                      "steps": [ ]
                   },
                   "unit": "percent"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "CPU usage"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "percent"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -176,7 +203,6 @@
                "x": 6,
                "y": 1
             },
-            "id": 3,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -303,7 +329,6 @@
                "x": 15,
                "y": 1
             },
-            "id": 4,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -355,7 +380,21 @@
                      "steps": [ ]
                   },
                   "unit": "short"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "CPU queue length"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 7,
@@ -363,7 +402,6 @@
                "x": 0,
                "y": 8
             },
-            "id": 5,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -415,7 +453,33 @@
                      "steps": [ ]
                   },
                   "unit": "short"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Context switches"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "System interrupts"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 7,
@@ -423,7 +487,6 @@
                "x": 12,
                "y": 8
             },
-            "id": 6,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -470,7 +533,7 @@
                "x": 24,
                "y": 15
             },
-            "id": 7,
+            "panels": [ ],
             "title": "Time",
             "type": "row"
          },
@@ -494,8 +557,23 @@
                            "value": null
                         }
                      ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "OS timezone"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 4,
@@ -503,7 +581,6 @@
                "x": 0,
                "y": 16
             },
-            "id": 8,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -563,8 +640,23 @@
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "NTP status"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 4,
@@ -572,8 +664,10 @@
                "x": 3,
                "y": 16
             },
-            "id": 9,
             "maxDataPoints": 50,
+            "options": {
+               "showValue": "auto"
+            },
             "pluginVersion": "v11.4.0",
             "targets": [
                {
@@ -616,7 +710,33 @@
                      "steps": [ ]
                   },
                   "unit": "s"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "NTP delay"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "s"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Time offset"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "s"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 7,
@@ -624,7 +744,6 @@
                "x": 0,
                "y": 23
             },
-            "id": 10,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -665,7 +784,7 @@
          }
       ],
       "refresh": "1m",
-      "schemaVersion": 36,
+      "schemaVersion": 39,
       "tags": [
          "windows"
       ],
@@ -688,7 +807,7 @@
                "label": "Job",
                "multi": true,
                "name": "job",
-               "query": "label_values(windows_os_info{}, job)",
+               "query": "label_values({__name__=~\"windows_os_info\"}, job)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -703,7 +822,7 @@
                "label": "Instance",
                "multi": false,
                "name": "instance",
-               "query": "label_values(windows_os_info{job=~\"$job\"}, instance)",
+               "query": "label_values({__name__=~\"windows_os_info\",job=~\"$job\"}, instance)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
