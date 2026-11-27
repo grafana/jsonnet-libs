@@ -121,8 +121,8 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
              prefix + 'Windows logs',
              datasourceName=vars.datasources.loki.name,
              datasourceRegex=std.get(vars.datasources.loki, 'regex', ''),
-             filterSelector=this.config.filteringSelector,
-             labels=this.config.groupLabels + this.config.instanceLabels + this.config.extraLogLabels,
+             filterSelector=this.config.logsFilteringSelector,
+             labels=this.config.logsGroupLabels + this.config.logsInstanceLabels + this.config.extraLogLabels,
              formatParser='json',
              showLogsVolume=this.config.showLogsVolume,
              logsVolumeGroupBy=this.config.logsVolumeGroupBy,
@@ -198,5 +198,5 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
     + g.dashboard.withRefresh(refresh)
     + g.dashboard.time.withFrom(period)
     + g.dashboard.withVariables(vars)
-    + g.dashboard.withAnnotations(std.objectValues(annotations)),
+    + g.dashboard.withAnnotations(std.filter(function(a) a != {}, std.objectValues(annotations))),
 }

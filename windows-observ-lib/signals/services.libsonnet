@@ -67,8 +67,9 @@ function(this)
         type: 'raw',
         description: 'Service that starts automatically but is not running. Trigger-start services are skipped.',
         unit: 'short',
-        sources: {
-          // windows_exporter v0.32.0 adds trigger_start. Older sources fall back to this one. service!="" keeps their name-labelled series out.
+        optional: true,
+        // windows_exporter v0.32.0 adds trigger_start. Older sources must not fall back to it.
+        sources: if std.member(this.metricsSource, 'prometheus') then {
           prometheus: {
             expr: |||
               windows_service_start_mode{service!="", start_mode="auto", %(queriesSelector)s} == 1
@@ -77,7 +78,7 @@ function(this)
             |||,
             legendCustomTemplate: '{{ service }}',
           },
-        },
+        } else {},
       },
 
       ntpDelay: {

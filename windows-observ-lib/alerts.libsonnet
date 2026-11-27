@@ -47,6 +47,7 @@
         },
         annotations: {
           summary: 'There are a number of replication synchronization request failures. These can cause authentication failures, outdated information being propagated across domain controllers, and potentially data loss or inconsistencies.',
+          runbook_url: runbookUrl('windowsadreplicationfailures'),
           description: |||
             The number of replication sync request failures on {{$labels.%s}} is {{ printf "%%.2f" $value }} which is above the threshold of %s.
           ||| % [instanceLabel, config.alertsHighReplicationSyncRequestFailures],
@@ -335,8 +336,8 @@
                    },
                  },
                ]
-               // The rule only has a v0.32.0 source.
-               + (if std.member(config.metricsSource, 'prometheus') then
+               // The signal is empty unless a v0.32.0 source is selected.
+               + (if signals.services.serviceAutoNotRunning.asRuleExpression() != {} then
                     [
                       {
                         alert: 'WindowsServiceNotRunning',

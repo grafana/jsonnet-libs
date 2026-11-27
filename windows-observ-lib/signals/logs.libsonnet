@@ -2,16 +2,10 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 
 function(this)
   {
-    filteringSelector: this.filteringSelector,
-    groupLabels: this.groupLabels,
-    instanceLabels: this.instanceLabels,
+    filteringSelector: this.logsFilteringSelector,
+    groupLabels: this.logsGroupLabels,
+    instanceLabels: this.logsInstanceLabels,
     enableLokiLogs: this.enableLokiLogs,
-
-    // logs-lib compatibility fields
-    extraLogLabels: this.extraLogLabels,
-    logsVolumeGroupBy: this.logsVolumeGroupBy,
-    showLogsVolume: this.showLogsVolume,
-    logsExtraFilters: this.logsExtraFilters,
 
     aggLevel: 'instance',
     aggFunction: 'avg',
