@@ -237,7 +237,7 @@ local utils = commonlib.utils;
           ]
         ),
       uptime:
-        signals.system.uptime.asStat('Uptime')
+        signals.system.uptime.withUnit('dtdurations').asStat('Uptime')
         + commonlib.panels.system.stat.uptime.stylize()
         + g.panel.stat.options.withReduceOptions({})
         + g.panel.stat.options.reduceOptions.withCalcsMixin(['lastNotNull'])
@@ -259,6 +259,9 @@ local utils = commonlib.utils;
         + g.panel.timeSeries.standardOptions.withUnit('short'),
       timeNtpStatus:
         signals.system.timeNtpStatus.asStatusHistory('NTP status')
+        // The prototype limits points to avoid "Too many data points" and shows the state text in the cells.
+        + g.panel.statusHistory.queryOptions.withMaxDataPoints(50)
+        + g.panel.statusHistory.options.withShowValue('auto')
         + commonlib.panels.system.statusHistory.ntp.stylize()
         + g.panel.timeSeries.standardOptions.withNoValue('No data. Please check that "time" collector is enabled.')
         + withDescription('Status of time synchronization.'),
@@ -275,7 +278,7 @@ local utils = commonlib.utils;
           Time offset: Absolute time offset between the system clock and the chosen time source, in seconds.
         |||),
       cpuCount:
-        signals.system.cpuCount.asStat('CPU count')
+        signals.system.cpuCount.withUnit('none').asStat('CPU count')
         + commonlib.panels.cpu.stat.count.stylize()
         + withDescription(|||
           CPU count is the number of processor cores or central processing units (CPUs) in a computer,
@@ -396,6 +399,7 @@ local utils = commonlib.utils;
       networkErrorsAndDroppedPerSecTopK:
         local topk(s) =
           s
+          .withUnit('pps')
           .withExprWrappersMixin(['topk(25, ', ')>0.5'])
           .withLegendFormat('{{' + instanceLabel + '}}: ' + s.asTarget().legendFormat);
         std.foldl(
@@ -412,12 +416,26 @@ local utils = commonlib.utils;
         + signals.network.networkErrorsTransmitted.asPanelMixin()
         + signals.network.networkPacketsReceivedUnknown.asPanelMixin()
         + commonlib.panels.network.timeSeries.errors.stylize()
-        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets(),
+        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets()
+        + withDescription(|||
+          Network errors refer to issues that occur during the transmission of data across a network. 
+
+          These errors can result from various factors, including physical issues, jitter, collisions, noise and interference.
+
+          Monitoring network errors is essential for diagnosing and resolving issues, as they can indicate problems with network hardware or environmental factors affecting network quality.
+        |||),
       networkDroppedPerSec:
         signals.network.networkDiscardsReceived.asTimeSeries('Dropped packets')
         + signals.network.networkDiscardsTransmitted.asPanelMixin()
         + commonlib.panels.network.timeSeries.dropped.stylize()
-        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets(),
+        + commonlib.panels.network.timeSeries.errors.withNegateOutPackets()
+        + withDescription(|||
+          Dropped packets occur when data packets traveling through a network are intentionally discarded or lost due to congestion, resource limitations, or network configuration issues. 
+
+          Common causes include network congestion, buffer overflows, QoS settings, and network errors, as corrupted or incomplete packets may be discarded by receiving devices.
+
+          Dropped packets can impact network performance and lead to issues such as degraded voice or video quality in real-time applications.
+        |||),
       networkUsagePerSec:
         signals.network.networkBytesReceived.asTimeSeries('Network traffic')
         + signals.network.networkBytesTransmitted.asPanelMixin()
@@ -428,7 +446,8 @@ local utils = commonlib.utils;
         signals.network.networkPacketsReceived.asTimeSeries('Network packets')
         + signals.network.networkPacketsTransmitted.asPanelMixin()
         + commonlib.panels.network.timeSeries.packets.stylize()
-        + commonlib.panels.network.timeSeries.traffic.withNegateOutPackets(),
+        + commonlib.panels.network.timeSeries.traffic.withNegateOutPackets()
+        + withDescription('Network packet count tracks the number of data packets transmitted and received over a network connection, providing insight into network activity and performance.'),
 
       alertsPanel:
         g.panel.alertList.new('Windows Active Directory alerts')
@@ -456,16 +475,14 @@ local utils = commonlib.utils;
         |||
       ),
       ldapBindRequests:
-        signals.activeDirectory.ldapBindRequests.asTimeSeries('LDAP bind requests')
+        signals.activeDirectory.ldapBindRequests.withUnit('ops').asTimeSeries('LDAP bind requests')
         + commonlib.panels.generic.timeSeries.base.stylize()
-        + g.panel.timeSeries.standardOptions.withUnit('ops')
         + withDescription(|||
           The rate at which LDAP bind requests are being made.
         |||),
       ldapOperations:
-        signals.activeDirectory.ldapOperations.asTimeSeries('LDAP operations')
+        signals.activeDirectory.ldapOperations.withUnit('ops').asTimeSeries('LDAP operations')
         + commonlib.panels.generic.timeSeries.base.stylize()
-        + g.panel.timeSeries.standardOptions.withUnit('ops')
         + withDescription(|||
           The rate of LDAP read, search, and write operations.
         |||),
@@ -546,9 +563,8 @@ local utils = commonlib.utils;
           Distribution of different types of operations performed on the Active Directory database.
         |||),
       databaseOperations:
-        signals.activeDirectory.databaseOperations.asTimeSeries('Database operations')
+        signals.activeDirectory.databaseOperations.withUnit('ops').asTimeSeries('Database operations')
         + commonlib.panels.generic.timeSeries.base.stylize()
-        + g.panel.timeSeries.standardOptions.withUnit('ops')
         + g.panel.timeSeries.options.legend.withDisplayMode('table')
         + g.panel.timeSeries.options.legend.withPlacement('right')
         + g.panel.timeSeries.options.legend.withCalcs(['min', 'max', 'mean'])
