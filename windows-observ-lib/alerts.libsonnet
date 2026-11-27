@@ -203,10 +203,11 @@
                  },
                  {
                    alert: 'WindowsDiskDriveNotHealthy',
+                   // One series per status, 1 on the current one. Unknown is skipped, as upstream does, because some USB and virtual drives report it permanently.
                    expr: |||
-                     (%s) != 1
+                     (%s) == 1
                    ||| % [
-                     signals.disk.diskDriveStatus.withFilteringSelectorMixin('status="OK"').asRuleExpression(),
+                     signals.disk.diskDriveStatus.withFilteringSelectorMixin('status!="OK",status!="Unknown"').asRuleExpression(),
                    ],
                    'for': '5m',
                    labels: {
@@ -215,7 +216,7 @@
                    annotations: {
                      summary: 'Windows physical disk is not healthy.',
                      runbook_url: runbookUrl('windowsdiskdrivenotok'),
-                     description: 'Windows disk {{ $labels.name }} is not in a healthy state. Its status is not OK.',
+                     description: 'Windows disk {{ $labels.name }} is not in a healthy state. Its status is {{ $labels.status }}.',
                    },
                  },
                  {

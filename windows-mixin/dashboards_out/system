@@ -321,7 +321,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum by(instance, mode, ) (irate(windows_cpu_time_seconds_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) \n/ on(instance) \ngroup_left sum by (instance) ((irate(windows_cpu_time_seconds_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))) * 100\n\nor\nsum by(instance, mode, ) (irate(windows_cpu_time_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) \n/ on(instance) \ngroup_left sum by (instance) ((irate(windows_cpu_time_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))) * 100\n",
+                  "expr": "sum by (job,instance, mode) (irate(windows_cpu_time_seconds_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))\n/ on (job,instance) group_left\nsum by (job,instance) (irate(windows_cpu_time_seconds_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) * 100\n\nor\nsum by (job,instance, mode) (irate(windows_cpu_time_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))\n/ on (job,instance) group_left\nsum by (job,instance) (irate(windows_cpu_time_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) * 100\n",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{ mode }}",

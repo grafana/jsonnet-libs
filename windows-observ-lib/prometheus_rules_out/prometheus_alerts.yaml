@@ -69,15 +69,15 @@ groups:
             severity: critical
         - alert: WindowsDiskDriveNotHealthy
           annotations:
-            description: Windows disk {{ $labels.name }} is not in a healthy state. Its status is not OK.
+            description: Windows disk {{ $labels.name }} is not in a healthy state. Its status is {{ $labels.status }}.
             runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsdiskdrivenotok.md
             summary: Windows physical disk is not healthy.
           expr: |
-            (label_replace(windows_diskdrive_status{device_id!="", status="OK"}, "name", "$1", "device_id", "(.+)")
+            (label_replace(windows_diskdrive_status{device_id!="", status!="OK",status!="Unknown"}, "name", "$1", "device_id", "(.+)")
             or
-            windows_diskdrive_status{name!="", status="OK"}
+            windows_diskdrive_status{name!="", status!="OK",status!="Unknown"}
             or
-            windows_diskdrive_status{name!="", status="OK"} or windows_disk_drive_status{status="OK"}) != 1
+            windows_diskdrive_status{name!="", status!="OK",status!="Unknown"} or windows_disk_drive_status{status!="OK",status!="Unknown"}) == 1
           for: 5m
           labels:
             severity: critical
