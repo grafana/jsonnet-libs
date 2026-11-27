@@ -30,6 +30,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   alertDiskUsageThresholdCritical: '90',
   alertsDiskLatencyThresholdWarning: '0.05',  // seconds per read or write operation
   alertsNetworkErrorsThresholdWarning: '1',  // percent of all packets sent and received
+  alertsServiceSelector: '',  // extra matchers for WindowsServiceNotRunning only, i.e. service!~"sppsvc|gupdate"
   // The `query` template function is only supported by Prometheus/Mimir (datasource-managed) rule evaluation.
   // Set to false when alerts are installed as Grafana-managed rules, which do not support it.
   alertsQueryTemplateEnabled: true,

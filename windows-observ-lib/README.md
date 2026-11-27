@@ -75,6 +75,7 @@ local config = (import 'config.libsonnet')._config;
     alertDiskUsageThresholdCritical: '90',
     alertsDiskLatencyThresholdWarning: '0.05',  // seconds per read or write operation
     alertsNetworkErrorsThresholdWarning: '1',  // percent of all packets sent and received
+    alertsServiceSelector: '',  // extra matchers for WindowsServiceNotRunning only, i.e. service!~"sppsvc|gupdate"
     // set to false to disable logs dashboard and logs annotations
     enableLokiLogs: true,
     extraLogLabels: ['channel', 'source', 'keywords', 'level'],
@@ -116,6 +117,8 @@ Drill down disks dashboard:
 The default lists all four.
 
 `WindowsServiceNotRunning` needs windows_exporter v0.32.0 or later, which adds the `trigger_start` label. The rule renders only when `metricsSource` includes `prometheus`.
+
+Set `alertsServiceSelector` to add matchers to all three service selectors of this rule, i.e. `service!~"sppsvc|gupdate"`. It does not affect panels or other alerts.
 
 ## Collectors used:
 

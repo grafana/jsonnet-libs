@@ -338,10 +338,13 @@
                ]
                // The signal is empty unless a v0.32.0 source is selected.
                + (if signals.services.serviceAutoNotRunning.asRuleExpression() != {} then
+                    local serviceNotRunning =
+                      if config.alertsServiceSelector == '' then signals.services.serviceAutoNotRunning
+                      else signals.services.serviceAutoNotRunning.withFilteringSelectorMixin(config.alertsServiceSelector);
                     [
                       {
                         alert: 'WindowsServiceNotRunning',
-                        expr: signals.services.serviceAutoNotRunning.asRuleExpression(),
+                        expr: serviceNotRunning.asRuleExpression(),
                         'for': '15m',
                         labels: {
                           severity: 'warning',
