@@ -1,10 +1,8 @@
 local alerts = import './alerts.libsonnet';
 local config = import './config.libsonnet';
 local dashboards = import './dashboards.libsonnet';
-local datasources = import './datasources.libsonnet';
 local g = import './g.libsonnet';
 local panels = import './panels.libsonnet';
-local targets = import './targets.libsonnet';
 local commonlib = import 'common-lib/common/main.libsonnet';
 
 {
@@ -21,14 +19,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
         for sig in std.objectFields(this.config.signals)
       },
     grafana: {
-      variables: commonlib.variables.new(
-        filteringSelector=this.config.filteringSelector,
-        groupLabels=this.config.groupLabels,
-        instanceLabels=this.config.instanceLabels,
-        varMetric='windows_os_info',
-        customAllValue='.+',
-        enableLokiLogs=this.config.enableLokiLogs,
-      ),
       annotations: (import './annotations.libsonnet').new(this),
       links: {
         local link = g.dashboard.link,
@@ -54,6 +44,11 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       recordingRules: {},
     },
 
+    asMonitoringMixin(): {
+      grafanaDashboards+:: this.grafana.dashboards,
+      prometheusAlerts+:: this.prometheus.alerts,
+      prometheusRules+:: this.prometheus.recordingRules,
+    },
   },
   withConfigMixin(config): {
     config+: config,

@@ -458,7 +458,7 @@ local utils = commonlib.utils;
       alertsPanel: g.panel.alertList.new(
                      'Windows Active Directory alerts'
                    )
-                   + g.panel.alertList.options.UnifiedAlertListOptions.withAlertInstanceLabelFilter(this.grafana.variables.queriesSelectorAdvancedSyntax),
+                   + g.panel.alertList.options.UnifiedAlertListOptions.withAlertInstanceLabelFilter(signals.system.getVariables().queriesSelectorAdvancedSyntax),
       replicationPendingOperations: commonlib.panels.generic.stat.info.new(
         'Replication pending operations',
         targets=[signals.activeDirectory.replicationPendingOperations.withExprWrappersMixin(['sum(', ')']).asTarget()],
