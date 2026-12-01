@@ -8,7 +8,22 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
     local links = this.grafana.links;
     local tags = this.config.dashboardTags;
     local uid = g.util.string.slugify(this.config.uid);
-    local vars = this.grafana.variables;
+    // Applies the datasource regex keys to every Prometheus and Loki datasource variable.
+    local datasourceRegexes = {
+      prometheus: this.config.prometheusDatasourceRegex,
+      loki: this.config.lokiDatasourceRegex,
+    };
+    local withDatasourceRegex(list) = [
+      if v.type == 'datasource' && std.objectHas(datasourceRegexes, v.query)
+      then v { regex: datasourceRegexes[v.query] }
+      else v
+      for v in list
+    ];
+    local vars = {
+      multiInstance: withDatasourceRegex(this.signals.system.getVariablesMultiChoice()),
+      singleInstance: withDatasourceRegex(this.signals.system.getVariablesSingleChoice()),
+      datasources: this.signals.system.getVariables().datasources,
+    };
     local annotations = this.grafana.annotations;
     local refresh = this.config.dashboardRefresh;
     local period = this.config.dashboardPeriod;
@@ -22,7 +37,6 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
         + g.dashboard.withPanels(
           g.util.grid.wrapPanels(
             [
-              // g.panel.row.new("Overview"),
               panels.fleetOverviewTable { gridPos+: { w: 24, h: 16 } },
               panels.cpuUsageTopk { gridPos+: { w: 24 } },
               panels.memoryUsageTopKPercent { gridPos+: { w: 24 } },
@@ -30,7 +44,8 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
               panels.diskUsagePercentTopK { gridPos+: { w: 12 } },
               panels.networkErrorsAndDroppedPerSecTopK { gridPos+: { w: 24 } },
             ], 12, 7
-          )
+          ),
+          setPanelIDs=false
         )
         // hide link to self
         + root.applyCommon(vars.multiInstance, uid + '-fleet', tags, links { backToFleet+:: {}, backToOverview+:: {} }, annotations, timezone, refresh, period),
@@ -60,12 +75,10 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
                       panels.networkUsagePerSec { gridPos+: { w: 12, h: 8 } },
                       panels.networkErrorsAndDroppedPerSec { gridPos+: { w: 12, h: 8 } },
                     ], 6, 2
-                  )
+                  ),
+                  setPanelIDs=false
                 )
                 + root.applyCommon(vars.singleInstance, uid + '-overview', tags, links { backToOverview+:: {} }, annotations, timezone, refresh, period),
-
-      // add TODO advanced memory dashboard (must enable memory collector)
-      // memory:
 
       system: g.dashboard.new(prefix + 'Windows CPU and system')
               + g.dashboard.withPanels(
@@ -77,14 +90,13 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
                     panels.cpuUsageByMode { gridPos+: { w: 9, h: 6 } },
                     panels.cpuQueue,
                     panels.systemContextSwitchesAndInterrupts,
-                    // panels.systemThreads,
-                    // panels.systemExceptions,
                     g.panel.row.new('Time'),
                     panels.osTimezone { gridPos+: { w: 3, h: 4 } },
-                    panels.timeNtpStatus { gridPos+: { x: 0, y: 0, w: 21, h: 4 } },
+                    panels.timeNtpStatus { gridPos+: { w: 21, h: 4 } },
                     panels.timeNtpDelay { gridPos+: { w: 24, h: 7 } },
                   ], 12, 7
-                )
+                ),
+                setPanelIDs=false
               )
               + root.applyCommon(vars.singleInstance, uid + '-system', tags, links, annotations, timezone, refresh, period),
 
@@ -100,7 +112,8 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
                    panels.diskIOWaitTime,
                    panels.diskQueue,
                  ], 12, 8
-               )
+               ),
+               setPanelIDs=false
              )
              + root.applyCommon(vars.singleInstance, uid + '-disks', tags, links, annotations, timezone, refresh, period),
     }
@@ -111,10 +124,10 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
          logs:
            logslib.new(
              prefix + 'Windows logs',
-             datasourceName=this.grafana.variables.datasources.loki.name,
-             datasourceRegex=this.grafana.variables.datasources.loki.regex,
-             filterSelector=this.config.filteringSelector,
-             labels=this.config.groupLabels + this.config.instanceLabels + this.config.extraLogLabels,
+             datasourceName=vars.datasources.loki.name,
+             datasourceRegex=this.config.lokiDatasourceRegex,
+             filterSelector=this.config.logsFilteringSelector,
+             labels=this.config.logsGroupLabels + this.config.logsInstanceLabels + this.config.extraLogLabels,
              formatParser='json',
              showLogsVolume=this.config.showLogsVolume,
              logsVolumeGroupBy=this.config.logsVolumeGroupBy,
@@ -126,7 +139,7 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
                {
                  logs+:
                    // reference to self, already generated variables, to keep them, but apply other common data in applyCommon
-                   root.applyCommon(super.logs.templating.list, uid=uid + '-logs', tags=tags, links=links, annotations=annotations, timezone=timezone, refresh=refresh, period=period),
+                   root.applyCommon(withDatasourceRegex(super.logs.templating.list), uid=uid + '-logs', tags=tags, links=links, annotations=annotations, timezone=timezone, refresh=refresh, period=period),
                },
              panels+:
                {
@@ -139,7 +152,7 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
              variables+: {
                // add prometheus datasource for annotations processing
                toArray+: [
-                 this.grafana.variables.datasources.prometheus { hide: 2 },
+                 vars.datasources.prometheus { hide: 2 },
                ],
              },
            }.dashboards.logs,
@@ -175,11 +188,12 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
                  panels.databaseOperationsOverview { gridPos+: { w: 12 } },
                  panels.databaseOperations { gridPos+: { w: 12 } },
                ], 12, 6
-             )
+             ),
+             setPanelIDs=false
            )
            + root.applyCommon(vars.multiInstance, uid, tags, links, annotations, timezone, refresh, period)
            //override variables
-           + g.dashboard.withVariables(adVariables.multiInstance),
+           + g.dashboard.withVariables(withDatasourceRegex(adVariables.multiInstance)),
        } else {}),
   applyCommon(vars, uid, tags, links, annotations, timezone, refresh, period):
     g.dashboard.withTags(tags)
@@ -189,5 +203,5 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
     + g.dashboard.withRefresh(refresh)
     + g.dashboard.time.withFrom(period)
     + g.dashboard.withVariables(vars)
-    + g.dashboard.withAnnotations(std.objectValues(annotations)),
+    + g.dashboard.withAnnotations(std.filter(function(a) a != {}, std.objectValues(annotations))),
 }

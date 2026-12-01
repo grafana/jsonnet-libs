@@ -12,6 +12,7 @@ function(this)
     rangeFunction: 'irate',
     discoveryMetric: {
       prometheus: 'windows_logical_disk_size_bytes',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       diskTotal: {
@@ -147,10 +148,16 @@ function(this)
         description: 'Average read requests queued',
         unit: 'short',
         sources: {
-          prometheus: {
+          // windows_exporter v0.32.0 removes avg_read_requests_queued. Its replacement is the rate of read_seconds_total.
+          prometheus: self.prometheus_pre_0_32 {
+            expr: 'windows_logical_disk_read_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}',
+          },
+          prometheus_pre_0_32: {
             expr: 'windows_logical_disk_avg_read_requests_queued{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}',
             legendCustomTemplate: '{{ volume }} read queue',
           },
+          prometheus_pre_0_31: self.prometheus_pre_0_32,
+          prometheus_pre_0_30: self.prometheus_pre_0_32,
         },
       },
       diskWriteQueue: {
@@ -160,10 +167,16 @@ function(this)
         description: 'Average write requests queued',
         unit: 'short',
         sources: {
-          prometheus: {
+          // windows_exporter v0.32.0 removes avg_write_requests_queued. Its replacement is the rate of write_seconds_total.
+          prometheus: self.prometheus_pre_0_32 {
+            expr: 'windows_logical_disk_write_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}',
+          },
+          prometheus_pre_0_32: {
             expr: 'windows_logical_disk_avg_write_requests_queued{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}',
             legendCustomTemplate: '{{ volume }} write queue',
           },
+          prometheus_pre_0_31: self.prometheus_pre_0_32,
+          prometheus_pre_0_30: self.prometheus_pre_0_32,
         },
       },
       diskReadTime: {
@@ -189,6 +202,35 @@ function(this)
           prometheus: {
             expr: 'irate(windows_logical_disk_write_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) / irate(windows_logical_disk_writes_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s])',
             legendCustomTemplate: '{{ volume }} avg write time',
+          },
+        },
+      },
+      // diskReadLatency and diskWriteLatency repeat diskReadTime and diskWriteTime with rate for the alerts. A raw expression cannot switch from the panels' irate.
+      diskReadLatency: {
+        name: 'Disk read latency',
+        nameShort: 'Read latency',
+        type: 'raw',
+        description: 'Average time per read operation',
+        unit: 's',
+        sources: {
+          // v0.20.0 to v0.32.1 export these counters with the same names and meaning, so one source serves every metricsSource.
+          prometheus: {
+            expr: 'rate(windows_logical_disk_read_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) / rate(windows_logical_disk_reads_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s])',
+            legendCustomTemplate: '{{ volume }} read latency',
+          },
+        },
+      },
+      diskWriteLatency: {
+        name: 'Disk write latency',
+        nameShort: 'Write latency',
+        type: 'raw',
+        description: 'Average time per write operation',
+        unit: 's',
+        sources: {
+          // v0.20.0 to v0.32.1 export these counters with the same names and meaning, so one source serves every metricsSource.
+          prometheus: {
+            expr: 'rate(windows_logical_disk_write_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) / rate(windows_logical_disk_writes_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s])',
+            legendCustomTemplate: '{{ volume }} write latency',
           },
         },
       },
@@ -225,8 +267,13 @@ function(this)
         description: 'Physical disk drive status',
         unit: 'short',
         sources: {
-          prometheus: {
-            expr: 'windows_disk_drive_status{%(queriesSelector)s}',
+          // windows_exporter v0.32.0 replaces the name label with device_id. Copy it to name for the legend and alert.
+          prometheus: self.prometheus_pre_0_32 {
+            expr: 'label_replace(windows_diskdrive_status{device_id!="", %(queriesSelector)s}, "name", "$1", "device_id", "(.+)")',
+          },
+          // name!="" keeps v0.32.0 series out, so the default list does not return them twice.
+          prometheus_pre_0_32: {
+            expr: 'windows_diskdrive_status{name!="", %(queriesSelector)s}',
             legendCustomTemplate: '{{ name }}',
             valueMappings: [
               {
@@ -245,6 +292,10 @@ function(this)
                 },
               },
             ],
+          },
+          prometheus_pre_0_31: self.prometheus_pre_0_32,
+          prometheus_pre_0_30: self.prometheus_pre_0_32 {
+            expr: 'windows_diskdrive_status{name!="", %(queriesSelector)s} or windows_disk_drive_status{%(queriesSelector)s}',
           },
         },
       },
