@@ -3,7 +3,6 @@
          "list": [ ]
       },
       "editable": false,
-      "id": null,
       "links": [
          {
             "includeVars": true,
@@ -43,7 +42,6 @@
                "x": 0,
                "y": 0
             },
-            "id": 1,
             "panels": [ ],
             "title": "Health",
             "type": "row"
@@ -70,7 +68,21 @@
                      ]
                   },
                   "unit": "short"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Total instances"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -78,7 +90,6 @@
                "x": 0,
                "y": 1
             },
-            "id": 2,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -94,7 +105,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "count(mongodb_up{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})",
+                  "expr": "count by (job,mongodb_cluster) (\n  mongodb_up{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{mongodb_cluster}}: Total instances",
@@ -116,6 +127,7 @@
                      "fixedColor": "#5794f2",
                      "mode": "thresholds"
                   },
+                  "noValue": "0",
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [
@@ -126,7 +138,21 @@
                      ]
                   },
                   "unit": "short"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Instances up"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -134,7 +160,6 @@
                "x": 4,
                "y": 1
             },
-            "id": 3,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -150,7 +175,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "count(mongodb_up{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"} == 1) or vector(0)",
+                  "expr": "count by (job,mongodb_cluster) (mongodb_up{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"} == 1)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{mongodb_cluster}}: Instances up",
@@ -172,6 +197,7 @@
                      "fixedColor": "#5794f2",
                      "mode": "thresholds"
                   },
+                  "noValue": "0",
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [
@@ -190,7 +216,21 @@
                      ]
                   },
                   "unit": "short"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Instances down"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -198,7 +238,6 @@
                "x": 8,
                "y": 1
             },
-            "id": 4,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -214,7 +253,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "count(mongodb_up{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"} == 0) or vector(0)",
+                  "expr": "count by (job,mongodb_cluster) (mongodb_up{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"} == 0)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{mongodb_cluster}}: Instances down",
@@ -246,7 +285,21 @@
                      ]
                   },
                   "unit": "short"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Total connections"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -254,7 +307,6 @@
                "x": 12,
                "y": 1
             },
-            "id": 5,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -270,7 +322,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum(mongodb_connections{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\", state=\"current\"})",
+                  "expr": "sum by (job,mongodb_cluster) (\n  mongodb_connections{state=\"current\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{mongodb_cluster}}: Total connections",
@@ -302,7 +354,21 @@
                      ]
                   },
                   "unit": "ops"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Total operations"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "ops"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -310,7 +376,7 @@
                "x": 16,
                "y": 1
             },
-            "id": 6,
+            "interval": "2m",
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -326,10 +392,9 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum(\n  irate(mongodb_mongod_op_counters_total{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\", type!=\"command\"}[$__rate_interval])\n  or irate(mongodb_op_counters_total{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\", type!=\"command\"}[$__rate_interval])\n)\n",
+                  "expr": "sum by (job,mongodb_cluster) (\n  irate(mongodb_op_counters_total{type!=\"command\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}[$__rate_interval])\n)",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
                   "legendFormat": "{{mongodb_cluster}}: Total operations",
                   "refId": "Total operations"
                }
@@ -367,7 +432,21 @@
                      ]
                   },
                   "unit": "s"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Max replication lag"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "s"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -375,7 +454,6 @@
                "x": 20,
                "y": 1
             },
-            "id": 7,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -391,7 +469,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "max(mongodb_mongod_replset_member_replication_lag{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})",
+                  "expr": "max by (job,mongodb_cluster) (\n  mongodb_mongod_replset_member_replication_lag{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{mongodb_cluster}}: Max replication lag",
@@ -417,42 +495,52 @@
                      {
                         "options": {
                            "0": {
+                              "color": "yellow",
                               "index": 0,
                               "text": "STARTUP"
                            },
                            "1": {
+                              "color": "green",
                               "index": 1,
                               "text": "PRIMARY (Healthy)"
                            },
                            "10": {
+                              "color": "red",
                               "index": 9,
                               "text": "REMOVED"
                            },
                            "2": {
+                              "color": "blue",
                               "index": 2,
                               "text": "SECONDARY (Healthy)"
                            },
                            "3": {
+                              "color": "orange",
                               "index": 3,
                               "text": "RECOVERING"
                            },
                            "5": {
+                              "color": "yellow",
                               "index": 4,
                               "text": "STARTUP2"
                            },
                            "6": {
+                              "color": "red",
                               "index": 5,
                               "text": "UNKNOWN"
                            },
                            "7": {
+                              "color": "purple",
                               "index": 6,
                               "text": "ARBITER"
                            },
                            "8": {
+                              "color": "red",
                               "index": 7,
                               "text": "DOWN"
                            },
                            "9": {
+                              "color": "orange",
                               "index": 8,
                               "text": "ROLLBACK"
                            }
@@ -463,8 +551,23 @@
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Replica set state"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -472,8 +575,7 @@
                "x": 0,
                "y": 7
             },
-            "id": 8,
-            "maxDataPoints": 50,
+            "maxDataPoints": 100,
             "options": {
                "showValue": "auto"
             },
@@ -484,10 +586,10 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "max by (job,mongodb_cluster, service_name) (mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})",
+                  "expr": "max by (job,mongodb_cluster,service_name,instance) (\n  mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}\n)",
                   "format": "time_series",
                   "instant": false,
-                  "legendFormat": "{{service_name}}",
+                  "legendFormat": "{{instance}}",
                   "refId": "Replica set state"
                }
             ],
@@ -502,7 +604,6 @@
                "x": 0,
                "y": 13
             },
-            "id": 9,
             "panels": [ ],
             "title": "Performance",
             "type": "row"
@@ -531,7 +632,21 @@
                      "steps": [ ]
                   },
                   "unit": "short"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Connections"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
@@ -539,7 +654,6 @@
                "x": 0,
                "y": 14
             },
-            "id": 10,
             "options": {
                "legend": {
                   "calcs": [
@@ -563,10 +677,10 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum by (job,mongodb_cluster, service_name) (mongodb_connections{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\", state=\"current\"})",
+                  "expr": "sum by (job,mongodb_cluster,service_name,instance) (\n  mongodb_connections{state=\"current\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}\n)",
                   "format": "time_series",
                   "instant": false,
-                  "legendFormat": "{{service_name}}",
+                  "legendFormat": "{{instance}}",
                   "refId": "Connections"
                }
             ],
@@ -597,7 +711,21 @@
                      "steps": [ ]
                   },
                   "unit": "ops"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Operations"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "ops"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
@@ -605,7 +733,7 @@
                "x": 12,
                "y": 14
             },
-            "id": 11,
+            "interval": "2m",
             "options": {
                "legend": {
                   "calcs": [
@@ -629,11 +757,10 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum by (job,mongodb_cluster, service_name) (\n  irate(mongodb_mongod_op_counters_total{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\", type!=\"command\"}[$__rate_interval])\n  or irate(mongodb_op_counters_total{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\", type!=\"command\"}[$__rate_interval])\n)\n",
+                  "expr": "sum by (job,mongodb_cluster,service_name,instance) (\n  irate(mongodb_op_counters_total{type!=\"command\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}[$__rate_interval])\n)",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
-                  "legendFormat": "{{service_name}}",
+                  "legendFormat": "{{instance}}",
                   "refId": "Operations"
                }
             ],
@@ -664,7 +791,21 @@
                      "steps": [ ]
                   },
                   "unit": "s"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Replication lag"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "s"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
@@ -672,7 +813,6 @@
                "x": 0,
                "y": 22
             },
-            "id": 12,
             "options": {
                "legend": {
                   "calcs": [
@@ -696,10 +836,10 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "max by (job,mongodb_cluster, service_name) (mongodb_mongod_replset_member_replication_lag{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})",
+                  "expr": "max by (job,mongodb_cluster,service_name,instance) (\n  mongodb_mongod_replset_member_replication_lag{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}\n)",
                   "format": "time_series",
                   "instant": false,
-                  "legendFormat": "{{service_name}}",
+                  "legendFormat": "{{instance}}",
                   "refId": "Replication lag"
                }
             ],
@@ -707,9 +847,10 @@
             "type": "timeseries"
          }
       ],
-      "refresh": "30s",
+      "refresh": "1m",
       "schemaVersion": 39,
       "tags": [
+         "mongodb",
          "mongodb-mixin"
       ],
       "templating": {
@@ -718,11 +859,11 @@
                "label": "Prometheus data source",
                "name": "prometheus_datasource",
                "query": "prometheus",
-               "regex": "(?!grafanacloud-usage|grafanacloud-ml-metrics).+",
+               "regex": "",
                "type": "datasource"
             },
             {
-               "allValue": ".*",
+               "allValue": ".+",
                "datasource": {
                   "type": "prometheus",
                   "uid": "${prometheus_datasource}"
@@ -731,13 +872,13 @@
                "label": "Job",
                "multi": true,
                "name": "job",
-               "query": "label_values(mongodb_up{}, job)",
+               "query": "label_values({__name__=~\"mongodb_up\"}, job)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
             },
             {
-               "allValue": ".*",
+               "allValue": ".+",
                "datasource": {
                   "type": "prometheus",
                   "uid": "${prometheus_datasource}"
@@ -746,13 +887,13 @@
                "label": "MongoDB cluster",
                "multi": true,
                "name": "mongodb_cluster",
-               "query": "label_values(mongodb_up{job=~\"$job\"}, mongodb_cluster)",
+               "query": "label_values({__name__=~\"mongodb_up\",job=~\"$job\"}, mongodb_cluster)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
             },
             {
-               "allValue": ".*",
+               "allValue": ".+",
                "datasource": {
                   "type": "prometheus",
                   "uid": "${prometheus_datasource}"
@@ -761,7 +902,22 @@
                "label": "Service name",
                "multi": true,
                "name": "service_name",
-               "query": "label_values(mongodb_up{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}, service_name)",
+               "query": "label_values({__name__=~\"mongodb_up\",job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}, service_name)",
+               "refresh": 2,
+               "sort": 1,
+               "type": "query"
+            },
+            {
+               "allValue": ".+",
+               "datasource": {
+                  "type": "prometheus",
+                  "uid": "${prometheus_datasource}"
+               },
+               "includeAll": true,
+               "label": "Instance",
+               "multi": true,
+               "name": "instance",
+               "query": "label_values({__name__=~\"mongodb_up\",job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\"}, instance)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -771,13 +927,13 @@
                "label": "Loki data source",
                "name": "loki_datasource",
                "query": "loki",
-               "regex": "(?!grafanacloud.+usage-insights|grafanacloud.+alert-state-history).+",
+               "regex": "",
                "type": "datasource"
             }
          ]
       },
       "time": {
-         "from": "now-30m",
+         "from": "now-1h",
          "to": "now"
       },
       "timezone": "",
