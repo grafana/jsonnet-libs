@@ -1,78 +1,101 @@
-// Signals for the Microsoft IIS Applications dashboard
+// Signals for the Microsoft IIS applications dashboard, per application pool
 function(this)
   {
     filteringSelector: this.filteringSelector,
     groupLabels: this.groupLabels,
     instanceLabels: this.instanceLabels,
     enableLokiLogs: this.enableLokiLogs,
-    aggLevel: 'none',
+    aggLevel: 'instance',
     aggFunction: 'sum',
+    aggKeepLabels: ['app'],
+    discoveryMetric: {
+      prometheus: 'windows_iis_current_application_pool_state',
+      prometheus_pre_0_32: self.prometheus,
+    },
+    legendCustomTemplate: '{{instance}} - {{app}}',
     signals: {
       // Worker request signals
       workerRequests: {
-        name: 'Worker requests per second',
+        name: 'Requests',
         type: 'counter',
-        description: 'The HTTP request rate for an IIS application.',
+        description: 'Requests per second each application pool handles.',
         unit: 'reqps',
         sources: {
           prometheus: {
-            expr: 'windows_iis_worker_requests_total{%(queriesSelector)s, app=~"$application"}',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: 'windows_iis_worker_requests_total{%(queriesSelector)s}',
           },
         },
       },
 
       workerRequestErrors: {
-        name: 'Worker request errors per second',
+        name: 'Request errors',
         type: 'counter',
-        description: 'Requests that have resulted in errors for an IIS application.',
+        description: 'Responses per second from each application pool with the status code 401, 403, 404 or 500.',
         unit: 'reqps',
         sources: {
           prometheus: {
-            expr: 'windows_iis_worker_request_errors_total{%(queriesSelector)s, app=~"$application"}',
+            expr: 'windows_iis_worker_request_errors_total{%(queriesSelector)s}',
+            aggKeepLabels: ['app', 'status_code'],
             legendCustomTemplate: '{{instance}} - {{app}} - {{status_code}}',
           },
         },
       },
 
-      // Websocket signals
-      websocketConnectionAttempts: {
-        name: 'Websocket connection attempts',
-        type: 'counter',
-        description: 'The rate of attempted WebSocket connections for an IIS application.',
-        unit: 'attempts/s',
+      // Raw: a ratio of two counters' rates.
+      // windows_exporter v0.32.0 adds windows_iis_worker_responses_total, the denominator of the 5xx share.
+      // v0.32 still reports windows_iis_worker_requests_total. With both metrics sources, their queries are joined
+      // with or, so without the unless a v0.32 pool would also match the v0.31 form, which divides by requests.
+      errorRate5xx: {
+        name: '5xx error rate',
+        type: 'raw',
+        description: 'Share of responses from each application pool with a 5xx status code.',
+        unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'windows_iis_worker_websocket_connection_attempts_total{%(queriesSelector)s, app=~"$application"}',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: |||
+              sum by (%(agg)s) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", %(queriesSelector)s}[%(interval)s]))
+              /
+              sum by (%(agg)s) (rate(windows_iis_worker_responses_total{%(queriesSelector)s}[%(interval)s]))
+              * 100
+            |||,
+          },
+          prometheus_pre_0_32: {
+            expr: |||
+              (
+                sum by (%(agg)s) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", %(queriesSelector)s}[%(interval)s]))
+                /
+                sum by (%(agg)s) (rate(windows_iis_worker_requests_total{%(queriesSelector)s}[%(interval)s]))
+                * 100
+              )
+              unless on (%(agg)s)
+              sum by (%(agg)s) (windows_iis_worker_responses_total{%(queriesSelector)s})
+            |||,
           },
         },
       },
 
-      websocketConnectionAccepted: {
-        name: 'Websocket connections accepted',
+      // WebSocket signals
+      websocketConnectionAttempts: {
+        name: 'WebSocket connection attempts',
         type: 'counter',
-        rangeFunction: 'increase',
-        description: 'The number of accepted websocket connections for an IIS application.',
-        unit: 'none',
+        description: 'WebSocket connection attempts per second to each application pool.',
+        unit: 'attempts/s',
         sources: {
           prometheus: {
-            expr: 'windows_iis_worker_websocket_connection_accepted_total{%(queriesSelector)s, app=~"$application"}',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: 'windows_iis_worker_websocket_connection_attempts_total{%(queriesSelector)s}',
           },
         },
       },
 
       // Raw: a ratio of two counters' rates.
       websocketConnectionSuccessRate: {
-        name: 'Websocket connection success rate',
+        name: 'WebSocket connection success rate',
         type: 'raw',
-        description: 'The success rate of websocket connection attempts for an IIS application.',
+        description: 'Share of WebSocket connection attempts to each application pool that were accepted. Pools with no attempts show no value.',
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_websocket_connection_accepted_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_websocket_connection_attempts_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: 'sum by (%(agg)s) (rate(windows_iis_worker_websocket_connection_accepted_total{%(queriesSelector)s}[%(interval)s])) / (sum by (%(agg)s) (rate(windows_iis_worker_websocket_connection_attempts_total{%(queriesSelector)s}[%(interval)s])) > 0) * 100',
           },
         },
       },
@@ -80,38 +103,26 @@ function(this)
       currentWorkerThreads: {
         name: 'Current worker threads',
         type: 'gauge',
-        description: 'The current number of worker threads processing requests for an IIS application.',
-        unit: 'none',
+        description: 'Threads in each application pool, by state. It counts IIS native threads. ASP.NET requests run on the .NET thread pool, which it does not count.',
+        unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_iis_worker_threads{%(queriesSelector)s, app=~"$application"}',
+            expr: 'windows_iis_worker_threads{%(queriesSelector)s}',
+            aggKeepLabels: ['app', 'state'],
             legendCustomTemplate: '{{instance}} - {{app}} - {{state}}',
           },
         },
       },
 
-      maxWorkerThreads: {
-        name: 'Maximum worker threads',
-        type: 'gauge',
-        description: 'The maximum number of worker threads for an IIS application.',
-        unit: 'none',
-        sources: {
-          prometheus: {
-            expr: 'windows_iis_worker_max_threads{%(queriesSelector)s, app=~"$application"}',
-            legendCustomTemplate: '{{instance}} - {{app}}',
-          },
-        },
-      },
-
+      // Raw: a ratio of two gauges.
       threadPoolUtilization: {
         name: 'Thread pool utilization',
         type: 'raw',
-        description: 'The current application thread pool utilization for an IIS application.',
+        description: 'Busy IIS native threads in each application pool, as a share of the pool maximum.',
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by (job, instance, app) (windows_iis_worker_threads{%(queriesSelector)s, app=~"$application"})/ clamp_min(sum by (job, instance, app) (windows_iis_worker_max_threads{%(queriesSelector)s, app=~"$application"}),1) * 100',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: 'sum by (%(agg)s) (windows_iis_worker_threads{%(queriesSelector)s}) / clamp_min(sum by (%(agg)s) (windows_iis_worker_max_threads{%(queriesSelector)s}), 1) * 100',
           },
         },
       },
@@ -120,12 +131,11 @@ function(this)
       currentWorkerProcesses: {
         name: 'Current worker processes',
         type: 'gauge',
-        description: 'The current number of worker processes for an IIS application pool.',
-        unit: 'none',
+        description: 'Worker processes running for each application pool.',
+        unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_iis_current_worker_processes{%(queriesSelector)s, app=~"$application"}',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: 'windows_iis_current_worker_processes{%(queriesSelector)s}',
           },
         },
       },
@@ -133,27 +143,31 @@ function(this)
       applicationPoolState: {
         name: 'Application pool state',
         type: 'gauge',
-        description: 'The current state of an IIS application pool.',
-        unit: 'none',
+        description: 'The state of each application pool. The series for the current state has the value 1.',
+        unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_iis_current_application_pool_state{%(queriesSelector)s, app=~"$application"}',
+            expr: 'windows_iis_current_application_pool_state{%(queriesSelector)s}',
+            aggKeepLabels: ['app', 'state'],
             legendCustomTemplate: '{{instance}} - {{app}} - {{state}}',
           },
         },
       },
 
-      // Worker process failure signals
-      totalWorkerProcessFailures: {
-        name: 'Total worker process failures',
+      // Worker process failure signals. windows_exporter v0.32.0 renames these metrics.
+      workerProcessFailures: {
+        name: 'Worker process failures',
         type: 'counter',
-        description: 'Total worker process failures for an IIS application pool.',
+        description: 'Worker process failures in each application pool, in each interval of the graph.',
         unit: 'none',
         sources: {
           prometheus: {
-            expr: 'windows_iis_total_worker_process_failures{%(queriesSelector)s, app=~"$application"}',
+            expr: 'windows_iis_worker_process_failures_total{%(queriesSelector)s}',
             rangeFunction: 'increase',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+          },
+          prometheus_pre_0_32: {
+            expr: 'windows_iis_total_worker_process_failures{%(queriesSelector)s}',
+            rangeFunction: 'increase',
           },
         },
       },
@@ -161,13 +175,16 @@ function(this)
       workerProcessStartupFailures: {
         name: 'Worker process startup failures',
         type: 'counter',
-        description: 'Worker process startup failures for an IIS application pool.',
+        description: 'Worker processes in each application pool that failed to start, in each interval of the graph.',
         unit: 'none',
         sources: {
           prometheus: {
-            expr: 'windows_iis_total_worker_process_startup_failures{%(queriesSelector)s, app=~"$application"}',
+            expr: 'windows_iis_worker_process_startup_failures_total{%(queriesSelector)s}',
             rangeFunction: 'increase',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+          },
+          prometheus_pre_0_32: {
+            expr: 'windows_iis_total_worker_process_startup_failures{%(queriesSelector)s}',
+            rangeFunction: 'increase',
           },
         },
       },
@@ -175,13 +192,16 @@ function(this)
       workerProcessShutdownFailures: {
         name: 'Worker process shutdown failures',
         type: 'counter',
-        description: 'Worker process shutdown failures for an IIS application pool.',
+        description: 'Worker processes in each application pool that failed to shut down, in each interval of the graph.',
         unit: 'none',
         sources: {
           prometheus: {
-            expr: 'windows_iis_total_worker_process_shutdown_failures{%(queriesSelector)s, app=~"$application"}',
+            expr: 'windows_iis_worker_process_shutdown_failures_total{%(queriesSelector)s}',
             rangeFunction: 'increase',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+          },
+          prometheus_pre_0_32: {
+            expr: 'windows_iis_total_worker_process_shutdown_failures{%(queriesSelector)s}',
+            rangeFunction: 'increase',
           },
         },
       },
@@ -189,13 +209,16 @@ function(this)
       workerProcessPingFailures: {
         name: 'Worker process ping failures',
         type: 'counter',
-        description: 'Worker process ping failures for an IIS application pool.',
+        description: 'Worker processes in each application pool that failed to answer a ping from IIS, in each interval of the graph.',
         unit: 'none',
         sources: {
           prometheus: {
-            expr: 'windows_iis_total_worker_process_ping_failures{%(queriesSelector)s, app=~"$application"}',
+            expr: 'windows_iis_worker_process_ping_failures_total{%(queriesSelector)s}',
             rangeFunction: 'increase',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+          },
+          prometheus_pre_0_32: {
+            expr: 'windows_iis_total_worker_process_ping_failures{%(queriesSelector)s}',
+            rangeFunction: 'increase',
           },
         },
       },
@@ -205,12 +228,11 @@ function(this)
       workerFileCacheHitRatio: {
         name: 'Worker file cache hit ratio',
         type: 'raw',
-        description: 'The current file cache hit ratio for an IIS worker process.',
+        description: 'Share of file cache lookups in each application pool that found the file in the cache.',
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_file_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_file_cache_queries_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: 'sum by (%(agg)s) (rate(windows_iis_worker_file_cache_hits_total{%(queriesSelector)s}[%(interval)s])) / (sum by (%(agg)s) (rate(windows_iis_worker_file_cache_queries_total{%(queriesSelector)s}[%(interval)s])) > 0) * 100',
           },
         },
       },
@@ -219,12 +241,11 @@ function(this)
       workerUriCacheHitRatio: {
         name: 'Worker URI cache hit ratio',
         type: 'raw',
-        description: 'The current URI cache hit ratio for an IIS worker process.',
+        description: 'Share of URI cache lookups in each application pool that found the URI in the cache.',
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_uri_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_uri_cache_queries_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: 'sum by (%(agg)s) (rate(windows_iis_worker_uri_cache_hits_total{%(queriesSelector)s}[%(interval)s])) / (sum by (%(agg)s) (rate(windows_iis_worker_uri_cache_queries_total{%(queriesSelector)s}[%(interval)s])) > 0) * 100',
           },
         },
       },
@@ -233,12 +254,11 @@ function(this)
       workerMetadataCacheHitRatio: {
         name: 'Worker metadata cache hit ratio',
         type: 'raw',
-        description: 'The current metadata cache hit ratio for an IIS worker process.',
+        description: 'Share of metadata cache lookups in each application pool that found the metadata in the cache.',
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_metadata_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_metadata_cache_queries_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: 'sum by (%(agg)s) (rate(windows_iis_worker_metadata_cache_hits_total{%(queriesSelector)s}[%(interval)s])) / (sum by (%(agg)s) (rate(windows_iis_worker_metadata_cache_queries_total{%(queriesSelector)s}[%(interval)s])) > 0) * 100',
           },
         },
       },
@@ -247,12 +267,11 @@ function(this)
       workerOutputCacheHitRatio: {
         name: 'Worker output cache hit ratio',
         type: 'raw',
-        description: 'The current output cache hit ratio for an IIS worker process.',
+        description: 'Share of output cache lookups in each application pool that found the response in the cache.',
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_output_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_output_queries_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
-            legendCustomTemplate: '{{instance}} - {{app}}',
+            expr: 'sum by (%(agg)s) (rate(windows_iis_worker_output_cache_hits_total{%(queriesSelector)s}[%(interval)s])) / (sum by (%(agg)s) (rate(windows_iis_worker_output_queries_total{%(queriesSelector)s}[%(interval)s])) > 0) * 100',
           },
         },
       },

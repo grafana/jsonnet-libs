@@ -1,19 +1,12 @@
 exclusions:
   panel-units-rule:
-    reason: "Custom units are used for better user experience in these panels"
+    reason: "A custom unit, such as errors/sec or attempts/s, reads better than the closest Grafana unit."
     entries:
       - panel: "Request errors"
       - panel: "Files sent"
       - panel: "Files received"
-      - panel: "Current connections"
       - panel: "Attempted connections"
-      - panel: "Websocket connection attempts"
-      - panel: "Current worker threads"
-      - panel: "Current worker processes"
-      - panel: "Worker process failures"
-      - panel: "Worker process startup failures"
-      - panel: "Worker process shutdown failures"
-      - panel: "Worker process ping failures"
+      - panel: "WebSocket connection attempts"
   template-datasource-rule:
     reason: "Based on new convention we are using variable names prometheus_datasource and loki_datasource where as linter expects 'datasource'"
   template-instance-rule:

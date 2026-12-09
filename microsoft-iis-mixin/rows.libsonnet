@@ -51,7 +51,7 @@ local g = import './g.libsonnet';
       ]),
 
     applicationsWebsocket:
-      g.panel.row.new('Websocket')
+      g.panel.row.new('WebSocket')
       + g.panel.row.withCollapsed(false)
       + g.panel.row.withPanels([
         panels.websocketConnectionAttempts { gridPos+: { w: 12 } },

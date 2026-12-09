@@ -7,8 +7,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   filteringSelector: '',  // set to apply static filters to all queries and alerts, i.e. job="bar"
   groupLabels: ['job'],
   instanceLabels: ['instance'],
-  logLabels: ['job', 'instance'],
-
 
   // Dashboard settings
   dashboardTags: [this.uid + '-mixin'],
@@ -20,10 +18,14 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 
   // Logs configuration
   enableLokiLogs: true,
-  customAllValue: '.*',  // Override this as desired. '.+' is a good option if you want to ensure a label is present.
-  extraLogLabels: ['level'],  // Required by logs-lib
-  logsVolumeGroupBy: 'level',
+  logsFilteringSelector: this.filteringSelector,
+  logsGroupLabels: this.groupLabels,
+  logsInstanceLabels: this.instanceLabels,
+  extraLogLabels: ['site'],
+  logsVolumeGroupBy: 'site',
   showLogsVolume: true,
+  logsExtraFilters: '',
+  customAllValue: '.*',  // Override this as desired. '.+' is a good option if you want to ensure a label is present.
 
   // Alert thresholds
   alertsWarningHigh5xxErrorRate: 5,  // %
@@ -32,12 +34,14 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   alertsCriticalHighThreadPoolUtilization: 90,  // %
   alertsWarningHighWorkerProcessFailures: 10,  // count
 
-  // Metrics source
-  metricsSource: ['prometheus'],
+  // 'prometheus' reads the metric names of windows_exporter v0.32.0 and later.
+  // 'prometheus_pre_0_32' reads the names of v0.31.x, the version Alloy v1.22 embeds.
+  // Keep both to cover a fleet that runs both versions.
+  metricsSource: ['prometheus', 'prometheus_pre_0_32'],
 
-  // Signal definitions grouped by dashboard
   signals+: {
     overview: (import './signals/overview.libsonnet')(this),
+    cache: (import './signals/cache.libsonnet')(this),
     applications: (import './signals/applications.libsonnet')(this),
   },
 }

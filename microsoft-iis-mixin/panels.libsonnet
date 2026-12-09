@@ -4,319 +4,174 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 {
   new(this): {
     local signals = this.signals,
+    // The application variable keeps the name it has always had, so its filter is added here
+    // rather than through the signal group, whose variable would be named after the app label.
+    local app(signal) = signal.withFilteringSelectorMixin('app=~"$application"'),
+    local tableLegend =
+      g.panel.timeSeries.options.legend.withDisplayMode('table')
+      + g.panel.timeSeries.options.legend.withPlacement('right')
+      + g.panel.timeSeries.options.legend.withCalcs(['lastNotNull', 'max']),
+    local minInterval = g.panel.timeSeries.queryOptions.withInterval('2m'),
 
     // Overview - Requests
     requests:
-      commonlib.panels.requests.timeSeries.base.new(
-        'Requests',
-        targets=[signals.overview.requests.asTarget()]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The request rate split by HTTP Method for an IIS site')
-      + g.panel.timeSeries.standardOptions.withUnit('reqps')
-      + g.panel.timeSeries.options.legend.withPlacement('right')
-      + g.panel.timeSeries.options.legend.withAsTable(true),
+      signals.overview.requests.asTimeSeries()
+      + commonlib.panels.requests.timeSeries.rate.stylize()
+      + tableLegend,
 
     requestErrors:
-      commonlib.panels.requests.timeSeries.errors.new(
-        'Request errors',
-        targets=[
-          signals.overview.lockedErrors.asTarget(),
-          signals.overview.notFoundErrors.asTarget(),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('Requests that have resulted in errors for an IIS site.')
+      signals.overview.lockedErrors.asTimeSeries('Request errors')
+      + signals.overview.notFoundErrors.asPanelMixin()
+      + commonlib.panels.requests.timeSeries.errors.stylize()
       + g.panel.timeSeries.standardOptions.withUnit('errors/sec')
-      + g.panel.timeSeries.options.legend.withPlacement('right')
-      + g.panel.timeSeries.options.legend.withAsTable(true),
+      + tableLegend,
 
     trafficSent:
-      commonlib.panels.network.timeSeries.traffic.new(
-        'Traffic sent',
-        targets=[signals.overview.bytesSent.asTarget()]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The traffic sent by an IIS site.')
+      signals.overview.bytesSent.asTimeSeries()
+      + commonlib.panels.network.timeSeries.traffic.stylize()
       + g.panel.timeSeries.standardOptions.withUnit('Bps')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      + tableLegend,
 
     trafficReceived:
-      commonlib.panels.network.timeSeries.traffic.new(
-        'Traffic received',
-        targets=[signals.overview.bytesReceived.asTarget()]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The traffic received by an IIS site.')
+      signals.overview.bytesReceived.asTimeSeries()
+      + commonlib.panels.network.timeSeries.traffic.stylize()
       + g.panel.timeSeries.standardOptions.withUnit('Bps')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      + tableLegend,
 
     filesSent:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Files sent',
-        targets=[
-          signals.overview.filesSent.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The files sent by an IIS site.')
-      + g.panel.timeSeries.standardOptions.withUnit('files')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      signals.overview.filesSent.asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + minInterval
+      + tableLegend,
 
     filesReceived:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Files received',
-        targets=[
-          signals.overview.filesReceived.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The files received by an IIS site.')
-      + g.panel.timeSeries.standardOptions.withUnit('files')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      signals.overview.filesReceived.asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + minInterval
+      + tableLegend,
 
     currentConnections:
-      commonlib.panels.network.timeSeries.base.new(
-        'Current connections',
-        targets=[
-          signals.overview.currentConnections.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The number of current connections to an IIS site.')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      signals.overview.currentConnections.asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + minInterval
+      + tableLegend,
 
     attemptedConnections:
-      commonlib.panels.network.timeSeries.base.new(
-        'Attempted connections',
-        targets=[
-          signals.overview.connectionAttempts.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The rate of attempted connections to an IIS site.')
-      + g.panel.timeSeries.standardOptions.withUnit('attempts/s')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      signals.overview.connectionAttempts.asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + minInterval
+      + tableLegend,
 
     // Server Cache Panels
     fileCacheHitRatio:
-      commonlib.panels.generic.timeSeries.base.new(
-        'File cache hit ratio',
-        targets=[
-          signals.overview.fileCacheHitRatio.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current file cache hit ratio for an IIS server.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      signals.cache.fileCacheHitRatio.asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + minInterval
+      + tableLegend,
 
     uriCacheHitRatio:
-      commonlib.panels.generic.timeSeries.base.new(
-        'URI cache hit ratio',
-        targets=[
-          signals.overview.uriCacheHitRatio.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current URI cache hit ratio for an IIS server.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.standardOptions.withMin(0)
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      signals.cache.uriCacheHitRatio.asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + minInterval
+      + tableLegend,
 
     metadataCacheHitRatio:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Metadata cache hit ratio',
-        targets=[
-          signals.overview.metadataCacheHitRatio.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current metadata cache hit ratio for an IIS server.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.standardOptions.withMin(0)
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      signals.cache.metadataCacheHitRatio.asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + minInterval
+      + tableLegend,
 
     outputCacheHitRatio:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Output cache hit ratio',
-        targets=[
-          signals.overview.outputCacheHitRatio.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current output cache hit ratio for an IIS site.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      signals.cache.outputCacheHitRatio.asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + minInterval
+      + tableLegend,
 
     // Application Panels
     workerRequests:
-      commonlib.panels.requests.timeSeries.rate.new(
-        'Requests',
-        targets=[
-          signals.applications.workerRequests.withExprWrappersMixin(['sum by(app, job, instance) (', ')'])
-          .asTarget(),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The HTTP request rate for an IIS application.')
-      + g.panel.timeSeries.standardOptions.withUnit('reqps')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.workerRequests).asTimeSeries()
+      + commonlib.panels.requests.timeSeries.rate.stylize()
+      + tableLegend,
 
     workerRequestErrors:
-      commonlib.panels.requests.timeSeries.errors.new(
-        'Request errors',
-        targets=[
-          signals.applications.workerRequestErrors.withExprWrappersMixin(['sum by(app, instance, job, status_code) (', ')'])
-          .asTarget(),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('Requests that have resulted in errors for an IIS application.')
-      + g.panel.timeSeries.standardOptions.withUnit('reqps')
+      app(signals.applications.workerRequestErrors).asTimeSeries()
+      + commonlib.panels.requests.timeSeries.errors.stylize()
       + g.panel.timeSeries.fieldConfig.defaults.custom.withStacking({ mode: 'normal' })
-      + g.panel.timeSeries.options.legend.withPlacement('right'),
+      + tableLegend,
 
     websocketConnectionAttempts:
-      commonlib.panels.network.timeSeries.base.new(
-        'Websocket connection attempts',
-        targets=[
-          signals.applications.websocketConnectionAttempts.withExprWrappersMixin(['sum by(app, instance, job) (', ')'])
-          .asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The rate of attempted WebSocket connections for an IIS application.')
-      + g.panel.timeSeries.standardOptions.withUnit('attempts/s')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.websocketConnectionAttempts).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + minInterval
+      + tableLegend,
 
     websocketConnectionSuccessRate:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Websocket connection success rate',
-        targets=[
-          signals.applications.websocketConnectionSuccessRate.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The success rate of websocket connection attempts for an IIS application.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.websocketConnectionSuccessRate).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + minInterval
+      + tableLegend,
 
     currentWorkerThreads:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Current worker threads',
-        targets=[
-          signals.applications.currentWorkerThreads.asTarget(),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current number of worker threads processing requests for an IIS application.'),
+      app(signals.applications.currentWorkerThreads).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + tableLegend,
 
     workerThreadPoolUtilization:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Thread pool utilization',
-        targets=[
-          signals.applications.threadPoolUtilization.asTarget(),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current application thread pool utilization for an IIS application.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.threadPoolUtilization).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + tableLegend,
 
     currentWorkerProcesses:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Current worker processes',
-        targets=[
-          signals.applications.currentWorkerProcesses.withExprWrappersMixin(['sum by(app, instance, job) (', ')'])
-          .asTarget(),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current number of worker processes processing requests for an IIS application.')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.currentWorkerProcesses).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + tableLegend,
 
     workerProcessFailures:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Worker process failures',
-        targets=[
-          signals.applications.totalWorkerProcessFailures.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The number of worker process failures for an IIS application.')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.workerProcessFailures).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + minInterval
+      + tableLegend,
 
     workerProcessStartupFailures:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Worker process startup failures',
-        targets=[
-          signals.applications.workerProcessStartupFailures.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The number of worker process startup failures for an IIS application.')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.workerProcessStartupFailures).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + minInterval
+      + tableLegend,
 
     workerProcessShutdownFailures:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Worker process shutdown failures',
-        targets=[
-          signals.applications.workerProcessShutdownFailures.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The number of worker process shutdown failures for an IIS application.')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.workerProcessShutdownFailures).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + minInterval
+      + tableLegend,
 
     workerProcessPingFailures:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Worker process ping failures',
-        targets=[
-          signals.applications.workerProcessPingFailures.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The number of worker process ping failures for an IIS application.')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.workerProcessPingFailures).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + minInterval
+      + tableLegend,
 
     workerFileCacheHitRatio:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Worker file cache hit ratio',
-        targets=[
-          signals.applications.workerFileCacheHitRatio.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current file cache hit ratio for an IIS application.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.workerFileCacheHitRatio).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + minInterval
+      + tableLegend,
 
     workerUriCacheHitRatio:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Worker URI cache hit ratio',
-        targets=[
-          signals.applications.workerUriCacheHitRatio.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current URI cache hit ratio for an IIS application.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.workerUriCacheHitRatio).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + minInterval
+      + tableLegend,
 
     workerMetadataCacheHitRatio:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Worker metadata cache hit ratio',
-        targets=[
-          signals.applications.workerMetadataCacheHitRatio.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current metadata cache hit ratio for an IIS site.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.workerMetadataCacheHitRatio).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + minInterval
+      + tableLegend,
 
     workerOutputCacheHitRatio:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Worker output cache hit ratio',
-        targets=[
-          signals.applications.workerOutputCacheHitRatio.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('The current output cache hit ratio for an IIS application.')
-      + g.panel.timeSeries.standardOptions.withUnit('percent')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
+      app(signals.applications.workerOutputCacheHitRatio).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + minInterval
+      + tableLegend,
   },
 }

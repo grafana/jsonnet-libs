@@ -26,14 +26,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       },
 
     grafana: {
-      variables: commonlib.variables.new(
-        filteringSelector=this.config.filteringSelector,
-        groupLabels=this.config.groupLabels,
-        instanceLabels=this.config.instanceLabels,
-        varMetric='windows_iis_requests_total',
-        customAllValue='.+',
-        enableLokiLogs=this.config.enableLokiLogs,
-      ),
       annotations: {},
       links: links.new(this),
       panels: panels.new(this),

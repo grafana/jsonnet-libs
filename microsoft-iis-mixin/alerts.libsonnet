@@ -1,26 +1,13 @@
 {
   new(this): {
-    local by = std.join(', ', this.config.groupLabels + this.config.instanceLabels + ['app']),
-    local errorRate5xx = std.rstripChars(
-      |||
-        sum by (%(by)s) (increase(windows_iis_worker_request_errors_total{%(errorsSelector)s}[5m]))
-        /
-        sum by (%(by)s) (increase(windows_iis_worker_requests_total{%(filteringSelector)s}[5m]))
-        * 100
-      ||| % {
-        errorsSelector: std.join(', ', ['status_code=~"5.."'] + (if this.config.filteringSelector != '' then [this.config.filteringSelector] else [])),
-        filteringSelector: this.config.filteringSelector,
-        by: by,
-      },
-      '\n'
-    ),
+    local signals = this.signals.applications,
     groups: [
       {
         name: 'MicrosoftIISAlerts',
         rules: [
           {
             alert: 'MicrosoftIIS5xxRequestErrors',
-            expr: '%s > %s' % [errorRate5xx, this.config.alertsWarningHigh5xxErrorRate],
+            expr: '(%s) > %s' % [signals.errorRate5xx.asRuleExpression(), this.config.alertsWarningHigh5xxErrorRate],
             'for': '5m',
             labels: {
               severity: 'warning',
@@ -34,7 +21,7 @@
           },
           {
             alert: 'MicrosoftIIS5xxRequestErrors',
-            expr: '%s > %s' % [errorRate5xx, this.config.alertsCriticalHigh5xxErrorRate],
+            expr: '(%s) > %s' % [signals.errorRate5xx.asRuleExpression(), this.config.alertsCriticalHigh5xxErrorRate],
             'for': '5m',
             labels: {
               severity: 'critical',
@@ -48,12 +35,7 @@
           },
           {
             alert: 'MicrosoftIISSuccessRateForWebsocket',
-            expr: |||
-              sum by (%(by)s) (increase(windows_iis_worker_websocket_connection_accepted_total{%(filteringSelector)s}[5m]))
-              /
-              (sum by (%(by)s) (increase(windows_iis_worker_websocket_connection_attempts_total{%(filteringSelector)s}[5m])) > 0)
-              * 100 < %(alertsCriticalLowWebsocketConnectionSuccessRate)s
-            ||| % (this.config { by: by }),
+            expr: '(%s) < %s' % [signals.websocketConnectionSuccessRate.asRuleExpression(), this.config.alertsCriticalLowWebsocketConnectionSuccessRate],
             'for': '5m',
             labels: {
               severity: 'critical',
@@ -67,12 +49,7 @@
           },
           {
             alert: 'MicrosoftIISThreadpoolUtilization',
-            expr: |||
-              sum by (%(by)s) (windows_iis_worker_threads{%(filteringSelector)s})
-              /
-              clamp_min(sum by (%(by)s) (windows_iis_worker_max_threads{%(filteringSelector)s}), 1)
-              * 100 > %(alertsCriticalHighThreadPoolUtilization)s
-            ||| % (this.config { by: by }),
+            expr: '(%s) > %s' % [signals.threadPoolUtilization.asRuleExpression(), this.config.alertsCriticalHighThreadPoolUtilization],
             'for': '5m',
             labels: {
               severity: 'critical',
@@ -86,9 +63,7 @@
           },
           {
             alert: 'MicrosoftIISWorkerProcessFailures',
-            expr: |||
-              increase(windows_iis_total_worker_process_failures{%(filteringSelector)s}[5m]) > %(alertsWarningHighWorkerProcessFailures)s
-            ||| % this.config,
+            expr: '(%s) > %s' % [signals.workerProcessFailures.asRuleExpression(), this.config.alertsWarningHighWorkerProcessFailures],
             'for': '5m',
             labels: {
               severity: 'warning',

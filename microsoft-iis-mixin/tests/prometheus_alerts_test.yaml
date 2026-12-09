@@ -117,3 +117,43 @@ tests:
       exp_annotations:
         summary: There are a high number of worker process failures for an application.
         description: The number of worker process failures is at 15 over the last 5m on web1 - CrashPool, which is above the threshold of 10.
+
+- name: On windows_exporter v0.32, the 5xx share divides by responses, not requests
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web2",app="DefaultAppPool",pid="2001"}
+    values: 0+1000x20
+  - series: windows_iis_worker_responses_total{job="integrations/windows_exporter",instance="web2",app="DefaultAppPool",pid="2001"}
+    values: 0+500x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web2",app="DefaultAppPool",pid="2001",status_code="500"}
+    values: 0+40x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIIS5xxRequestErrors
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web2
+        app: DefaultAppPool
+      exp_annotations:
+        summary: A high share of requests to an application return 5xx errors.
+        description: 8.0% of requests returned 5xx errors over the last 5m on web2 - DefaultAppPool, which is above the threshold of 5%.
+
+- name: On windows_exporter v0.32, worker process failures fire on the renamed metric
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_process_failures_total{job="integrations/windows_exporter",instance="web2",app="CrashPool"}
+    values: 0+3x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISWorkerProcessFailures
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web2
+        app: CrashPool
+      exp_annotations:
+        summary: There are a high number of worker process failures for an application.
+        description: The number of worker process failures is at 15 over the last 5m on web2 - CrashPool, which is above the threshold of 10.
