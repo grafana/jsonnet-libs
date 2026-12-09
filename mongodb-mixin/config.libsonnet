@@ -4,7 +4,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   local this = self,
   filteringSelector: '',
   groupLabels: ['job', 'mongodb_cluster'],
-  instanceLabels: ['service_name'],
+  instanceLabels: ['service_name', 'instance'],
   uid: 'mongodb',
   dashboardTags: [self.uid, self.uid + '-mixin'],
   dashboardNamePrefix: 'MongoDB',
