@@ -5,6 +5,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   new(this): {
     local signals = this.signals.instance,
     local fieldOverride = g.panel.table.fieldOverride,
+    local groupQueryParams = std.join('&', ['${%s:queryparam}' % label for label in this.config.groupLabels]),
 
 
     instanceCountStat:
@@ -26,7 +27,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
           {
             targetBlank: false,
             title: 'Drill down to ${__value.text}',
-            url: 'd/%s?var-%s=${__data.fields.%s}&${__url_time_range}&${datasource:queryparam}' % [this.grafana.dashboards['vultr-instance-details.json'].uid, 'label', 'label'],
+            url: 'd/%s?var-%s=${__data.fields.%s}&${__url_time_range}&${datasource:queryparam}&%s' % [this.grafana.dashboards['vultr-instance-details.json'].uid, 'label', 'label', groupQueryParams],
           },
         ]),
 
