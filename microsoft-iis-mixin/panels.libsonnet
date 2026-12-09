@@ -1,4 +1,5 @@
 local g = import './g.libsonnet';
+local alertsOverviewlib = import 'alerts-observ-lib/main.libsonnet';
 local commonlib = import 'common-lib/common/main.libsonnet';
 
 {
@@ -15,6 +16,51 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       + g.panel.timeSeries.options.legend.withPlacement('right')
       + g.panel.timeSeries.options.legend.withCalcs(['lastNotNull', 'max']),
     local minInterval = g.panel.timeSeries.queryOptions.withInterval('2m'),
+    // The percentage style draws high values red. For these ratios a high value is good.
+    local higherIsBetter = g.panel.timeSeries.standardOptions.color.withMode('continuous-RdYlGr'),
+    // Failures per minute read the same at any time range. The signals count failures with increase.
+    // MicrosoftIISWorkerProcessFailures compares that count over 5m with alertsWarningHighWorkerProcessFailures.
+    local perMinute(signal) =
+      signal.withRangeFunction('rate').withExprWrappersMixin(['60 * (', ')']).withUnit('failures/min'),
+
+    local alertsOverview =
+      alertsOverviewlib.new()
+      + alertsOverviewlib.withConfigMixin({
+        filteringSelector: this.config.filteringSelector,
+        groupLabels: this.config.groupLabels,
+        instanceLabels: this.config.instanceLabels,
+      }),
+
+    // Overview - Alerts
+    alerts:
+      alertsOverview.grafana.panels.alertsOverview
+      // With Job set to All, the library's label filter also lists other integrations' alerts.
+      + g.panel.alertList.options.UnifiedAlertListOptions.withAlertInstanceLabelFilter(
+        alertsOverview.signals.alerts.getVariables().queriesSelectorAdvancedSyntax + ',alertname=~"MicrosoftIIS.*"'
+      ),
+
+    // Overview - Collection
+    collectionStatus:
+      signals.collection.up.asStat()
+      // An instant query shows no data once collection stops. A range query would show the last value collected before that.
+      + { targets: std.map(function(t) t { instant: true }, super.targets) }
+      + commonlib.panels.generic.stat.base.stylize()
+      + g.panel.stat.options.withGraphMode('none')
+      + g.panel.stat.standardOptions.color.withMode('thresholds')
+      + g.panel.stat.standardOptions.thresholds.withSteps([
+        { value: null, color: 'red' },
+        { value: 1, color: 'green' },
+      ])
+      + g.panel.stat.standardOptions.withMappings([
+        {
+          type: 'value',
+          options: {
+            '0': { text: 'Not collecting', color: 'red', index: 0 },
+            '1': { text: 'Collecting', color: 'green', index: 1 },
+          },
+        },
+      ])
+      + g.panel.stat.standardOptions.withNoValue('No data'),
 
     // Overview - Requests
     requests:
@@ -69,24 +115,28 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     fileCacheHitRatio:
       signals.cache.fileCacheHitRatio.asTimeSeries()
       + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + higherIsBetter
       + minInterval
       + tableLegend,
 
     uriCacheHitRatio:
       signals.cache.uriCacheHitRatio.asTimeSeries()
       + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + higherIsBetter
       + minInterval
       + tableLegend,
 
     metadataCacheHitRatio:
       signals.cache.metadataCacheHitRatio.asTimeSeries()
       + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + higherIsBetter
       + minInterval
       + tableLegend,
 
     outputCacheHitRatio:
       signals.cache.outputCacheHitRatio.asTimeSeries()
       + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + higherIsBetter
       + minInterval
       + tableLegend,
 
@@ -126,6 +176,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     websocketConnectionSuccessRate:
       app(signals.applications.websocketConnectionSuccessRate).asTimeSeries()
       + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + higherIsBetter
       + minInterval
       + tableLegend,
 
@@ -145,25 +196,25 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       + tableLegend,
 
     workerProcessFailures:
-      app(signals.applications.workerProcessFailures).asTimeSeries()
+      perMinute(app(signals.applications.workerProcessFailures)).asTimeSeries()
       + commonlib.panels.generic.timeSeries.base.stylize()
       + minInterval
       + tableLegend,
 
     workerProcessStartupFailures:
-      app(signals.applications.workerProcessStartupFailures).asTimeSeries()
+      perMinute(app(signals.applications.workerProcessStartupFailures)).asTimeSeries()
       + commonlib.panels.generic.timeSeries.base.stylize()
       + minInterval
       + tableLegend,
 
     workerProcessShutdownFailures:
-      app(signals.applications.workerProcessShutdownFailures).asTimeSeries()
+      perMinute(app(signals.applications.workerProcessShutdownFailures)).asTimeSeries()
       + commonlib.panels.generic.timeSeries.base.stylize()
       + minInterval
       + tableLegend,
 
     workerProcessPingFailures:
-      app(signals.applications.workerProcessPingFailures).asTimeSeries()
+      perMinute(app(signals.applications.workerProcessPingFailures)).asTimeSeries()
       + commonlib.panels.generic.timeSeries.base.stylize()
       + minInterval
       + tableLegend,
@@ -171,24 +222,28 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     workerFileCacheHitRatio:
       app(signals.applications.workerFileCacheHitRatio).asTimeSeries()
       + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + higherIsBetter
       + minInterval
       + tableLegend,
 
     workerUriCacheHitRatio:
       app(signals.applications.workerUriCacheHitRatio).asTimeSeries()
       + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + higherIsBetter
       + minInterval
       + tableLegend,
 
     workerMetadataCacheHitRatio:
       app(signals.applications.workerMetadataCacheHitRatio).asTimeSeries()
       + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + higherIsBetter
       + minInterval
       + tableLegend,
 
     workerOutputCacheHitRatio:
       app(signals.applications.workerOutputCacheHitRatio).asTimeSeries()
       + commonlib.panels.generic.timeSeries.percentage.stylize()
+      + higherIsBetter
       + minInterval
       + tableLegend,
   },

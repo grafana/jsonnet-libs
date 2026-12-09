@@ -1,18 +1,23 @@
 local commonlib = import 'common-lib/common/main.libsonnet';
+local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
 
 {
   local this = self,
   assert !std.objectHasAll(this, 'alertsCriticalHigh5xxRequests') :
          'alertsCriticalHigh5xxRequests, a count of errors, is replaced by alertsWarningHigh5xxErrorRate and alertsCriticalHigh5xxErrorRate, a percentage of requests.',
+  assert !std.objectHasAll(this, 'alertsWarningHighRejectedAsyncIORequests') :
+         'alertsWarningHighRejectedAsyncIORequests is removed with the MicrosoftIISRejectedAsyncIORequests alert.',
   filteringSelector: '',  // set to apply static filters to all queries and alerts, i.e. job="bar"
   groupLabels: ['job'],
   instanceLabels: ['instance'],
+  // Legends and alert descriptions name the server with the last of instanceLabels.
+  instanceLabel:: xtd.array.slice(this.instanceLabels, -1)[0],
 
   // Dashboard settings
-  dashboardTags: [this.uid + '-mixin'],
+  dashboardTags: [this.uid, this.uid + '-mixin'],
   uid: 'microsoft-iis',
   dashboardNamePrefix: 'Microsoft IIS',
-  dashboardPeriod: 'now-30m',
+  dashboardPeriod: 'now-1h',
   dashboardTimezone: commonlib.dashboards.defaultTimezone,
   dashboardRefresh: '1m',
 
@@ -42,6 +47,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   metricsSource: ['prometheus', 'prometheus_pre_0_32'],
 
   signals+: {
+    collection: (import './signals/collection.libsonnet')(this),
     overview: (import './signals/overview.libsonnet')(this),
     cache: (import './signals/cache.libsonnet')(this),
     applications: (import './signals/applications.libsonnet')(this),

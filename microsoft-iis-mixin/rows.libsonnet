@@ -5,6 +5,20 @@ local g = import './g.libsonnet';
     local panels = this.grafana.panels,
 
     // Overview dashboard rows
+    overviewCollection:
+      g.panel.row.new('Collection')
+      + g.panel.row.withCollapsed(false)
+      + g.panel.row.withPanels([
+        panels.collectionStatus { gridPos+: { w: 24, h: 4 } },
+      ]),
+
+    overviewAlerts:
+      g.panel.row.new('Alerts')
+      + g.panel.row.withCollapsed(false)
+      + g.panel.row.withPanels([
+        panels.alerts { gridPos+: { w: 24, h: 6 } },
+      ]),
+
     overviewRequests:
       g.panel.row.new('Requests and errors')
       + g.panel.row.withCollapsed(false)
@@ -65,14 +79,14 @@ local g = import './g.libsonnet';
       + g.panel.row.withPanels([
         panels.websocketConnectionAttempts { gridPos+: { w: 12 } },
         panels.websocketConnectionSuccessRate { gridPos+: { w: 12 } },
-        panels.currentWorkerThreads { gridPos+: { w: 12 } },
-        panels.workerThreadPoolUtilization { gridPos+: { w: 12 } },
       ]),
 
     applicationsWorkerProcesses:
       g.panel.row.new('Worker processes')
       + g.panel.row.withCollapsed(false)
       + g.panel.row.withPanels([
+        panels.currentWorkerThreads { gridPos+: { w: 12 } },
+        panels.workerThreadPoolUtilization { gridPos+: { w: 12 } },
         panels.currentWorkerProcesses { gridPos+: { w: 12 } },
         panels.workerProcessFailures { gridPos+: { w: 12 } },
         panels.workerProcessStartupFailures { gridPos+: { w: 8 } },

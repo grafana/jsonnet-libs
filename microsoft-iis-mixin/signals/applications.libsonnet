@@ -8,6 +8,7 @@ local pre032Queue(expr) =
   + ' and on (%(agg)s) windows_iis_current_application_pool_state{%(queriesSelector)s}';
 
 function(this)
+  local server = '{{%s}}' % this.instanceLabel;
   {
     filteringSelector: this.filteringSelector,
     groupLabels: this.groupLabels,
@@ -20,7 +21,7 @@ function(this)
       prometheus: 'windows_iis_current_application_pool_state',
       prometheus_pre_0_32: self.prometheus,
     },
-    legendCustomTemplate: '{{instance}} - {{app}}',
+    legendCustomTemplate: '%s - {{app}}' % server,
     signals: {
       // Worker request signals
       workerRequests: {
@@ -44,7 +45,7 @@ function(this)
           prometheus: {
             expr: 'windows_iis_worker_request_errors_total{%(queriesSelector)s}',
             aggKeepLabels: ['app', 'status_code'],
-            legendCustomTemplate: '{{instance}} - {{app}} - {{status_code}}',
+            legendCustomTemplate: '%s - {{app}} - {{status_code}}' % server,
           },
         },
       },
@@ -197,7 +198,7 @@ function(this)
           prometheus: {
             expr: 'windows_iis_worker_threads{%(queriesSelector)s}',
             aggKeepLabels: ['app', 'state'],
-            legendCustomTemplate: '{{instance}} - {{app}} - {{state}}',
+            legendCustomTemplate: '%s - {{app}} - {{state}}' % server,
           },
         },
       },
@@ -237,7 +238,7 @@ function(this)
           prometheus: {
             expr: 'windows_iis_current_application_pool_state{%(queriesSelector)s}',
             aggKeepLabels: ['app', 'state'],
-            legendCustomTemplate: '{{instance}} - {{app}} - {{state}}',
+            legendCustomTemplate: '%s - {{app}} - {{state}}' % server,
           },
         },
       },
@@ -246,7 +247,7 @@ function(this)
       workerProcessFailures: {
         name: 'Worker process failures',
         type: 'counter',
-        description: 'Worker process failures in each application pool, in each interval of the graph.',
+        description: 'Worker process failures per minute in each application pool.',
         unit: 'none',
         sources: {
           prometheus: {
@@ -263,7 +264,7 @@ function(this)
       workerProcessStartupFailures: {
         name: 'Worker process startup failures',
         type: 'counter',
-        description: 'Worker processes in each application pool that failed to start, in each interval of the graph.',
+        description: 'Worker processes per minute in each application pool that failed to start.',
         unit: 'none',
         sources: {
           prometheus: {
@@ -280,7 +281,7 @@ function(this)
       workerProcessShutdownFailures: {
         name: 'Worker process shutdown failures',
         type: 'counter',
-        description: 'Worker processes in each application pool that failed to shut down, in each interval of the graph.',
+        description: 'Worker processes per minute in each application pool that failed to shut down.',
         unit: 'none',
         sources: {
           prometheus: {
@@ -297,7 +298,7 @@ function(this)
       workerProcessPingFailures: {
         name: 'Worker process ping failures',
         type: 'counter',
-        description: 'Worker processes in each application pool that failed to answer a ping from IIS, in each interval of the graph.',
+        description: 'Worker processes per minute in each application pool that failed to answer a ping from IIS.',
         unit: 'none',
         sources: {
           prometheus: {

@@ -23,13 +23,16 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
           g.util.panel.resolveCollapsedFlagOnRows(
             g.util.grid.wrapPanels(
               [
+                this.grafana.rows.overviewCollection,
+                this.grafana.rows.overviewAlerts,
                 this.grafana.rows.overviewRequests,
                 this.grafana.rows.overviewTraffic,
                 this.grafana.rows.overviewConnections,
                 this.grafana.rows.overviewCache,
               ]
             )
-          )
+          ),
+          setPanelIDs=false
         )
         + root.applyCommon(
           this.signals.overview.getVariablesMultiChoice(),
@@ -57,7 +60,8 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
                 this.grafana.rows.applicationsCache,
               ]
             )
-          )
+          ),
+          setPanelIDs=false
         )
         + root.applyCommon(
           applicationVars.getVariablesMultiChoice() + [
@@ -123,6 +127,7 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
     + g.dashboard.withUid(uid)
     + g.dashboard.withLinks(std.objectValues(links))
     + g.dashboard.withTimezone(timezone)
+    + g.dashboard.withEditable(false)
     + g.dashboard.withRefresh(refresh)
     + g.dashboard.time.withFrom(period)
     + g.dashboard.withVariables(vars)

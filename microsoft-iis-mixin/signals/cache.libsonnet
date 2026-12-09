@@ -1,5 +1,6 @@
 // Signals for the Microsoft IIS overview dashboard, per server. The server caches have no site label.
 function(this)
+  local server = '{{%s}}' % this.instanceLabel;
   {
     filteringSelector: this.filteringSelector,
     groupLabels: this.groupLabels,
@@ -11,7 +12,7 @@ function(this)
       prometheus: 'windows_iis_requests_total',
       prometheus_pre_0_32: self.prometheus,
     },
-    legendCustomTemplate: '{{job}} - {{instance}}',
+    legendCustomTemplate: server,
     signals: {
       // Raw: a ratio of two counters' rates.
       fileCacheHitRatio: {

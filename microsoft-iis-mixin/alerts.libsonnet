@@ -1,9 +1,6 @@
-local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
-
 {
   new(this): {
     local signals = this.signals.applications,
-    local config = this.config { instanceLabel: xtd.array.slice(this.config.instanceLabels, -1)[0] },
     local poolLabels = std.join(',', this.config.groupLabels + this.config.instanceLabels + ['app']),
     local notRunning = '(%s) == 0' % signals.applicationPoolState.withFilteringSelectorMixin('state="Running"').asRuleExpression(),
     // HTTP.sys rejects every request to a pool that is not running. MicrosoftIISApplicationPoolDown alerts on that pool.
@@ -11,7 +8,7 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
     local unlessNotRunning(expr) = '(%s) unless on (%s) (%s)' % [expr, poolLabels, notRunning],
     groups: [
       {
-        name: 'MicrosoftIISAlerts',
+        name: this.config.uid + '-alerts',
         rules: [
           {
             alert: 'MicrosoftIIS5xxRequestErrors',
@@ -21,9 +18,10 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
               severity: 'warning',
             },
             annotations: {
+              runbook_url: 'https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors',
               summary: 'A high share of requests to an application return 5xx errors.',
               description:
-                ('{{ printf "%%.1f" $value }}%% of requests returned 5xx errors over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, ' +
+                ('{{ printf "%%.1f" $value }}%% of requests returned 5xx errors over the last 5m on {{ $labels.%(instanceLabel)s }} - {{ $labels.app }}, ' +
                  'which is above the threshold of %(alertsWarningHigh5xxErrorRate)s%%.') % this.config,
             },
           },
@@ -35,9 +33,10 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
               severity: 'critical',
             },
             annotations: {
+              runbook_url: 'https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors',
               summary: 'A high share of requests to an application return 5xx errors.',
               description:
-                ('{{ printf "%%.1f" $value }}%% of requests returned 5xx errors over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, ' +
+                ('{{ printf "%%.1f" $value }}%% of requests returned 5xx errors over the last 5m on {{ $labels.%(instanceLabel)s }} - {{ $labels.app }}, ' +
                  'which is above the threshold of %(alertsCriticalHigh5xxErrorRate)s%%.') % this.config,
             },
           },
@@ -49,10 +48,10 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
               severity: 'critical',
             },
             annotations: {
-              summary: 'There is a low success rate for websocket connections for an application.',
+              summary: 'There is a low success rate for WebSocket connections for an application.',
               description:
-                ('The success rate for websocket connections is {{ printf "%%.0f" $value }} over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, ' +
-                 'which is below the threshold of %(alertsCriticalLowWebsocketConnectionSuccessRate)s.') % this.config,
+                ('The success rate for WebSocket connections is {{ printf "%%.0f" $value }}%% over the last 5m on {{ $labels.%(instanceLabel)s }} - {{ $labels.app }}, ' +
+                 'which is below the threshold of %(alertsCriticalLowWebsocketConnectionSuccessRate)s%%.') % this.config,
             },
           },
           {
@@ -63,10 +62,12 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
               severity: 'critical',
             },
             annotations: {
+              runbook_url: 'https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/www-administration-management/use-registry-keys#registry-keys-that-apply-to-w3tp',
               summary: 'The thread pool utilization is nearing max capacity.',
               description:
-                ('The threadpool utilization is at {{ printf "%%.0f" $value }} over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, ' +
-                 'which is above the threshold of %(alertsCriticalHighThreadPoolUtilization)s.') % this.config,
+                ('The utilization of the IIS native thread pool is at {{ printf "%%.0f" $value }}%% on {{ $labels.%(instanceLabel)s }} - {{ $labels.app }}, ' +
+                 'which is above the threshold of %(alertsCriticalHighThreadPoolUtilization)s%%. ' +
+                 'It does not count the .NET thread pool that runs ASP.NET requests.') % this.config,
             },
           },
           {
@@ -80,10 +81,11 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
               severity: 'critical',
             },
             annotations: {
+              runbook_url: 'https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure',
               summary: 'An application pool that is not running is rejecting requests.',
               description:
                 ('Application pool {{ $labels.app }} on {{ $labels.%(instanceLabel)s }} is not running, ' +
-                 'and HTTP.sys rejected {{ printf "%%.0f" $value }}%% of its requests over the last 5m with a 503.') % config,
+                 'and HTTP.sys rejected {{ printf "%%.0f" $value }}%% of its requests over the last 5m with a 503.') % this.config,
             },
           },
           {
@@ -94,10 +96,11 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
               severity: 'warning',
             },
             annotations: {
+              runbook_url: 'https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes',
               summary: 'The request queue of an application pool rejects a high share of requests.',
               description:
                 ('The HTTP.sys queue of {{ $labels.%(instanceLabel)s }} - {{ $labels.app }} rejected {{ printf "%%.1f" $value }}%% of requests over the last 5m with a 503, ' +
-                 'which is above the threshold of %(alertsWarningHighQueueRejectionRate)s%%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.') % config,
+                 'which is above the threshold of %(alertsWarningHighQueueRejectionRate)s%%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.') % this.config,
             },
           },
           {
@@ -108,10 +111,11 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
               severity: 'critical',
             },
             annotations: {
+              runbook_url: 'https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes',
               summary: 'The request queue of an application pool rejects a high share of requests.',
               description:
                 ('The HTTP.sys queue of {{ $labels.%(instanceLabel)s }} - {{ $labels.app }} rejected {{ printf "%%.1f" $value }}%% of requests over the last 5m with a 503, ' +
-                 'which is above the threshold of %(alertsCriticalHighQueueRejectionRate)s%%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.') % config,
+                 'which is above the threshold of %(alertsCriticalHighQueueRejectionRate)s%%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.') % this.config,
             },
           },
           {
@@ -122,9 +126,10 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
               severity: 'warning',
             },
             annotations: {
-              summary: 'There are a high number of worker process failures for an application.',
+              runbook_url: 'https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure',
+              summary: 'There is a high number of worker process failures for an application.',
               description:
-                ('The number of worker process failures is at {{ printf "%%.0f" $value }} over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, ' +
+                ('The number of worker process failures is at {{ printf "%%.0f" $value }} over the last 5m on {{ $labels.%(instanceLabel)s }} - {{ $labels.app }}, ' +
                  'which is above the threshold of %(alertsWarningHighWorkerProcessFailures)s.') % this.config,
             },
           },

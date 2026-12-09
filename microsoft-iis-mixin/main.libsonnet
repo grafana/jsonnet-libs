@@ -37,5 +37,11 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       alerts: alerts.new(this),
       recordingRules: {},
     },
+
+    asMonitoringMixin(): {
+      grafanaDashboards+:: this.grafana.dashboards,
+      prometheusAlerts+:: this.prometheus.alerts,
+      prometheusRules+:: this.prometheus.recordingRules,
+    },
   },
 }

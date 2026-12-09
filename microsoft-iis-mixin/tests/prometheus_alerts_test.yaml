@@ -27,6 +27,7 @@ tests:
         instance: web1
         app: WarnPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
         summary: A high share of requests to an application return 5xx errors.
         description: 8.0% of requests returned 5xx errors over the last 5m on web1 - WarnPool, which is above the threshold of 5%.
     - exp_labels:
@@ -35,6 +36,7 @@ tests:
         instance: web1
         app: CritPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
         summary: A high share of requests to an application return 5xx errors.
         description: 20.0% of requests returned 5xx errors over the last 5m on web1 - CritPool, which is above the threshold of 5%.
     - exp_labels:
@@ -43,6 +45,7 @@ tests:
         instance: web1
         app: CritPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
         summary: A high share of requests to an application return 5xx errors.
         description: 20.0% of requests returned 5xx errors over the last 5m on web1 - CritPool, which is above the threshold of 10%.
 
@@ -71,8 +74,8 @@ tests:
         instance: web1
         app: GardenPool
       exp_annotations:
-        summary: There is a low success rate for websocket connections for an application.
-        description: The success rate for websocket connections is 50 over the last 5m on web1 - GardenPool, which is below the threshold of 80.
+        summary: There is a low success rate for WebSocket connections for an application.
+        description: The success rate for WebSocket connections is 50% over the last 5m on web1 - GardenPool, which is below the threshold of 80%.
 
 - name: Thread pool utilization matches busy threads to the pool maximum
   interval: 1m
@@ -95,8 +98,9 @@ tests:
         instance: web1
         app: DefaultAppPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/www-administration-management/use-registry-keys#registry-keys-that-apply-to-w3tp
         summary: The thread pool utilization is nearing max capacity.
-        description: The threadpool utilization is at 95 over the last 5m on web1 - DefaultAppPool, which is above the threshold of 90.
+        description: The utilization of the IIS native thread pool is at 95% on web1 - DefaultAppPool, which is above the threshold of 90%. It does not count the .NET thread pool that runs ASP.NET requests.
 
 - name: Worker process failures fire above 10 in 5 minutes
   interval: 1m
@@ -115,7 +119,8 @@ tests:
         instance: web1
         app: CrashPool
       exp_annotations:
-        summary: There are a high number of worker process failures for an application.
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
+        summary: There is a high number of worker process failures for an application.
         description: The number of worker process failures is at 15 over the last 5m on web1 - CrashPool, which is above the threshold of 10.
 
 - name: On windows_exporter v0.32, the 5xx share divides by responses, not requests
@@ -137,6 +142,7 @@ tests:
         instance: web2
         app: DefaultAppPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
         summary: A high share of requests to an application return 5xx errors.
         description: 8.0% of requests returned 5xx errors over the last 5m on web2 - DefaultAppPool, which is above the threshold of 5%.
 
@@ -155,7 +161,8 @@ tests:
         instance: web2
         app: CrashPool
       exp_annotations:
-        summary: There are a high number of worker process failures for an application.
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
+        summary: There is a high number of worker process failures for an application.
         description: The number of worker process failures is at 15 over the last 5m on web2 - CrashPool, which is above the threshold of 10.
 
 - name: Queue rejections fire on their share of arrived requests, and not for a pool that is not running
@@ -195,6 +202,7 @@ tests:
         instance: web1
         app: WarnPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
         summary: The request queue of an application pool rejects a high share of requests.
         description: The HTTP.sys queue of web1 - WarnPool rejected 8.0% of requests over the last 5m with a 503, which is above the threshold of 5%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
     - exp_labels:
@@ -203,6 +211,7 @@ tests:
         instance: web1
         app: CritPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
         summary: The request queue of an application pool rejects a high share of requests.
         description: The HTTP.sys queue of web1 - CritPool rejected 20.0% of requests over the last 5m with a 503, which is above the threshold of 5%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
     - exp_labels:
@@ -211,6 +220,7 @@ tests:
         instance: web1
         app: CritPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
         summary: The request queue of an application pool rejects a high share of requests.
         description: The HTTP.sys queue of web1 - CritPool rejected 20.0% of requests over the last 5m with a 503, which is above the threshold of 10%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
 
@@ -251,6 +261,7 @@ tests:
         instance: web2
         app: WarnPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
         summary: The request queue of an application pool rejects a high share of requests.
         description: The HTTP.sys queue of web2 - WarnPool rejected 8.0% of requests over the last 5m with a 503, which is above the threshold of 5%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
     - exp_labels:
@@ -259,6 +270,7 @@ tests:
         instance: web2
         app: CritPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
         summary: The request queue of an application pool rejects a high share of requests.
         description: The HTTP.sys queue of web2 - CritPool rejected 20.0% of requests over the last 5m with a 503, which is above the threshold of 5%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
     - exp_labels:
@@ -267,6 +279,7 @@ tests:
         instance: web2
         app: CritPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
         summary: The request queue of an application pool rejects a high share of requests.
         description: The HTTP.sys queue of web2 - CritPool rejected 20.0% of requests over the last 5m with a 503, which is above the threshold of 10%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
 
@@ -307,6 +320,7 @@ tests:
         instance: web1
         app: StoppedBusyPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
         summary: An application pool that is not running is rejecting requests.
         description: Application pool StoppedBusyPool on web1 is not running, and HTTP.sys rejected 100% of its requests over the last 5m with a 503.
 
@@ -347,5 +361,6 @@ tests:
         instance: web2
         app: StoppedBusyPool
       exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
         summary: An application pool that is not running is rejecting requests.
         description: Application pool StoppedBusyPool on web2 is not running, and HTTP.sys rejected 100% of its requests over the last 5m with a 503.

@@ -1,5 +1,6 @@
 // Signals for the Microsoft IIS overview dashboard, per site
 function(this)
+  local server = '{{%s}}' % this.instanceLabel;
   {
     filteringSelector: this.filteringSelector,
     groupLabels: this.groupLabels,
@@ -22,7 +23,7 @@ function(this)
           prometheus: {
             expr: 'windows_iis_requests_total{%(queriesSelector)s}',
             aggKeepLabels: ['method'],
-            legendCustomTemplate: '{{site}} - {{method}}',
+            legendCustomTemplate: '%s - {{site}} - {{method}}' % server,
           },
         },
       },
@@ -35,7 +36,7 @@ function(this)
         sources: {
           prometheus: {
             expr: 'windows_iis_locked_errors_total{%(queriesSelector)s}',
-            legendCustomTemplate: '{{site}} - locked',
+            legendCustomTemplate: '%s - {{site}} - locked' % server,
           },
         },
       },
@@ -48,7 +49,7 @@ function(this)
         sources: {
           prometheus: {
             expr: 'windows_iis_not_found_errors_total{%(queriesSelector)s}',
-            legendCustomTemplate: '{{site}} - not found',
+            legendCustomTemplate: '%s - {{site}} - not found' % server,
           },
         },
       },
@@ -62,7 +63,7 @@ function(this)
         sources: {
           prometheus: {
             expr: 'windows_iis_sent_bytes_total{%(queriesSelector)s}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
@@ -75,7 +76,7 @@ function(this)
         sources: {
           prometheus: {
             expr: 'windows_iis_received_bytes_total{%(queriesSelector)s}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
@@ -89,7 +90,7 @@ function(this)
           prometheus: {
             expr: 'windows_iis_files_sent_total{%(queriesSelector)s}',
             rangeFunction: 'increase',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
@@ -103,7 +104,7 @@ function(this)
           prometheus: {
             expr: 'windows_iis_files_received_total{%(queriesSelector)s}',
             rangeFunction: 'increase',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
@@ -117,7 +118,7 @@ function(this)
         sources: {
           prometheus: {
             expr: 'windows_iis_current_connections{%(queriesSelector)s}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
@@ -130,7 +131,7 @@ function(this)
         sources: {
           prometheus: {
             expr: 'windows_iis_connection_attempts_all_instances_total{%(queriesSelector)s}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
