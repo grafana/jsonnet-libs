@@ -1,6 +1,14 @@
+local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
+
 {
   new(this): {
     local signals = this.signals.applications,
+    local config = this.config { instanceLabel: xtd.array.slice(this.config.instanceLabels, -1)[0] },
+    local poolLabels = std.join(',', this.config.groupLabels + this.config.instanceLabels + ['app']),
+    local notRunning = '(%s) == 0' % signals.applicationPoolState.withFilteringSelectorMixin('state="Running"').asRuleExpression(),
+    // HTTP.sys rejects every request to a pool that is not running. MicrosoftIISApplicationPoolDown alerts on that pool.
+    // The queue rejection alerts leave it out.
+    local unlessNotRunning(expr) = '(%s) unless on (%s) (%s)' % [expr, poolLabels, notRunning],
     groups: [
       {
         name: 'MicrosoftIISAlerts',
@@ -59,6 +67,51 @@
               description:
                 ('The threadpool utilization is at {{ printf "%%.0f" $value }} over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, ' +
                  'which is above the threshold of %(alertsCriticalHighThreadPoolUtilization)s.') % this.config,
+            },
+          },
+          {
+            // windows_exporter reports a pool an administrator stopped in the same state as a pool that
+            // the Windows Process Activation Service (WAS) disabled after repeated failures.
+            // The alert also requires rejected requests, so a pool stopped on purpose that gets no traffic doesn't fire.
+            alert: 'MicrosoftIISApplicationPoolDown',
+            expr: '(%s) > 0 and on (%s) (%s)' % [signals.requestQueueRejectionRate.asRuleExpression(), poolLabels, notRunning],
+            'for': '5m',
+            labels: {
+              severity: 'critical',
+            },
+            annotations: {
+              summary: 'An application pool that is not running is rejecting requests.',
+              description:
+                ('Application pool {{ $labels.app }} on {{ $labels.%(instanceLabel)s }} is not running, ' +
+                 'and HTTP.sys rejected {{ printf "%%.0f" $value }}%% of its requests over the last 5m with a 503.') % config,
+            },
+          },
+          {
+            alert: 'MicrosoftIISHighQueueRejectionRate',
+            expr: unlessNotRunning('(%s) > %s' % [signals.requestQueueRejectionRate.asRuleExpression(), this.config.alertsWarningHighQueueRejectionRate]),
+            'for': '5m',
+            labels: {
+              severity: 'warning',
+            },
+            annotations: {
+              summary: 'The request queue of an application pool rejects a high share of requests.',
+              description:
+                ('The HTTP.sys queue of {{ $labels.%(instanceLabel)s }} - {{ $labels.app }} rejected {{ printf "%%.1f" $value }}%% of requests over the last 5m with a 503, ' +
+                 'which is above the threshold of %(alertsWarningHighQueueRejectionRate)s%%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.') % config,
+            },
+          },
+          {
+            alert: 'MicrosoftIISHighQueueRejectionRate',
+            expr: unlessNotRunning('(%s) > %s' % [signals.requestQueueRejectionRate.asRuleExpression(), this.config.alertsCriticalHighQueueRejectionRate]),
+            'for': '5m',
+            labels: {
+              severity: 'critical',
+            },
+            annotations: {
+              summary: 'The request queue of an application pool rejects a high share of requests.',
+              description:
+                ('The HTTP.sys queue of {{ $labels.%(instanceLabel)s }} - {{ $labels.app }} rejected {{ printf "%%.1f" $value }}%% of requests over the last 5m with a 503, ' +
+                 'which is above the threshold of %(alertsCriticalHighQueueRejectionRate)s%%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.') % config,
             },
           },
           {

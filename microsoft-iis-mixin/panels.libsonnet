@@ -7,6 +7,9 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     // The application variable keeps the name it has always had, so its filter is added here
     // rather than through the signal group, whose variable would be named after the app label.
     local app(signal) = signal.withFilteringSelectorMixin('app=~"$application"'),
+    // windows_exporter v0.31 reports the request queues without an app label. Their signals filter
+    // those series by application through a join, so the selector keeps series with no app label.
+    local queueApp(signal) = signal.withFilteringSelectorMixin('app=~"$application|"'),
     local tableLegend =
       g.panel.timeSeries.options.legend.withDisplayMode('table')
       + g.panel.timeSeries.options.legend.withPlacement('right')
@@ -97,6 +100,21 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       app(signals.applications.workerRequestErrors).asTimeSeries()
       + commonlib.panels.requests.timeSeries.errors.stylize()
       + g.panel.timeSeries.fieldConfig.defaults.custom.withStacking({ mode: 'normal' })
+      + tableLegend,
+
+    requestQueueSize:
+      queueApp(signals.applications.requestQueueSize).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + tableLegend,
+
+    requestQueueOldestAge:
+      queueApp(signals.applications.requestQueueOldestAge).asTimeSeries()
+      + commonlib.panels.generic.timeSeries.base.stylize()
+      + tableLegend,
+
+    requestQueueRejections:
+      queueApp(signals.applications.requestQueueRejections).asTimeSeries()
+      + commonlib.panels.requests.timeSeries.errors.stylize()
       + tableLegend,
 
     websocketConnectionAttempts:

@@ -33,6 +33,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   alertsCriticalLowWebsocketConnectionSuccessRate: 80,  // %
   alertsCriticalHighThreadPoolUtilization: 90,  // %
   alertsWarningHighWorkerProcessFailures: 10,  // count
+  alertsWarningHighQueueRejectionRate: 5,  // %
+  alertsCriticalHighQueueRejectionRate: 10,  // %
 
   // 'prometheus' reads the metric names of windows_exporter v0.32.0 and later.
   // 'prometheus_pre_0_32' reads the names of v0.31.x, the version Alloy v1.22 embeds.

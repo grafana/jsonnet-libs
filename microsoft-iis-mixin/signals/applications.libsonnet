@@ -1,4 +1,12 @@
 // Signals for the Microsoft IIS applications dashboard, per application pool
+
+// The request queue panels' Application filter and alerts need the pool name in app.
+// windows_exporter v0.31 puts it in site, so a selector on app would drop every v0.31 series.
+// The v0.31 sources copy site to app and filter through the application pool state metric, which has app.
+local pre032Queue(expr) =
+  'label_replace(' + expr + ', "app", "$1", "site", "(.+)")'
+  + ' and on (%(agg)s) windows_iis_current_application_pool_state{%(queriesSelector)s}';
+
 function(this)
   {
     filteringSelector: this.filteringSelector,
@@ -70,6 +78,86 @@ function(this)
               unless on (%(agg)s)
               sum by (%(agg)s) (windows_iis_worker_responses_total{%(queriesSelector)s})
             |||,
+          },
+        },
+      },
+
+      // HTTP.sys request queue signals. HTTP.sys keeps one queue for each application pool.
+      requestQueueSize: {
+        name: 'Request queue size',
+        type: 'gauge',
+        description: 'Requests waiting in the HTTP.sys queue of each application pool for a worker process to take them.',
+        unit: 'short',
+        sources: {
+          // windows_exporter v0.31 reports this metric under the same name, without app.
+          // app!="" leaves those series to the prometheus_pre_0_32 source.
+          prometheus: {
+            expr: 'windows_iis_http_requests_current_queue_size{app!="", %(queriesSelector)s}',
+          },
+          prometheus_pre_0_32: {
+            expr: pre032Queue('windows_iis_http_requests_current_queue_size{site!="", %(queriesSelector)s}'),
+          },
+        },
+      },
+
+      requestQueueOldestAge: {
+        name: 'Oldest queued request age',
+        type: 'gauge',
+        aggFunction: 'max',
+        description: 'How long the oldest request in the HTTP.sys queue of each application pool has waited. An empty queue shows no value.',
+        unit: 's',
+        sources: {
+          prometheus: {
+            expr: 'windows_iis_http_requests_max_queue_item_age_seconds{%(queriesSelector)s}',
+          },
+          // v0.31 reports a large negative age while the queue is empty.
+          prometheus_pre_0_32: {
+            expr: pre032Queue('(windows_iis_http_requests_max_queue_item_age{site!="", %(queriesSelector)s} >= 0)'),
+          },
+        },
+      },
+
+      // Raw: the v0.31 source copies site to app and joins the pool state metric between the rate and the sum.
+      requestQueueRejections: {
+        name: 'Rejected requests',
+        type: 'raw',
+        description: 'Requests per second that the HTTP.sys queue of each application pool rejected with a 503, because the queue was full or the pool was not running. HTTP.sys logs them in its HTTPERR log, not in the IIS logs.',
+        unit: 'reqps',
+        sources: {
+          prometheus: {
+            expr: 'sum by (%(agg)s) (rate(windows_iis_http_requests_rejected_total{%(queriesSelector)s}[%(interval)s]))',
+          },
+          prometheus_pre_0_32: {
+            expr: 'sum by (%(agg)s) (' + pre032Queue('rate(windows_iis_http_request_total_rejected_request{site!="", %(queriesSelector)s}[%(interval)s])') + ')',
+          },
+        },
+      },
+
+      // Raw: a ratio of two counters' rates. The arrivals counter also counts rejected requests.
+      requestQueueRejectionRate: {
+        name: 'Queue rejection rate',
+        type: 'raw',
+        description: 'Share of requests to each application pool that its HTTP.sys queue rejected.',
+        unit: 'percent',
+        sources: {
+          prometheus: {
+            expr: |||
+              sum by (%(agg)s) (rate(windows_iis_http_requests_rejected_total{%(queriesSelector)s}[%(interval)s]))
+              /
+              (sum by (%(agg)s) (rate(windows_iis_http_requests_arrived_total{%(queriesSelector)s}[%(interval)s])) > 0)
+              * 100
+            |||,
+          },
+          prometheus_pre_0_32: {
+            expr: |||
+              sum by (%%(agg)s) (%s)
+              /
+              (sum by (%%(agg)s) (%s) > 0)
+              * 100
+            ||| % [
+              pre032Queue('rate(windows_iis_http_request_total_rejected_request{site!="", %(queriesSelector)s}[%(interval)s])'),
+              pre032Queue('rate(windows_iis_http_requests_arrival_rate{site!="", %(queriesSelector)s}[%(interval)s])'),
+            ],
           },
         },
       },

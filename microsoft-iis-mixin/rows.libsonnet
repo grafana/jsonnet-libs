@@ -50,6 +50,15 @@ local g = import './g.libsonnet';
         panels.workerRequestErrors { gridPos+: { w: 12 } },
       ]),
 
+    applicationsRequestQueue:
+      g.panel.row.new('Request queue')
+      + g.panel.row.withCollapsed(false)
+      + g.panel.row.withPanels([
+        panels.requestQueueSize { gridPos+: { w: 8 } },
+        panels.requestQueueOldestAge { gridPos+: { w: 8 } },
+        panels.requestQueueRejections { gridPos+: { w: 8 } },
+      ]),
+
     applicationsWebsocket:
       g.panel.row.new('WebSocket')
       + g.panel.row.withCollapsed(false)
