@@ -1,0 +1,119 @@
+rule_files:
+- ../prometheus_rules_out/prometheus_alerts.yaml
+evaluation_interval: 1m
+tests:
+- name: 5xx errors fire on their share of requests, not on a count
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web1",app="WarnPool",pid="1001"}
+    values: 0+1000x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web1",app="WarnPool",pid="1001",status_code="500"}
+    values: 0+80x20
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web1",app="CritPool",pid="1002"}
+    values: 0+1000x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web1",app="CritPool",pid="1002",status_code="500"}
+    values: 0+200x20
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web1",app="BusyPool",pid="1003"}
+    values: 0+12000x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web1",app="BusyPool",pid="1003",status_code="500"}
+    values: 0+2x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIIS5xxRequestErrors
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web1
+        app: WarnPool
+      exp_annotations:
+        summary: A high share of requests to an application return 5xx errors.
+        description: 8.0% of requests returned 5xx errors over the last 5m on web1 - WarnPool, which is above the threshold of 5%.
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web1
+        app: CritPool
+      exp_annotations:
+        summary: A high share of requests to an application return 5xx errors.
+        description: 20.0% of requests returned 5xx errors over the last 5m on web1 - CritPool, which is above the threshold of 5%.
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web1
+        app: CritPool
+      exp_annotations:
+        summary: A high share of requests to an application return 5xx errors.
+        description: 20.0% of requests returned 5xx errors over the last 5m on web1 - CritPool, which is above the threshold of 10%.
+
+- name: WebSocket success rate is a ratio of sums and ignores pools with no WebSocket traffic
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_websocket_connection_attempts_total{job="integrations/windows_exporter",instance="web1",app="IdlePool",pid="2001"}
+    values: 0x20
+  - series: windows_iis_worker_websocket_connection_accepted_total{job="integrations/windows_exporter",instance="web1",app="IdlePool",pid="2001"}
+    values: 0x20
+  - series: windows_iis_worker_websocket_connection_attempts_total{job="integrations/windows_exporter",instance="web1",app="GardenPool",pid="2002"}
+    values: 0+10x20
+  - series: windows_iis_worker_websocket_connection_accepted_total{job="integrations/windows_exporter",instance="web1",app="GardenPool",pid="2002"}
+    values: 0+5x20
+  - series: windows_iis_worker_websocket_connection_attempts_total{job="integrations/windows_exporter",instance="web1",app="GardenPool",pid="2003"}
+    values: 0+10x20
+  - series: windows_iis_worker_websocket_connection_accepted_total{job="integrations/windows_exporter",instance="web1",app="GardenPool",pid="2003"}
+    values: 0+5x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISSuccessRateForWebsocket
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web1
+        app: GardenPool
+      exp_annotations:
+        summary: There is a low success rate for websocket connections for an application.
+        description: The success rate for websocket connections is 50 over the last 5m on web1 - GardenPool, which is below the threshold of 80.
+
+- name: Thread pool utilization matches busy threads to the pool maximum
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool",pid="3001",state="busy"}
+    values: 95x20
+  - series: windows_iis_worker_max_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool",pid="3001"}
+    values: 100x20
+  - series: windows_iis_worker_threads{job="integrations/windows_exporter",instance="web1",app="QuietPool",pid="3002",state="busy"}
+    values: 10x20
+  - series: windows_iis_worker_max_threads{job="integrations/windows_exporter",instance="web1",app="QuietPool",pid="3002"}
+    values: 100x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISThreadpoolUtilization
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web1
+        app: DefaultAppPool
+      exp_annotations:
+        summary: The thread pool utilization is nearing max capacity.
+        description: The threadpool utilization is at 95 over the last 5m on web1 - DefaultAppPool, which is above the threshold of 90.
+
+- name: Worker process failures fire above 10 in 5 minutes
+  interval: 1m
+  input_series:
+  - series: windows_iis_total_worker_process_failures{job="integrations/windows_exporter",instance="web1",app="CrashPool"}
+    values: 0+3x20
+  - series: windows_iis_total_worker_process_failures{job="integrations/windows_exporter",instance="web1",app="StablePool"}
+    values: 0+1x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISWorkerProcessFailures
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web1
+        app: CrashPool
+      exp_annotations:
+        summary: There are a high number of worker process failures for an application.
+        description: The number of worker process failures is at 15 over the last 5m on web1 - CrashPool, which is above the threshold of 10.

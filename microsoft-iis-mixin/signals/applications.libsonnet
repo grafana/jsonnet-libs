@@ -39,9 +39,8 @@ function(this)
       websocketConnectionAttempts: {
         name: 'Websocket connection attempts',
         type: 'counter',
-        rangeFunction: 'increase',
-        description: 'The number of attempted websocket connections for an IIS application.',
-        unit: 'none',
+        description: 'The rate of attempted WebSocket connections for an IIS application.',
+        unit: 'attempts/s',
         sources: {
           prometheus: {
             expr: 'windows_iis_worker_websocket_connection_attempts_total{%(queriesSelector)s, app=~"$application"}',
@@ -64,6 +63,7 @@ function(this)
         },
       },
 
+      // Raw: a ratio of two counters' rates.
       websocketConnectionSuccessRate: {
         name: 'Websocket connection success rate',
         type: 'raw',
@@ -71,7 +71,7 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by(app, job, instance) (increase(windows_iis_worker_websocket_connection_accepted_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_worker_websocket_connection_attempts_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval),1)) * 100',
+            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_websocket_connection_accepted_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_websocket_connection_attempts_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
             legendCustomTemplate: '{{instance}} - {{app}}',
           },
         },
@@ -201,6 +201,7 @@ function(this)
       },
 
       // Worker cache signals
+      // Raw: a ratio of two counters' rates.
       workerFileCacheHitRatio: {
         name: 'Worker file cache hit ratio',
         type: 'raw',
@@ -208,12 +209,13 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by(job, instance, app) (increase(windows_iis_worker_file_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_worker_file_cache_queries_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval),1)) * 100',
+            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_file_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_file_cache_queries_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
             legendCustomTemplate: '{{instance}} - {{app}}',
           },
         },
       },
 
+      // Raw: a ratio of two counters' rates.
       workerUriCacheHitRatio: {
         name: 'Worker URI cache hit ratio',
         type: 'raw',
@@ -221,12 +223,13 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by(instance, job, app) (increase(windows_iis_worker_uri_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_worker_uri_cache_queries_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval),1)) * 100',
+            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_uri_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_uri_cache_queries_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
             legendCustomTemplate: '{{instance}} - {{app}}',
           },
         },
       },
 
+      // Raw: a ratio of two counters' rates.
       workerMetadataCacheHitRatio: {
         name: 'Worker metadata cache hit ratio',
         type: 'raw',
@@ -234,12 +237,13 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by(job, instance, app)(increase(windows_iis_worker_metadata_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_worker_metadata_cache_queries_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval),1)) * 100',
+            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_metadata_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_metadata_cache_queries_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
             legendCustomTemplate: '{{instance}} - {{app}}',
           },
         },
       },
 
+      // Raw: a ratio of two counters' rates.
       workerOutputCacheHitRatio: {
         name: 'Worker output cache hit ratio',
         type: 'raw',
@@ -247,7 +251,7 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by(job, instance, app) (increase(windows_iis_worker_output_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_worker_output_queries_total{%(queriesSelector)s, app=~"$application"}[$__interval:] offset $__interval),1))',
+            expr: 'sum by (job, instance, app) (rate(windows_iis_worker_output_cache_hits_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) / (sum by (job, instance, app) (rate(windows_iis_worker_output_queries_total{%(queriesSelector)s, app=~"$application"}[$__rate_interval])) > 0) * 100',
             legendCustomTemplate: '{{instance}} - {{app}}',
           },
         },

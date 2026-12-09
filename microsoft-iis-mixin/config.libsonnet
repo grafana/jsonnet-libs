@@ -2,6 +2,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 
 {
   local this = self,
+  assert !std.objectHasAll(this, 'alertsCriticalHigh5xxRequests') :
+         'alertsCriticalHigh5xxRequests, a count of errors, is replaced by alertsWarningHigh5xxErrorRate and alertsCriticalHigh5xxErrorRate, a percentage of requests.',
   filteringSelector: '',  // set to apply static filters to all queries and alerts, i.e. job="bar"
   groupLabels: ['job'],
   instanceLabels: ['instance'],
@@ -24,8 +26,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   showLogsVolume: true,
 
   // Alert thresholds
-  alertsWarningHighRejectedAsyncIORequests: 20,  // count
-  alertsCriticalHigh5xxRequests: 5,  // %
+  alertsWarningHigh5xxErrorRate: 5,  // %
+  alertsCriticalHigh5xxErrorRate: 10,  // %
   alertsCriticalLowWebsocketConnectionSuccessRate: 80,  // %
   alertsCriticalHighThreadPoolUtilization: 90,  // %
   alertsWarningHighWorkerProcessFailures: 10,  // count

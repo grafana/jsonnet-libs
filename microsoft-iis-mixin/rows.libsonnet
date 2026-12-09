@@ -13,14 +13,6 @@ local g = import './g.libsonnet';
         panels.requestErrors { gridPos+: { w: 12 } },
       ]),
 
-    overviewAsyncIO:
-      g.panel.row.new('Async I/O')
-      + g.panel.row.withCollapsed(false)
-      + g.panel.row.withPanels([
-        panels.blockedAsyncIORequests { gridPos+: { w: 12 } },
-        panels.rejectedAsyncIORequests { gridPos+: { w: 12 } },
-      ]),
-
     overviewTraffic:
       g.panel.row.new('Traffic')
       + g.panel.row.withCollapsed(false)

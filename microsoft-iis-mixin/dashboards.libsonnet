@@ -24,7 +24,6 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
             g.util.grid.wrapPanels(
               [
                 this.grafana.rows.overviewRequests,
-                this.grafana.rows.overviewAsyncIO,
                 this.grafana.rows.overviewTraffic,
                 this.grafana.rows.overviewConnections,
                 this.grafana.rows.overviewCache,

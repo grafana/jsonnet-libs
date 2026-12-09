@@ -48,35 +48,6 @@ function(this)
         },
       },
 
-      // Async I/O signals
-      blockedAsyncIORequests: {
-        name: 'Blocked async I/O requests',
-        type: 'counter',
-        description: 'Number of async I/O requests that are currently queued for an IIS site.',
-        unit: 'requests',
-        sources: {
-          prometheus: {
-            expr: 'windows_iis_blocked_async_io_requests_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
-            rangeFunction: 'increase',
-          },
-        },
-      },
-
-      rejectedAsyncIORequests: {
-        name: 'Rejected async I/O requests',
-        type: 'counter',
-        description: 'Number of async I/O requests that have been rejected for an IIS site.',
-        unit: 'requests',
-        sources: {
-          prometheus: {
-            expr: 'windows_iis_rejected_async_io_requests_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
-            rangeFunction: 'increase',
-          },
-        },
-      },
-
       // Data transfer signals
       bytesSent: {
         name: 'Bytes sent per second',
@@ -149,9 +120,8 @@ function(this)
       connectionAttempts: {
         name: 'Connection attempts',
         type: 'counter',
-        rangeFunction: 'increase',
-        description: 'The number of attempted connections to an IIS site.',
-        unit: 'none',
+        description: 'The rate of attempted connections to an IIS site.',
+        unit: 'attempts/s',
         sources: {
           prometheus: {
             expr: 'windows_iis_connection_attempts_all_instances_total{%(queriesSelector)s, site=~"$site"}',
@@ -161,6 +131,7 @@ function(this)
       },
 
       // Server cache signals
+      // Raw: a ratio of two counters' rates.
       fileCacheHitRatio: {
         name: 'File cache hit ratio',
         type: 'raw',
@@ -168,12 +139,13 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'increase(windows_iis_server_file_cache_hits_total{%(queriesSelector)s}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_file_cache_queries_total{%(queriesSelector)s}[$__interval:] offset $__interval),1) * 100',
+            expr: 'sum by (job, instance) (rate(windows_iis_server_file_cache_hits_total{%(queriesSelector)s}[$__rate_interval])) / (sum by (job, instance) (rate(windows_iis_server_file_cache_queries_total{%(queriesSelector)s}[$__rate_interval])) > 0) * 100',
             legendCustomTemplate: '{{job}} - {{instance}}',
           },
         },
       },
 
+      // Raw: a ratio of two counters' rates.
       uriCacheHitRatio: {
         name: 'URI cache hit ratio',
         type: 'raw',
@@ -181,12 +153,13 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by(instance, job) (increase(windows_iis_server_uri_cache_hits_total{%(queriesSelector)s}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_uri_cache_queries_total{%(queriesSelector)s}[$__interval:] offset $__interval),1)) * 100',
+            expr: 'sum by (job, instance) (rate(windows_iis_server_uri_cache_hits_total{%(queriesSelector)s}[$__rate_interval])) / (sum by (job, instance) (rate(windows_iis_server_uri_cache_queries_total{%(queriesSelector)s}[$__rate_interval])) > 0) * 100',
             legendCustomTemplate: '{{job}} - {{instance}}',
           },
         },
       },
 
+      // Raw: a ratio of two counters' rates.
       metadataCacheHitRatio: {
         name: 'Metadata cache hit ratio',
         type: 'raw',
@@ -194,12 +167,13 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'increase(windows_iis_server_metadata_cache_hits_total{%(queriesSelector)s}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_metadata_cache_queries_total{%(queriesSelector)s}[$__interval:] offset $__interval),1) * 100',
+            expr: 'sum by (job, instance) (rate(windows_iis_worker_metadata_cache_hits_total{%(queriesSelector)s}[$__rate_interval])) / (sum by (job, instance) (rate(windows_iis_worker_metadata_cache_queries_total{%(queriesSelector)s}[$__rate_interval])) > 0) * 100',
             legendCustomTemplate: '{{job}} - {{instance}}',
           },
         },
       },
 
+      // Raw: a ratio of two counters' rates.
       outputCacheHitRatio: {
         name: 'Output cache hit ratio',
         type: 'raw',
@@ -207,7 +181,7 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'increase(windows_iis_server_output_cache_hits_total{%(queriesSelector)s}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_output_cache_queries_total{%(queriesSelector)s}[$__interval:] offset $__interval), 1) * 100',
+            expr: 'sum by (job, instance) (rate(windows_iis_server_output_cache_hits_total{%(queriesSelector)s}[$__rate_interval])) / (sum by (job, instance) (rate(windows_iis_server_output_cache_queries_total{%(queriesSelector)s}[$__rate_interval])) > 0) * 100',
             legendCustomTemplate: '{{job}} - {{instance}}',
           },
         },

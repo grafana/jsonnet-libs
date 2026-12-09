@@ -29,31 +29,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       + g.panel.timeSeries.options.legend.withPlacement('right')
       + g.panel.timeSeries.options.legend.withAsTable(true),
 
-    blockedAsyncIORequests:
-      commonlib.panels.generic.timeSeries.base.new(
-        'Blocked async I/O requests',
-        targets=[
-          signals.overview.blockedAsyncIORequests.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('Number of async I/O requests that are currently queued for an IIS site.')
-      + g.panel.timeSeries.standardOptions.withUnit('requests')
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
-
-    rejectedAsyncIORequests:
-      commonlib.panels.network.timeSeries.base.new(
-        'Rejected async I/O requests',
-        targets=[
-          signals.overview.rejectedAsyncIORequests.asTarget()
-          + g.query.prometheus.withInterval('2m'),
-        ]
-      )
-      + g.panel.timeSeries.panelOptions.withDescription('Number of async I/O requests that have been rejected for an IIS site.')
-      + g.panel.timeSeries.standardOptions.withUnit('requests')
-      + g.panel.timeSeries.standardOptions.withMin(0)
-      + g.panel.timeSeries.options.legend.withPlacement('bottom'),
-
     trafficSent:
       commonlib.panels.network.timeSeries.traffic.new(
         'Traffic sent',
@@ -115,7 +90,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
           + g.query.prometheus.withInterval('2m'),
         ]
       )
-      + g.panel.timeSeries.panelOptions.withDescription('The number of attempted connections to an IIS site.')
+      + g.panel.timeSeries.panelOptions.withDescription('The rate of attempted connections to an IIS site.')
+      + g.panel.timeSeries.standardOptions.withUnit('attempts/s')
       + g.panel.timeSeries.options.legend.withPlacement('bottom'),
 
     // Server Cache Panels
@@ -204,7 +180,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
           + g.query.prometheus.withInterval('2m'),
         ]
       )
-      + g.panel.timeSeries.panelOptions.withDescription('The number of attempted websocket connections for an IIS application.')
+      + g.panel.timeSeries.panelOptions.withDescription('The rate of attempted WebSocket connections for an IIS application.')
+      + g.panel.timeSeries.standardOptions.withUnit('attempts/s')
       + g.panel.timeSeries.options.legend.withPlacement('bottom'),
 
     websocketConnectionSuccessRate:

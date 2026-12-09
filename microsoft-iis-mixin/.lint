@@ -3,8 +3,6 @@ exclusions:
     reason: "Custom units are used for better user experience in these panels"
     entries:
       - panel: "Request errors"
-      - panel: "Blocked async I/O requests"
-      - panel: "Rejected async I/O requests"
       - panel: "Files sent"
       - panel: "Files received"
       - panel: "Current connections"
