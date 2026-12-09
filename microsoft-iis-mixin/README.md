@@ -1,95 +1,99 @@
-# Microsoft IIS Mixin
+# Microsoft IIS mixin
 
-Microsoft IIS mixin is a set of configurable Grafana dashboards and alerts.
+Dashboards and alerts for Microsoft IIS, built on [common-lib signals](../common-lib/common/signal/README.md). The metrics come from the `iis` collector of windows_exporter.
 
-The Microsoft IIS mixin contains the following dashboards:
+## Dashboards
 
-- Microsoft IIS overview
-- Microsoft IIS applications
+- **Microsoft IIS overview**: whether metrics are being collected, and requests, errors, traffic, connections and cache hit ratios for each server and site.
+- **Microsoft IIS applications**: requests, HTTP.sys request queues, WebSocket connections, threads, worker processes and cache hit ratios for each application pool.
+- **Microsoft IIS logs**: access logs for each site. Shown when `enableLokiLogs` is true.
 
-and the following alerts:
+IIS writes access logs to `C:\inetpub\logs\LogFiles\W3SVC<site ID>\u_ex<date>.log`, one folder for each site. The logs dashboard expects a `site` label on each log line.
 
-- MicrosoftIISRejectedAsyncIORequests
-- MicrosoftIIS5xxRequestErrors
-- MicrosoftIISSuccessRateForWebsocket
-- MicrosoftIISThreadpoolUtilization
-- MicrosoftIISWorkerProcessFailures
-
-Default thresholds can be configured in `config,libsonnet`
-
-```js
-{
-  _config+:: {
-    alertsWarningHighRejectedAsyncIORequests: 20        // requests
-    alertsCriticalHigh5xxRequests: 5,                   // # of 500 level requests
-    alertsCriticalLowWebsocketConnectionSuccessRate: 80,// %
-    alertsCriticalHighThreadPoolUtilization: 90,        // %
-    alertsWarningHighWorkerProcessFailures: 10,         // failures
-  },
-}
-```
-
-## Microsoft IIS overview
-
-The Microsoft IIS overview dashboard provides details on traffic, connections, files sent/received, and access logs. [Promtail and Loki needs to be installed](https://grafana.com/docs/loki/latest/installation/) and provisioned for logs with your Grafana instance. Microsoft IIS access logs can be found via this glob `C:\inetpub\logs\LogFiles\W3SVC*\u_ex*.txt`. There will typically be a folder `W3SVC[siteID]` for each site. Under that folder there will be a number of log files corresponding to each date (Example: u_ex230313.txt).
-
-Microsoft IIS logs are enabled by default in the `config.libsonnet` and can be removed by setting `enableLokiLogs` to `false`. Then run `make` again to regenerate the dashboard:
-
-```
-{
-  _config+:: {
-    enableLokiLogs: false,
-  },
-}
-```
-# screenshots
 ![Screenshot1 of the overview dashboard](https://storage.googleapis.com/grafanalabs-integration-assets/iis/screenshots/overview-1.png)
 ![Screenshot2 of the overview dashboard](https://storage.googleapis.com/grafanalabs-integration-assets/iis/screenshots/overview-2.png)
 ![Screenshot3 of the overview dashboard](https://storage.googleapis.com/grafanalabs-integration-assets/iis/screenshots/overview-3.png)
-
-## Microsoft IIS applications
-
-The Microsoft IIS applications dashboard provides details on worker requests, websocket connections, thread utilization, and worker process failures. 
-
-# screenshots
 ![Screenshot1 of the applications dashboard](https://storage.googleapis.com/grafanalabs-integration-assets/iis/screenshots/application-1.png)
 ![Screenshot2 of the applications dashboard](https://storage.googleapis.com/grafanalabs-integration-assets/iis/screenshots/application-2.png)
 ![Screenshot3 of the applications dashboard](https://storage.googleapis.com/grafanalabs-integration-assets/iis/screenshots/application-3.png)
-## Alerts overview
 
-- `MicrosoftIISRejectedAsyncIORequests`: There are a high number of rejected async I/O requests for a site.
-- `MicrosoftIIS5xxRequestErrors`: There are a high number of 5xx request errors for an application.
-- `MicrosoftIISSuccessRateForWebsocket`: There is a low success rate for websocket connections for an application.
-- `MicrosoftIISThreadpoolUtilization`: The thread pool utilization is nearing max capacity.
-- `MicrosoftIISWorkerProcessFailures`: There are a high number of worker process failures for an application.
+## Alerts
 
-## Install Tools
+The rule group is named `<uid>-alerts`.
 
-```bash
-go install github.com/jsonnet-bundler/jsonnet-bundler/cmd/jb@latest
-go install github.com/monitoring-mixins/mixtool/cmd/mixtool@latest
-# or in brew: brew install go-jsonnet
+| Alert | Severity | Fires when |
+|---|---|---|
+| `MicrosoftIIS5xxRequestErrors` | warning / critical | The share of an application pool's responses with a 5xx status code is above `alertsWarningHigh5xxErrorRate` / `alertsCriticalHigh5xxErrorRate` for 5m. |
+| `MicrosoftIISSuccessRateForWebsocket` | critical | The share of WebSocket connection attempts an application pool accepts is below `alertsCriticalLowWebsocketConnectionSuccessRate` for 5m. |
+| `MicrosoftIISThreadpoolUtilization` | critical | Busy IIS native threads in an application pool are above `alertsCriticalHighThreadPoolUtilization` of the pool maximum for 5m. |
+| `MicrosoftIISApplicationPoolDown` | critical | An application pool is not running while HTTP.sys rejects requests for it, for 5m. A pool stopped on purpose that gets no requests doesn't fire. |
+| `MicrosoftIISHighQueueRejectionRate` | warning / critical | The share of requests to a running application pool that its HTTP.sys queue rejects is above `alertsWarningHighQueueRejectionRate` / `alertsCriticalHighQueueRejectionRate` for 5m. |
+| `MicrosoftIISWorkerProcessFailures` | warning | More than `alertsWarningHighWorkerProcessFailures` worker processes of an application pool fail in 5m, for 5m. |
+
+## Import as a library
+
+```sh
+jb install github.com/grafana/jsonnet-libs/microsoft-iis-mixin
 ```
 
-For linting and formatting, you would also need `mixtool` and `jsonnetfmt` installed. If you
-have a working Go development environment, it's easiest to run the following:
+```jsonnet
+local lib = import 'microsoft-iis-mixin/main.libsonnet';
 
-```bash
-go install github.com/google/go-jsonnet/cmd/jsonnetfmt@latest
+(lib.new()
+ + lib.withConfigMixin({
+   filteringSelector: 'job="integrations/iis"',
+   enableLokiLogs: true,
+ })).asMonitoringMixin()
 ```
 
-The files in `dashboards_out` need to be imported
-into your Grafana server. The exact details will be depending on your environment.
+## Configuration
 
-`prometheus_alerts.yaml` needs to be imported into Prometheus.
+| Key | Default | Description |
+|---|---|---|
+| `filteringSelector` | `''` | Static selector for all queries and alerts, i.e. `job="integrations/iis"`. |
+| `groupLabels` | `['job']` | |
+| `instanceLabels` | `['instance']` | |
+| `uid` | `'microsoft-iis'` | Prefix for dashboard uids and the alert group name. |
+| `dashboardNamePrefix` | `'Microsoft IIS'` | Prefix for dashboard titles. |
+| `dashboardTags` | `[uid, uid + '-mixin']` | |
+| `dashboardPeriod` | `'now-1h'` | Default time range of the dashboards. |
+| `dashboardTimezone` | common-lib default | |
+| `dashboardRefresh` | `'1m'` | |
+| `metricsSource` | `['prometheus', 'prometheus_pre_0_32']` | See [Metrics sources](#metrics-sources). |
+| `enableLokiLogs` | `true` | Logs dashboard and logs link. |
+| `logsFilteringSelector` | `filteringSelector` | |
+| `logsGroupLabels` | `groupLabels` | |
+| `logsInstanceLabels` | `instanceLabels` | |
+| `extraLogLabels` | `['site']` | Extra labels of the logs dashboard. |
+| `logsVolumeGroupBy` | `'site'` | Label that groups the logs volume. |
+| `showLogsVolume` | `true` | |
+| `logsExtraFilters` | `''` | LogQL pipeline stages added to the logs query. |
+| `customAllValue` | `'.*'` | Value of the All option in the logs variables. `'.+'` matches only series that carry the label. |
+| `alertsWarningHigh5xxErrorRate` | `5` | % of responses. |
+| `alertsCriticalHigh5xxErrorRate` | `10` | % of responses. |
+| `alertsCriticalLowWebsocketConnectionSuccessRate` | `80` | % of connection attempts. |
+| `alertsCriticalHighThreadPoolUtilization` | `90` | % of the pool maximum. |
+| `alertsWarningHighWorkerProcessFailures` | `10` | Count of failures in 5m. |
+| `alertsWarningHighQueueRejectionRate` | `5` | % of requests that arrive at the queue. |
+| `alertsCriticalHighQueueRejectionRate` | `10` | % of requests that arrive at the queue. |
+
+`alertsCriticalHigh5xxRequests`, a count of 5xx responses, is replaced by `alertsWarningHigh5xxErrorRate` and `alertsCriticalHigh5xxErrorRate`, a percentage of responses. The build stops when it is set.
+
+`alertsWarningHighRejectedAsyncIORequests` is removed with the `MicrosoftIISRejectedAsyncIORequests` alert. The build stops when it is set.
+
+## Metrics sources
+
+`metricsSource` selects the windows_exporter metric names that the queries cover. Listing both sources joins their queries with `or`, so a fleet on mixed exporter versions works during an upgrade.
+
+| Source | windows_exporter versions |
+|---|---|
+| `prometheus` | v0.32.0 and later |
+| `prometheus_pre_0_32` | v0.31.x |
+
+The default lists both. On v0.31.x, the 5xx share divides by all requests, because those versions don't report `windows_iis_worker_responses_total`. v0.31.x also reports the HTTP.sys request queue metrics with the application pool in a `site` label, which their queries copy to `app`.
 
 ## Generate dashboards and alerts
 
-Edit `config.libsonnet` if required and then build JSON dashboard files for Grafana:
-
-```bash
+```sh
 make
 ```
-
-For more advanced uses of mixins, see
-https://github.com/monitoring-mixins/docs.
