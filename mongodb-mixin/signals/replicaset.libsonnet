@@ -233,32 +233,6 @@ function(this)
           },
         },
       },
-      oplogProcessingDocPreload: {
-        name: 'Document preload time',
-        description: 'Rate of time spent preloading documents for oplog application.',
-        type: 'raw',
-        unit: 'ms',
-        sources: {
-          percona_mongodb: {
-            expr: 'avg by (%(agg)s) (irate(mongodb_mongod_metrics_repl_preload_docs_total_milliseconds{%(queriesSelector)s}[$__rate_interval]))',
-            legendCustomTemplate: '{{instance}} - Document preload',
-            aggKeepLabels: ['instance'],
-          },
-        },
-      },
-      oplogProcessingIndexPreload: {
-        name: 'Index preload time',
-        description: 'Rate of time spent preloading indexes for oplog application.',
-        type: 'raw',
-        unit: 'ms',
-        sources: {
-          percona_mongodb: {
-            expr: 'avg by (%(agg)s) (irate(mongodb_mongod_metrics_repl_preload_indexes_total_milliseconds{%(queriesSelector)s}[$__rate_interval]))',
-            legendCustomTemplate: '{{instance}} - Index preload',
-            aggKeepLabels: ['instance'],
-          },
-        },
-      },
       oplogProcessingBatchApply: {
         name: 'Batch apply time',
         description: 'Rate of time spent applying oplog batches.',
@@ -268,32 +242,6 @@ function(this)
           percona_mongodb: {
             expr: 'avg by (%(agg)s) (irate(mongodb_mongod_metrics_repl_apply_batches_total_milliseconds{%(queriesSelector)s}[$__rate_interval]))',
             legendCustomTemplate: '{{instance}} - Batch apply',
-            aggKeepLabels: ['instance'],
-          },
-        },
-      },
-      oplogOpsDocPreload: {
-        name: 'Document preload ops',
-        description: 'Rate of document preload operations.',
-        type: 'raw',
-        unit: 'ops',
-        sources: {
-          percona_mongodb: {
-            expr: 'avg by (%(agg)s) (irate(mongodb_mongod_metrics_repl_preload_docs_num_total{%(queriesSelector)s}[$__rate_interval]))',
-            legendCustomTemplate: '{{instance}} - Document preload',
-            aggKeepLabels: ['instance'],
-          },
-        },
-      },
-      oplogOpsIndexPreload: {
-        name: 'Index preload ops',
-        description: 'Rate of index preload operations.',
-        type: 'raw',
-        unit: 'ops',
-        sources: {
-          percona_mongodb: {
-            expr: 'avg by (%(agg)s) (irate(mongodb_mongod_metrics_repl_preload_indexes_num_total{%(queriesSelector)s}[$__rate_interval]))',
-            legendCustomTemplate: '{{instance}} - Index preload',
             aggKeepLabels: ['instance'],
           },
         },

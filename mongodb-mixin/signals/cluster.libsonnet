@@ -401,7 +401,6 @@ function(this)
               sum by (set) (
                 sum by (service_name) (
                   mongodb_mongod_metrics_cursor_open{%(queriesSelector)s, state="total"}
-                  or mongodb_mongod_cursors{%(queriesSelector)s, state="total_open"}
                 )
                 * on (service_name) group_right
                 mongodb_mongod_replset_my_state{%(queriesSelector)s}
@@ -422,9 +421,6 @@ function(this)
             expr: |||
               sum(
                 max_over_time(mongodb_mongod_metrics_cursor_open{%(queriesSelector)s, state="total"}[$__rate_interval])
-                or max_over_time(mongodb_mongos_metrics_cursor_open{%(queriesSelector)s, state="total"}[$__rate_interval])
-                or max_over_time(mongodb_mongod_cursors{%(queriesSelector)s, state="total_open"}[$__rate_interval])
-                or max_over_time(mongodb_mongos_cursors{%(queriesSelector)s, state="total_open"}[$__rate_interval])
               )
             |||,
             legendCustomTemplate: 'Cursors',
@@ -441,9 +437,6 @@ function(this)
             expr: |||
               sum by (service_name) (
                 max_over_time(mongodb_mongod_metrics_cursor_open{%(queriesSelector)s, state="total"}[$__rate_interval])
-                or max_over_time(mongodb_mongos_metrics_cursor_open{%(queriesSelector)s, state="total"}[$__rate_interval])
-                or max_over_time(mongodb_mongod_cursors{%(queriesSelector)s, state="total_open"}[$__rate_interval])
-                or max_over_time(mongodb_mongos_cursors{%(queriesSelector)s, state="total_open"}[$__rate_interval])
               )
             |||,
             legendCustomTemplate: '{{service_name}}',

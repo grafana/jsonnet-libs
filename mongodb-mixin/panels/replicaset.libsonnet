@@ -162,8 +162,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       commonlib.panels.generic.timeSeries.base.new(
         'Oplog processing time',
         targets=[
-          signals.replicaset.oplogProcessingDocPreload.asTarget() + g.query.prometheus.withInterval('2m'),
-          signals.replicaset.oplogProcessingIndexPreload.asTarget() + g.query.prometheus.withInterval('2m'),
           signals.replicaset.oplogProcessingBatchApply.asTarget() + g.query.prometheus.withInterval('2m'),
         ],
         description='Rate of time spent on oplog processing.'
@@ -174,8 +172,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       commonlib.panels.generic.timeSeries.base.new(
         'Oplog operations',
         targets=[
-          signals.replicaset.oplogOpsDocPreload.asTarget() + g.query.prometheus.withInterval('2m'),
-          signals.replicaset.oplogOpsIndexPreload.asTarget() + g.query.prometheus.withInterval('2m'),
           signals.replicaset.oplogOpsBatchApply.asTarget() + g.query.prometheus.withInterval('2m'),
         ],
         description='Rate of oplog operations.'

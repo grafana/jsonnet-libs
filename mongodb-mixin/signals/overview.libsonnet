@@ -64,8 +64,7 @@ function(this)
           percona_mongodb: {
             expr: |||
               sum(
-                irate(mongodb_mongod_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-                or irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
+                irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
               )
             |||,
           },
@@ -104,8 +103,7 @@ function(this)
           percona_mongodb: {
             expr: |||
               sum by (%(agg)s, service_name) (
-                irate(mongodb_mongod_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-                or irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
+                irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
               )
             |||,
             legendCustomTemplate: '{{service_name}}',

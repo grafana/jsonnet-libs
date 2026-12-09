@@ -34,7 +34,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
         'Instances',
         targets=[
           overviewTableTarget('Uptime', 'max by (instance) (mongodb_instance_uptime_seconds{%s})' % instanceSelector),
-          overviewTableTarget('QPS', 'sum by (instance) (irate(mongodb_mongod_op_counters_total{%(sel)s, type!="command"}[$__rate_interval]) or irate(mongodb_op_counters_total{%(sel)s, type!="command"}[$__rate_interval]))' % { sel: instanceSelector }) + g.query.prometheus.withInterval('2m'),
+          overviewTableTarget('QPS', 'sum by (instance) (irate(mongodb_op_counters_total{%(sel)s, type!="command"}[$__rate_interval]))' % { sel: instanceSelector }) + g.query.prometheus.withInterval('2m'),
           overviewTableTarget('State', 'max by (instance) (mongodb_mongod_replset_my_state{%s})' % instanceSelector),
           overviewTableTarget('Latency', 'max by (instance) (irate(mongodb_mongod_op_latencies_latency_total{%(sel)s, type="command"}[$__rate_interval]) / (irate(mongodb_mongod_op_latencies_ops_total{%(sel)s, type="command"}[$__rate_interval]) > 0))' % { sel: instanceSelector }) + g.query.prometheus.withInterval('2m'),
         ],

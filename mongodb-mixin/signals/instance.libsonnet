@@ -45,8 +45,7 @@ function(this)
           percona_mongodb: {
             expr: |||
               sum by (instance) (
-                irate(mongodb_mongod_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-                or irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
+                irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
               )
             |||,
             legendCustomTemplate: '{{instance}}',
@@ -72,7 +71,7 @@ function(this)
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongod_connections{%(queriesSelector)s, state="current"} or mongodb_mongos_connections{%(queriesSelector)s, state="current"} or mongodb_connections{%(queriesSelector)s, state="current"}',
+            expr: 'mongodb_connections{%(queriesSelector)s, state="current"}',
             legendCustomTemplate: '{{instance}}',
           },
         },
@@ -87,13 +86,11 @@ function(this)
           percona_mongodb: {
             expr: |||
               avg by (%(agg)s, type) (
-                irate(mongodb_mongod_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-                or irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
+                irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
               )
               and
               avg by (%(agg)s, type) (
-                increase(mongodb_mongod_op_counters_total{%(queriesSelector)s, type!="command"}[$__range])
-                or increase(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__range])
+                increase(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__range])
               ) > 0
             |||,
             legendCustomTemplate: '{{instance}} - {{type}}',
@@ -110,12 +107,10 @@ function(this)
             expr: |||
               avg by (%(agg)s, type) (
                 irate(mongodb_mongod_op_counters_repl_total{%(queriesSelector)s, type!~"(command|query|getmore)"}[$__rate_interval])
-                or irate(mongodb_mongos_op_counters_repl_total{%(queriesSelector)s, type!~"(command|query|getmore)"}[$__rate_interval])
               )
               and
               avg by (%(agg)s, type) (
                 increase(mongodb_mongod_op_counters_repl_total{%(queriesSelector)s, type!~"(command|query|getmore)"}[$__range])
-                or increase(mongodb_mongos_op_counters_repl_total{%(queriesSelector)s, type!~"(command|query|getmore)"}[$__range])
               ) > 0
             |||,
             legendCustomTemplate: '{{instance}} - {{type}}',
@@ -132,7 +127,6 @@ function(this)
             expr: |||
               avg by (%(agg)s) (
                 irate(mongodb_mongod_metrics_ttl_deleted_documents_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_metrics_ttl_deleted_documents_total{%(queriesSelector)s}[$__rate_interval])
               )
             |||,
             legendCustomTemplate: '{{instance}} - TTL deleted',
@@ -194,16 +188,10 @@ function(this)
             expr: |||
               avg by (%(agg)s) (
                 mongodb_mongod_metrics_cursor_open{%(queriesSelector)s}
-                or mongodb_mongod_cursors{%(queriesSelector)s}
-                or mongodb_mongos_metrics_cursor_open{%(queriesSelector)s}
-                or mongodb_mongos_cursors{%(queriesSelector)s}
               )
               and
               avg by (%(agg)s) (
                 max_over_time(mongodb_mongod_metrics_cursor_open{%(queriesSelector)s}[$__range])
-                or max_over_time(mongodb_mongod_cursors{%(queriesSelector)s}[$__range])
-                or max_over_time(mongodb_mongos_metrics_cursor_open{%(queriesSelector)s}[$__range])
-                or max_over_time(mongodb_mongos_cursors{%(queriesSelector)s}[$__range])
               ) > 0
             |||,
             legendCustomTemplate: '{{instance}} - {{state}}',
@@ -248,15 +236,11 @@ function(this)
           percona_mongodb: {
             expr: |||
               avg by (%(agg)s, type) (
-                irate(mongodb_mongod_asserts_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_asserts_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_asserts_total{%(queriesSelector)s}[$__rate_interval])
+                irate(mongodb_asserts_total{%(queriesSelector)s}[$__rate_interval])
               )
               and
               avg by (%(agg)s, type) (
-                increase(mongodb_mongod_asserts_total{%(queriesSelector)s}[$__range])
-                or increase(mongodb_mongos_asserts_total{%(queriesSelector)s}[$__range])
-                or increase(mongodb_asserts_total{%(queriesSelector)s}[$__range])
+                increase(mongodb_asserts_total{%(queriesSelector)s}[$__range])
               ) > 0
             |||,
             legendCustomTemplate: '{{instance}} - {{type}}',
@@ -273,7 +257,6 @@ function(this)
             expr: |||
               avg by (%(agg)s) (
                 irate(mongodb_mongod_metrics_get_last_error_wtime_num_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_metrics_get_last_error_wtime_num_total{%(queriesSelector)s}[$__rate_interval])
               )
             |||,
             legendCustomTemplate: '{{instance}} - Total',
@@ -290,7 +273,6 @@ function(this)
             expr: |||
               avg by (%(agg)s) (
                 irate(mongodb_mongod_metrics_get_last_error_wtimeouts_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_metrics_get_last_error_wtimeouts_total{%(queriesSelector)s}[$__rate_interval])
               )
             |||,
             legendCustomTemplate: '{{instance}} - Timeouts',
@@ -331,7 +313,6 @@ function(this)
             expr: |||
               avg by (%(agg)s) (
                 irate(mongodb_mongod_metrics_get_last_error_wtime_total_milliseconds{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_metrics_get_last_error_wtime_total_milliseconds{%(queriesSelector)s}[$__rate_interval])
               )
             |||,
             legendCustomTemplate: '{{instance}} - Write wait time',
@@ -347,15 +328,11 @@ function(this)
           percona_mongodb: {
             expr: |||
               avg by (%(agg)s) (
-                irate(mongodb_mongod_extra_info_page_faults_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_extra_info_page_faults_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_extra_info_page_faults_total{%(queriesSelector)s}[$__rate_interval])
+                irate(mongodb_extra_info_page_faults_total{%(queriesSelector)s}[$__rate_interval])
               )
               and
               avg by (%(agg)s) (
-                increase(mongodb_mongod_extra_info_page_faults_total{%(queriesSelector)s}[$__range])
-                or increase(mongodb_mongos_extra_info_page_faults_total{%(queriesSelector)s}[$__range])
-                or increase(mongodb_extra_info_page_faults_total{%(queriesSelector)s}[$__range])
+                increase(mongodb_extra_info_page_faults_total{%(queriesSelector)s}[$__range])
               ) > 0
             |||,
             legendCustomTemplate: '{{instance}} - Faults',
