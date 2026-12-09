@@ -39,7 +39,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     clusterShardedDbs:
       signals.cluster.shardedDbs.asStat('Sharded DBs')
       + commonlib.panels.generic.stat.base.stylize()
-      + g.panel.stat.panelOptions.withDescription('Number of sharded databases.')
+      + g.panel.stat.panelOptions.withDescription('Number of databases with at least one sharded collection.')
+      + g.panel.stat.standardOptions.withNoValue('0')
       + g.panel.stat.standardOptions.withUnit('short')
       + g.panel.stat.options.reduceOptions.withCalcs(['lastNotNull'])
       + g.panel.stat.options.withGraphMode('none'),
@@ -47,7 +48,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     clusterUnshardedDbs:
       signals.cluster.unshardedDbs.asStat('Unsharded DBs')
       + commonlib.panels.generic.stat.base.stylize()
-      + g.panel.stat.panelOptions.withDescription('Number of unsharded databases.')
+      + g.panel.stat.panelOptions.withDescription('Number of databases with no sharded collection.')
       + g.panel.stat.standardOptions.withUnit('short')
       + g.panel.stat.options.reduceOptions.withCalcs(['lastNotNull'])
       + g.panel.stat.options.withGraphMode('none'),
@@ -63,7 +64,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     clusterShardedCollections:
       signals.cluster.shardedCollections.asStat('Sharded collections')
       + commonlib.panels.generic.stat.base.stylize()
-      + g.panel.stat.panelOptions.withDescription('Total number of sharded collections.')
+      + g.panel.stat.panelOptions.withDescription('Number of sharded collections, without those in the config database.')
+      + g.panel.stat.standardOptions.withNoValue('0')
       + g.panel.stat.standardOptions.withUnit('short')
       + g.panel.stat.options.reduceOptions.withCalcs(['lastNotNull'])
       + g.panel.stat.options.withGraphMode('none'),
@@ -151,28 +153,28 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     clusterChunksInShardsTable:
       signals.cluster.shardChunks.asTable('Number of chunks per shard', format='table')
       + commonlib.panels.generic.table.base.stylize()
-      + g.panel.table.panelOptions.withDescription('Number of chunks per shard.')
+      + g.panel.table.panelOptions.withDescription('Chunks on each shard. A shard holding far more than the others points to an unbalanced collection.')
       + g.panel.table.standardOptions.withUnit('short')
       + shardTableColumns('Chunks'),
 
     clusterChunksDynamic:
       signals.cluster.shardChunksDynamic.asTimeSeries('Chunk count change rate')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of change in chunk counts.')
+      + g.panel.timeSeries.panelOptions.withDescription('Change in the chunk count of each shard per second. Negative while chunks leave a shard.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('short'),
 
     clusterChunkSplitEvents:
       signals.cluster.chunkSplitEvents.asTimeSeries('Chunk split events')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of chunk split events.')
+      + g.panel.timeSeries.panelOptions.withDescription('Chunk split events in the last 10 minutes, by event type.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('short'),
 
     clusterChunkMoveEvents:
       signals.cluster.chunkMoveEvents.asTimeSeries('Chunk move events')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of chunk move events.')
+      + g.panel.timeSeries.panelOptions.withDescription('Chunk move events in the last 10 minutes, by event type.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('short'),
 
@@ -187,7 +189,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     clusterIndexesDynamic:
       signals.cluster.indexesDynamic.asTimeSeries('Index count change rate')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of change in index counts.')
+      + g.panel.timeSeries.panelOptions.withDescription('Change in the index count of each database per second. Negative while indexes are dropped.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('short'),
 
@@ -201,7 +203,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     clusterIndexSizeDynamic:
       signals.cluster.indexSizeDynamic.asTimeSeries('Index size change rate')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of change in index sizes.')
+      + g.panel.timeSeries.panelOptions.withDescription('Change in the index size of each database per second. Negative while indexes shrink.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('Bps'),
 
@@ -216,7 +218,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     clusterConnectionsAvailable:
       signals.cluster.connectionsAvailable.asTimeSeries('Available connections per instance')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Available connections per instance.')
+      + g.panel.timeSeries.panelOptions.withDescription('Connections each node can still accept before it reaches its limit.')
       + withBottomTableLegend
       + g.panel.timeSeries.standardOptions.withUnit('short'),
 
@@ -278,7 +280,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       + g.panel.timeSeries.standardOptions.withUnit('s'),
 
     clusterOplogRangeBySet:
-      signals.cluster.oplogRangeBySet.asTimeSeries('Replication lag by set oplog window')
+      signals.cluster.oplogRangeBySet.asTimeSeries('Oplog window by set')
       + commonlib.panels.generic.timeSeries.base.stylize()
       + g.panel.timeSeries.panelOptions.withDescription('Oplog time window per replica set.')
       + g.panel.timeSeries.standardOptions.withUnit('s'),

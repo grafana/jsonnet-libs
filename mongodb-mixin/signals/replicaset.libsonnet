@@ -97,27 +97,6 @@ function(this)
           },
         },
       },
-      replOpCountersRepl: {
-        name: 'Replication operations',
-        description: 'Replication operations per second. Series that stay at zero over the range are hidden.',
-        type: 'raw',
-        unit: 'ops',
-        sources: {
-          percona_mongodb: {
-            expr: |||
-              %(aggFunction)s by (%(agg)s) (
-                irate(mongodb_op_counters_repl_total{%(queriesSelector)s}[%(interval)s])
-              )
-              and
-              %(aggFunction)s by (%(agg)s) (
-                increase(mongodb_op_counters_repl_total{%(queriesSelector)s}[$__range])
-              ) > 0
-            |||,
-            aggKeepLabels: ['type'],
-            legendCustomTemplate: '%(aggLegend)s - repl - {{type}}',
-          },
-        },
-      },
       replOpCountersMongod: {
         name: 'Replication operations (mongod)',
         description: 'Replication operations per second from mongod counters. Series that stay at zero over the range are hidden.',

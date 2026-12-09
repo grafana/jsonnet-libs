@@ -30,26 +30,48 @@ function(this)
       },
       shardedDbs: {
         name: 'Sharded DBs',
-        description: 'Number of sharded databases.',
-        type: 'gauge',
+        description: 'Number of databases with at least one sharded collection.',
+        type: 'raw',
         unit: 'short',
-        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_sharding_databases_total{type="partitioned", %(queriesSelector)s}',
+            // mongodb_mongos_sharding_databases_total{type="partitioned"} counts config.databases documents with partitioned set, which MongoDB 6.0 and later leave false.
+            expr: |||
+              count by (%(agg)s) (
+                count by (%(agg)s, database) (mongodb_shards_collection_chunks_count{database!="config", %(queriesSelector)s})
+              )
+            |||,
             legendCustomTemplate: 'Sharded DBs',
           },
         },
       },
       unshardedDbs: {
         name: 'Unsharded DBs',
-        description: 'Number of unsharded databases.',
-        type: 'gauge',
+        description: 'Number of databases with no sharded collection.',
+        type: 'raw',
         unit: 'short',
-        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_sharding_databases_total{type="unpartitioned", %(queriesSelector)s}',
+            // Counts the databases mongos reports sizes for, less the sharded ones. mongodb_mongos_sharding_databases_total reads 0 for both of its types on MongoDB 8.0, so it only supplies the zero for a cluster with no such database.
+            expr: |||
+              clamp_min(
+                (
+                  count by (%(agg)s) (
+                    count by (%(agg)s, db) (mongodb_mongos_db_data_size_bytes{db!~"admin|config", %(queriesSelector)s})
+                  )
+                  or
+                  max by (%(agg)s) (mongodb_mongos_sharding_databases_total{type="partitioned", %(queriesSelector)s}) * 0
+                )
+                - (
+                  count by (%(agg)s) (
+                    count by (%(agg)s, database) (mongodb_shards_collection_chunks_count{database!="config", %(queriesSelector)s})
+                  )
+                  or
+                  max by (%(agg)s) (mongodb_mongos_sharding_databases_total{type="partitioned", %(queriesSelector)s}) * 0
+                ),
+                0
+              )
+            |||,
             legendCustomTemplate: 'Unsharded DBs',
           },
         },
@@ -69,13 +91,17 @@ function(this)
       },
       shardedCollections: {
         name: 'Sharded collections',
-        description: 'Total number of sharded collections.',
-        type: 'gauge',
+        description: 'Number of sharded collections, without those in the config database.',
+        type: 'raw',
         unit: 'short',
-        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_sharding_collections_total{%(queriesSelector)s}',
+            // mongodb_mongos_sharding_collections_total counts config.collections documents with dropped set to false, a field MongoDB 5.0 and later do not write.
+            expr: |||
+              count by (%(agg)s) (
+                count by (%(agg)s, database, collection) (mongodb_shards_collection_chunks_count{database!="config", %(queriesSelector)s})
+              )
+            |||,
             legendCustomTemplate: 'Sharded collections',
           },
         },
@@ -208,36 +234,41 @@ function(this)
       },
       shardChunksDynamic: {
         name: 'Chunk count change rate',
-        description: 'Rate of change in chunk counts.',
+        description: 'Change in the chunk count of each shard per second. Negative while chunks leave a shard.',
         type: 'raw',
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: 'irate(mongodb_mongos_sharding_shard_chunks_total{%(queriesSelector)s}[%(interval)s])',
+            // A chunk count goes down as well as up. irate() would read a fall as a counter reset.
+            expr: 'deriv(mongodb_mongos_sharding_shard_chunks_total{%(queriesSelector)s}[%(interval)s])',
             legendCustomTemplate: '{{shard}}',
           },
         },
       },
       chunkSplitEvents: {
         name: 'Chunk split events',
-        description: 'Rate of chunk split events.',
-        type: 'raw',
-        unit: 'ops',
+        description: 'Chunk split events in the last 10 minutes, as the exporter counts them.',
+        type: 'gauge',
+        aggFunction: 'sum',
+        unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'irate(mongodb_mongos_sharding_changelog_10min_total{event=~".*split.*", %(queriesSelector)s}[%(interval)s])',
+            expr: 'mongodb_mongos_sharding_changelog_10min_total{event=~".*split.*", %(queriesSelector)s}',
+            aggKeepLabels: ['event'],
             legendCustomTemplate: '{{event}}',
           },
         },
       },
       chunkMoveEvents: {
         name: 'Chunk move events',
-        description: 'Rate of chunk move events.',
-        type: 'raw',
-        unit: 'ops',
+        description: 'Chunk move events in the last 10 minutes, as the exporter counts them.',
+        type: 'gauge',
+        aggFunction: 'sum',
+        unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'irate(mongodb_mongos_sharding_changelog_10min_total{event=~".*moveChunk.*", %(queriesSelector)s}[%(interval)s])',
+            expr: 'mongodb_mongos_sharding_changelog_10min_total{event=~".*moveChunk.*", %(queriesSelector)s}',
+            aggKeepLabels: ['event'],
             legendCustomTemplate: '{{event}}',
           },
         },
@@ -258,12 +289,13 @@ function(this)
       },
       indexesDynamic: {
         name: 'Index count change rate',
-        description: 'Rate of change in index counts.',
+        description: 'Change in the index count of each database per second. Negative while indexes are dropped.',
         type: 'raw',
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: 'irate(mongodb_mongos_db_indexes_total{db!~"admin|config", %(queriesSelector)s}[%(interval)s])',
+            // An index count goes down as well as up. irate() would read a fall as a counter reset.
+            expr: 'deriv(mongodb_mongos_db_indexes_total{db!~"admin|config", %(queriesSelector)s}[%(interval)s])',
             legendCustomTemplate: '{{shard}}-{{db}}',
           },
         },
@@ -283,12 +315,13 @@ function(this)
       },
       indexSizeDynamic: {
         name: 'Index size change rate',
-        description: 'Rate of change in index sizes.',
+        description: 'Change in the index size of each database per second. Negative while indexes shrink.',
         type: 'raw',
         unit: 'Bps',
         sources: {
           percona_mongodb: {
-            expr: 'rate(mongodb_mongos_db_index_size_bytes{db!~"admin|config", %(queriesSelector)s}[%(interval)s])',
+            // An index size goes down as well as up. rate() would read a fall as a counter reset.
+            expr: 'deriv(mongodb_mongos_db_index_size_bytes{db!~"admin|config", %(queriesSelector)s}[%(interval)s])',
             legendCustomTemplate: '{{shard}}-{{db}}',
           },
         },

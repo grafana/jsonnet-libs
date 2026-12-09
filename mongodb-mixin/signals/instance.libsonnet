@@ -206,7 +206,7 @@ function(this)
         },
       },
       queryExecutor: {
-        name: 'Scanned and moved objects',
+        name: 'Scanned objects',
         description: 'Rate of index keys and documents scanned by the query executor. Series that stay at zero over the range are hidden.',
         type: 'raw',
         unit: 'ops',
@@ -223,19 +223,6 @@ function(this)
             |||,
             aggKeepLabels: ['state'],
             legendCustomTemplate: '%(aggLegend)s - {{state}}',
-          },
-        },
-      },
-      recordMoves: {
-        name: 'Record moves',
-        description: 'Rate of record moves.',
-        type: 'counter',
-        unit: 'ops',
-        sources: {
-          percona_mongodb: {
-            expr: 'mongodb_mongod_metrics_record_moves_total{%(queriesSelector)s}',
-            rangeFunction: 'rate',
-            legendCustomTemplate: '%(aggLegend)s - moved',
           },
         },
       },

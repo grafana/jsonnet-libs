@@ -13,16 +13,16 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     local replicaSetStateMappings =
       g.panel.stat.standardOptions.mapping.ValueMap.withType()
       + g.panel.stat.standardOptions.mapping.ValueMap.withOptions({
-        '0': { index: 0, text: 'STARTUP' },
-        '1': { index: 1, text: 'PRIMARY (Healthy)' },
-        '2': { index: 2, text: 'SECONDARY (Healthy)' },
-        '3': { index: 3, text: 'RECOVERING' },
-        '5': { index: 4, text: 'STARTUP2' },
-        '6': { index: 5, text: 'UNKNOWN' },
-        '7': { index: 6, text: 'ARBITER' },
-        '8': { index: 7, text: 'DOWN' },
-        '9': { index: 8, text: 'ROLLBACK' },
-        '10': { index: 9, text: 'REMOVED' },
+        '0': { index: 0, text: 'STARTUP', color: 'yellow' },
+        '1': { index: 1, text: 'PRIMARY (Healthy)', color: 'green' },
+        '2': { index: 2, text: 'SECONDARY (Healthy)', color: 'blue' },
+        '3': { index: 3, text: 'RECOVERING', color: 'orange' },
+        '5': { index: 4, text: 'STARTUP2', color: 'yellow' },
+        '6': { index: 5, text: 'UNKNOWN', color: 'red' },
+        '7': { index: 6, text: 'ARBITER', color: 'purple' },
+        '8': { index: 7, text: 'DOWN', color: 'red' },
+        '9': { index: 8, text: 'ROLLBACK', color: 'orange' },
+        '10': { index: 9, text: 'REMOVED', color: 'red' },
       }),
 
     overviewTotalInstances:
