@@ -17,9 +17,12 @@ function(this)
         description: 'Number of replica set members.',
         type: 'raw',
         unit: 'short',
+        aggLevel: 'group',
+        aggFunction: 'count',
         sources: {
           percona_mongodb: {
-            expr: 'count by (set) (mongodb_mongod_replset_number_of_members{%(queriesSelector)s} or mongodb_mongod_replset_my_state{%(queriesSelector)s})',
+            expr: '%(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_number_of_members{%(queriesSelector)s} or mongodb_mongod_replset_my_state{%(queriesSelector)s})',
+            aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },
         },
@@ -29,9 +32,12 @@ function(this)
         description: 'Time since last replica set election.',
         type: 'raw',
         unit: 's',
+        aggLevel: 'group',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'time() - max by (set) (mongodb_mongod_replset_member_election_date{%(queriesSelector)s})',
+            expr: 'time() - %(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_member_election_date{%(queriesSelector)s})',
+            aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },
         },
@@ -41,9 +47,11 @@ function(this)
         description: 'Average replication lag across secondary members.',
         type: 'raw',
         unit: 's',
+        aggLevel: 'group',
         sources: {
           percona_mongodb: {
-            expr: 'avg by (set) (max_over_time(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}[${__range}]))',
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}[$__range]))',
+            aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },
         },
@@ -51,24 +59,26 @@ function(this)
       versionInfo: {
         name: 'MongoDB versions',
         description: 'MongoDB server version information.',
-        type: 'raw',
+        type: 'gauge',
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'avg by (%(agg)s, mongodb) (mongodb_version_info{%(queriesSelector)s})',
+            expr: 'mongodb_version_info{%(queriesSelector)s}',
+            aggKeepLabels: ['mongodb'],
           },
         },
       },
       replsetStates: {
         name: 'Replica set states',
         description: 'Current state of each replica set member.',
-        type: 'raw',
+        type: 'gauge',
         unit: 'short',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'max by (set, %(agg)s) (mongodb_mongod_replset_my_state{%(queriesSelector)s})',
-            legendCustomTemplate: '{{instance}}',
-            aggKeepLabels: ['instance'],
+            expr: 'mongodb_mongod_replset_my_state{%(queriesSelector)s}',
+            aggKeepLabels: ['set'],
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
@@ -78,9 +88,11 @@ function(this)
         description: 'Replication lag per secondary member.',
         type: 'raw',
         unit: 's',
+        aggLevel: 'group',
         sources: {
           percona_mongodb: {
-            expr: 'avg by (name) (max(max_over_time(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}[$__rate_interval])) by (name, %(agg)s, set))',
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}[%(interval)s]))',
+            aggKeepLabels: ['set', 'name'],
             legendCustomTemplate: '{{name}}',
           },
         },
@@ -93,11 +105,16 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s, type) (irate(mongodb_op_counters_repl_total{%(queriesSelector)s}[$__rate_interval]))
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_op_counters_repl_total{%(queriesSelector)s}[%(interval)s])
+              )
               and
-              avg by (%(agg)s, type) (increase(mongodb_op_counters_repl_total{%(queriesSelector)s}[$__range])) > 0
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_op_counters_repl_total{%(queriesSelector)s}[$__range])
+              ) > 0
             |||,
-            legendCustomTemplate: 'repl - {{type}}',
+            aggKeepLabels: ['type'],
+            legendCustomTemplate: '%(aggLegend)s - repl - {{type}}',
           },
         },
       },
@@ -109,11 +126,16 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s, type) (irate(mongodb_mongod_op_counters_repl_total{%(queriesSelector)s}[$__rate_interval]))
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_mongod_op_counters_repl_total{%(queriesSelector)s}[%(interval)s])
+              )
               and
-              avg by (%(agg)s, type) (increase(mongodb_mongod_op_counters_repl_total{%(queriesSelector)s}[$__range])) > 0
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_mongod_op_counters_repl_total{%(queriesSelector)s}[$__range])
+              ) > 0
             |||,
-            legendCustomTemplate: 'repl - {{type}}',
+            aggKeepLabels: ['type'],
+            legendCustomTemplate: '%(aggLegend)s - repl - {{type}}',
           },
         },
       },
@@ -125,11 +147,16 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s, type) (irate(mongodb_op_counters_total{%(queriesSelector)s}[$__rate_interval]))
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_op_counters_total{%(queriesSelector)s}[%(interval)s])
+              )
               and
-              avg by (%(agg)s, type) (increase(mongodb_op_counters_total{%(queriesSelector)s}[$__range])) > 0
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_op_counters_total{%(queriesSelector)s}[$__range])
+              ) > 0
             |||,
-            legendCustomTemplate: '{{type}}',
+            aggKeepLabels: ['type'],
+            legendCustomTemplate: '%(aggLegend)s - {{type}}',
           },
         },
       },
@@ -138,10 +165,11 @@ function(this)
         description: 'Number of replica set elections.',
         type: 'raw',
         unit: 'short',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'max by (%(agg)s) (changes(mongodb_mongod_replset_member_election_date{%(queriesSelector)s}[$__rate_interval]))',
-            legendCustomTemplate: '{{service_name}}',
+            expr: '%(aggFunction)s by (%(agg)s) (changes(mongodb_mongod_replset_member_election_date{%(queriesSelector)s}[%(interval)s]))',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
@@ -150,10 +178,12 @@ function(this)
         description: 'Time since last heartbeat from each member.',
         type: 'raw',
         unit: 's',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'time() - max by (%(agg)s, name) (mongodb_mongod_replset_member_last_heartbeat{%(queriesSelector)s} > 0)',
-            legendCustomTemplate: '{{name}}',
+            expr: 'time() - %(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_member_last_heartbeat{%(queriesSelector)s} > 0)',
+            aggKeepLabels: ['name'],
+            legendCustomTemplate: '%(aggLegend)s - {{name}}',
           },
         },
       },
@@ -162,21 +192,24 @@ function(this)
         description: 'Round-trip packet time in milliseconds to each member.',
         type: 'raw',
         unit: 'ms',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
             expr: |||
-              max by (%(agg)s, name, state) (
+              %(aggFunction)s by (%(agg)s) (
                 mongodb_mongod_replset_member_ping_ms{%(queriesSelector)s}
-                or label_replace(
+                or
+                label_replace(
                   label_replace(
-                    mongodb_rs_members_pingMs{%(queriesSelector)s, member_state!=""},
+                    mongodb_rs_members_pingMs{member_state!="", %(queriesSelector)s},
                     "state", "$1", "member_state", "(.*)"
                   ),
                   "name", "$1", "member_idx", "(.*)"
                 )
               )
             |||,
-            legendCustomTemplate: '{{name}} - {{state}}',
+            aggKeepLabels: ['name', 'state'],
+            legendCustomTemplate: '%(aggLegend)s - {{name}} - {{state}}',
           },
         },
       },
@@ -189,21 +222,20 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: 'mongodb_mongod_metrics_repl_buffer_count{%(queriesSelector)s} or mongodb_ss_metrics_repl_buffer_apply_count{%(queriesSelector)s}',
-            legendCustomTemplate: '{{instance}}',
-            aggKeepLabels: ['instance'],
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
       oplogGetmoreTime: {
         name: 'Oplog getmore time',
         description: 'Rate of time spent on oplog getmore operations.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ms',
         sources: {
           percona_mongodb: {
-            expr: 'avg by (%(agg)s) (irate(mongodb_mongod_metrics_repl_network_getmores_total_milliseconds{%(queriesSelector)s}[$__rate_interval]))',
-            legendCustomTemplate: '{{instance}}',
-            aggKeepLabels: ['instance'],
+            expr: 'mongodb_mongod_metrics_repl_network_getmores_total_milliseconds{%(queriesSelector)s}',
+            rangeFunction: 'irate',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
@@ -214,9 +246,8 @@ function(this)
         unit: 's',
         sources: {
           percona_mongodb: {
-            expr: 'time() - avg by (%(agg)s) (mongodb_mongod_replset_oplog_tail_timestamp{%(queriesSelector)s})',
-            legendCustomTemplate: '{{instance}} - Now to end',
-            aggKeepLabels: ['instance'],
+            expr: 'time() - %(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_oplog_tail_timestamp{%(queriesSelector)s})',
+            legendCustomTemplate: '%(aggLegend)s - Now to end',
           },
         },
       },
@@ -227,35 +258,34 @@ function(this)
         unit: 's',
         sources: {
           percona_mongodb: {
-            expr: 'avg by (%(agg)s) (mongodb_mongod_replset_oplog_head_timestamp{%(queriesSelector)s} - mongodb_mongod_replset_oplog_tail_timestamp{%(queriesSelector)s})',
-            legendCustomTemplate: '{{instance}} - Oplog range',
-            aggKeepLabels: ['instance'],
+            expr: '%(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_oplog_head_timestamp{%(queriesSelector)s} - mongodb_mongod_replset_oplog_tail_timestamp{%(queriesSelector)s})',
+            legendCustomTemplate: '%(aggLegend)s - Oplog range',
           },
         },
       },
       oplogProcessingBatchApply: {
         name: 'Batch apply time',
         description: 'Rate of time spent applying oplog batches.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ms',
         sources: {
           percona_mongodb: {
-            expr: 'avg by (%(agg)s) (irate(mongodb_mongod_metrics_repl_apply_batches_total_milliseconds{%(queriesSelector)s}[$__rate_interval]))',
-            legendCustomTemplate: '{{instance}} - Batch apply',
-            aggKeepLabels: ['instance'],
+            expr: 'mongodb_mongod_metrics_repl_apply_batches_total_milliseconds{%(queriesSelector)s}',
+            rangeFunction: 'irate',
+            legendCustomTemplate: '%(aggLegend)s - Batch apply',
           },
         },
       },
       oplogOpsBatchApply: {
         name: 'Batch apply ops',
         description: 'Rate of batch apply operations.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: 'avg by (%(agg)s) (irate(mongodb_mongod_metrics_repl_apply_ops_total{%(queriesSelector)s}[$__rate_interval]))',
-            legendCustomTemplate: '{{instance}} - Batch apply',
-            aggKeepLabels: ['instance'],
+            expr: 'mongodb_mongod_metrics_repl_apply_ops_total{%(queriesSelector)s}',
+            rangeFunction: 'irate',
+            legendCustomTemplate: '%(aggLegend)s - Batch apply',
           },
         },
       },

@@ -6,18 +6,22 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   groupLabels: ['job', 'mongodb_cluster'],
   instanceLabels: ['service_name'],
   uid: 'mongodb',
-  dashboardTags: [self.uid + '-mixin'],
+  dashboardTags: [self.uid, self.uid + '-mixin'],
   dashboardNamePrefix: 'MongoDB',
-  dashboardPeriod: 'now-30m',
+  dashboardPeriod: 'now-1h',
   dashboardTimezone: commonlib.dashboards.defaultTimezone,
   dashboardRefresh: '1m',
   metricsSource: ['percona_mongodb'],
 
   // Logging configuration
   enableLokiLogs: true,
+  logsFilteringSelector: self.filteringSelector,
+  logsGroupLabels: self.groupLabels,
+  logsInstanceLabels: self.instanceLabels,
   extraLogLabels: ['level'],
   logsVolumeGroupBy: 'level',
   showLogsVolume: true,
+  logsExtraFilters: '',
   customAllValue: '.+',
 
   // Alerts configuration

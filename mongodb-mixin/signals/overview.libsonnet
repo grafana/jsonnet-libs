@@ -2,7 +2,7 @@ function(this)
   {
     filteringSelector: this.filteringSelector,
     groupLabels: this.groupLabels,
-    instanceLabels: [],
+    instanceLabels: this.instanceLabels,
     enableLokiLogs: this.enableLokiLogs,
 
     aggLevel: 'group',
@@ -14,11 +14,12 @@ function(this)
       totalInstances: {
         name: 'Total instances',
         description: 'Total number of MongoDB instances.',
-        type: 'raw',
+        type: 'gauge',
         unit: 'short',
+        aggFunction: 'count',
         sources: {
           percona_mongodb: {
-            expr: 'count(mongodb_up{%(queriesSelector)s})',
+            expr: 'mongodb_up{%(queriesSelector)s}',
           },
         },
       },
@@ -27,9 +28,10 @@ function(this)
         description: 'Number of MongoDB instances that are up.',
         type: 'raw',
         unit: 'short',
+        aggFunction: 'count',
         sources: {
           percona_mongodb: {
-            expr: 'count(mongodb_up{%(queriesSelector)s} == 1) or vector(0)',
+            expr: '%(aggFunction)s by (%(agg)s) (mongodb_up{%(queriesSelector)s} == 1)',
           },
         },
       },
@@ -38,46 +40,47 @@ function(this)
         description: 'Number of MongoDB instances that are down.',
         type: 'raw',
         unit: 'short',
+        aggFunction: 'count',
         sources: {
           percona_mongodb: {
-            expr: 'count(mongodb_up{%(queriesSelector)s} == 0) or vector(0)',
+            expr: '%(aggFunction)s by (%(agg)s) (mongodb_up{%(queriesSelector)s} == 0)',
           },
         },
       },
       totalConnections: {
         name: 'Total connections',
         description: 'Total current connections across all instances.',
-        type: 'raw',
+        type: 'gauge',
         unit: 'short',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: 'sum(mongodb_connections{%(queriesSelector)s, state="current"})',
+            expr: 'mongodb_connections{state="current", %(queriesSelector)s}',
           },
         },
       },
       totalOps: {
         name: 'Total operations',
         description: 'Total operations per second across all instances.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: |||
-              sum(
-                irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-              )
-            |||,
+            expr: 'mongodb_op_counters_total{type!="command", %(queriesSelector)s}',
+            rangeFunction: 'irate',
           },
         },
       },
       maxReplicationLag: {
         name: 'Max replication lag',
         description: 'Maximum replication lag across all secondaries.',
-        type: 'raw',
+        type: 'gauge',
         unit: 's',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'max(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s})',
+            expr: 'mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}',
           },
         },
       },
@@ -85,52 +88,57 @@ function(this)
       connectionsByInstance: {
         name: 'Connections',
         description: 'Current connections per instance.',
-        type: 'raw',
+        type: 'gauge',
         unit: 'short',
+        aggLevel: 'instance',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: 'sum by (%(agg)s, service_name) (mongodb_connections{%(queriesSelector)s, state="current"})',
-            legendCustomTemplate: '{{service_name}}',
+            expr: 'mongodb_connections{state="current", %(queriesSelector)s}',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
       opsByInstance: {
         name: 'Operations',
         description: 'Operations per second per instance.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
+        aggLevel: 'instance',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: |||
-              sum by (%(agg)s, service_name) (
-                irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-              )
-            |||,
-            legendCustomTemplate: '{{service_name}}',
+            expr: 'mongodb_op_counters_total{type!="command", %(queriesSelector)s}',
+            rangeFunction: 'irate',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
       replicationLagByInstance: {
         name: 'Replication lag',
         description: 'Replication lag per instance.',
-        type: 'raw',
+        type: 'gauge',
         unit: 's',
+        aggLevel: 'instance',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'max by (%(agg)s, service_name) (mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s})',
-            legendCustomTemplate: '{{service_name}}',
+            expr: 'mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
       replicaSetStateByInstance: {
         name: 'Replica set state',
         description: 'Replica set state per instance.',
-        type: 'raw',
+        type: 'gauge',
         unit: 'short',
+        aggLevel: 'instance',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'max by (%(agg)s, service_name) (mongodb_mongod_replset_my_state{%(queriesSelector)s})',
-            legendCustomTemplate: '{{service_name}}',
+            expr: 'mongodb_mongod_replset_my_state{%(queriesSelector)s}',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },

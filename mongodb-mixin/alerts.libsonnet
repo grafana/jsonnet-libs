@@ -2,8 +2,6 @@
   new(this): {
     local instanceLabel = this.config.instanceLabels[std.length(this.config.instanceLabels) - 1],
     local groupLabel = this.config.groupLabels[std.length(this.config.groupLabels) - 1],
-    local agg = std.join(',', this.config.groupLabels + this.config.instanceLabels),
-    local groupAgg = std.join(',', this.config.groupLabels),
     local signals = this.signals.alerts,
     groups+: [
       {
@@ -46,20 +44,7 @@
           },
           {
             alert: 'MongodbReplicationHeadroom',
-            expr: |||
-              (
-                avg by (%(groupAgg)s) (%(oplogWindow)s)
-                - (
-                  avg by (%(groupAgg)s) (%(primaryOptime)s)
-                  - avg by (%(groupAgg)s) (%(secondaryOptime)s)
-                )
-              ) <= 0
-            ||| % {
-              groupAgg: groupAgg,
-              oplogWindow: signals.oplogWindow.asRuleExpression(),
-              primaryOptime: signals.primaryOptime.asRuleExpression(),
-              secondaryOptime: signals.secondaryOptime.asRuleExpression(),
-            },
+            expr: '(%s) <= 0' % signals.replicationHeadroom.asRuleExpression(),
             'for': '5m',
             labels: { severity: 'critical' },
             annotations: {
@@ -98,15 +83,10 @@
           },
           {
             alert: 'MongodbTooManyConnections',
-            expr: |||
-              100 * sum by (%(agg)s) (%(current)s)
-              / sum by (%(agg)s) (%(total)s) > %(threshold)s
-            ||| % {
-              agg: agg,
-              current: signals.currentConnections.asRuleExpression(),
-              total: signals.totalConnections.asRuleExpression(),
-              threshold: this.config.alertsWarningConnectionUtilization,
-            },
+            expr: '(%s) > %s' % [
+              signals.connectionUtilization.asRuleExpression(),
+              this.config.alertsWarningConnectionUtilization,
+            ],
             'for': '2m',
             labels: { severity: 'warning' },
             annotations: {
@@ -119,15 +99,10 @@
           },
           {
             alert: 'MongodbVirtualMemoryUsage',
-            expr: |||
-              sum by (%(agg)s) (%(virtual)s)
-              / sum by (%(agg)s) (%(mapped)s) > %(threshold)s
-            ||| % {
-              agg: agg,
-              virtual: signals.virtualMemory.asRuleExpression(),
-              mapped: signals.mappedMemory.asRuleExpression(),
-              threshold: this.config.alertsWarningVirtualMemoryRatio,
-            },
+            expr: '(%s) > %s' % [
+              signals.virtualMemoryRatio.asRuleExpression(),
+              this.config.alertsWarningVirtualMemoryRatio,
+            ],
             'for': '5m',
             labels: { severity: 'warning' },
             annotations: {

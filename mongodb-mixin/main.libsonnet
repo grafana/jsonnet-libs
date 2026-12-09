@@ -24,17 +24,9 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       },
 
     grafana: {
-      variables: commonlib.variables.new(
-        filteringSelector=this.config.filteringSelector,
-        groupLabels=this.config.groupLabels,
-        instanceLabels=this.config.instanceLabels,
-        varMetric='mongodb_up',
-        customAllValue='.*',
-        enableLokiLogs=this.config.enableLokiLogs,
-      ),
       annotations: {},
       links: links.new(this),
-      panels: (import './panels/main.libsonnet').new(this.signals, this.config),
+      panels: (import './panels/main.libsonnet').new(this),
       dashboards: dashboards.new(this),
       rows: rows.new(this),
     },
@@ -42,6 +34,12 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     prometheus: {
       alerts: alerts.new(this),
       recordingRules: {},
+    },
+
+    asMonitoringMixin(): {
+      grafanaDashboards+:: this.grafana.dashboards,
+      prometheusAlerts+:: this.prometheus.alerts,
+      prometheusRules+:: this.prometheus.recordingRules,
     },
   },
 }

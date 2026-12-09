@@ -1,5 +1,8 @@
 function(this)
   {
+    local instanceAgg = std.join(',', this.groupLabels + this.instanceLabels),
+    local instanceLegend = std.join(' ', ['{{' + label + '}}' for label in this.instanceLabels[std.length(this.instanceLabels) - 1:]]),
+
     filteringSelector: this.filteringSelector,
     groupLabels: this.groupLabels,
     instanceLabels: [],
@@ -33,7 +36,7 @@ function(this)
         aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_sharding_databases_total{%(queriesSelector)s, type="partitioned"}',
+            expr: 'mongodb_mongos_sharding_databases_total{type="partitioned", %(queriesSelector)s}',
             legendCustomTemplate: 'Sharded DBs',
           },
         },
@@ -46,7 +49,7 @@ function(this)
         aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_sharding_databases_total{%(queriesSelector)s, type="unpartitioned"}',
+            expr: 'mongodb_mongos_sharding_databases_total{type="unpartitioned", %(queriesSelector)s}',
             legendCustomTemplate: 'Unsharded DBs',
           },
         },
@@ -124,9 +127,9 @@ function(this)
         aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_db_collections_total{%(queriesSelector)s, db!~"admin|config"}',
-            legendCustomTemplate: '{{db}} | {{shard}}',
+            expr: 'mongodb_mongos_db_collections_total{db!~"admin|config", %(queriesSelector)s}',
             aggKeepLabels: ['db', 'shard'],
+            legendCustomTemplate: '{{db}} | {{shard}}',
           },
         },
       },
@@ -138,7 +141,7 @@ function(this)
         aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_db_data_size_bytes{%(queriesSelector)s, db!~"admin|config"}',
+            expr: 'mongodb_mongos_db_data_size_bytes{db!~"admin|config", %(queriesSelector)s}',
             aggKeepLabels: ['db', 'shard'],
           },
         },
@@ -147,15 +150,14 @@ function(this)
       shardServicesQps: {
         name: 'Shard services QPS',
         description: 'Queries per second for shard services.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: |||
-              sum by (rs_nm) (
-                irate(mongodb_op_counters_total{%(queriesSelector)s, cl_role="shardsvr", rs_nm=~"$shard", type!="command"}[$__rate_interval])
-              )
-            |||,
+            expr: 'mongodb_op_counters_total{cl_role="shardsvr", rs_nm=~"$shard", type!="command", %(queriesSelector)s}',
+            rangeFunction: 'irate',
+            aggKeepLabels: ['rs_nm'],
             legendCustomTemplate: '{{rs_nm}}',
           },
         },
@@ -163,32 +165,30 @@ function(this)
       configServicesQps: {
         name: 'Config services QPS',
         description: 'Queries per second for config services.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: |||
-              sum by (service_name) (
-                irate(mongodb_op_counters_total{%(queriesSelector)s, cl_role="configsvr", type!="command"}[$__rate_interval])
-              )
-            |||,
-            legendCustomTemplate: '{{service_name}}',
+            expr: 'mongodb_op_counters_total{cl_role="configsvr", type!="command", %(queriesSelector)s}',
+            rangeFunction: 'irate',
+            aggKeepLabels: this.instanceLabels,
+            legendCustomTemplate: instanceLegend,
           },
         },
       },
       mongosServicesQps: {
         name: 'Mongos services QPS',
         description: 'Queries per second for mongos services.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: |||
-              sum by (service_name) (
-                irate(mongodb_op_counters_total{%(queriesSelector)s, cl_role="mongos", type!="command"}[$__rate_interval])
-              )
-            |||,
-            legendCustomTemplate: '{{service_name}}',
+            expr: 'mongodb_op_counters_total{cl_role="mongos", type!="command", %(queriesSelector)s}',
+            rangeFunction: 'irate',
+            aggKeepLabels: this.instanceLabels,
+            legendCustomTemplate: instanceLegend,
           },
         },
       },
@@ -200,9 +200,9 @@ function(this)
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_sharding_shard_chunks_total{%(queriesSelector)s, db!~"admin|config"}',
-            legendCustomTemplate: '{{shard}}',
+            expr: 'mongodb_mongos_sharding_shard_chunks_total{db!~"admin|config", %(queriesSelector)s}',
             aggKeepLabels: ['shard', 'db'],
+            legendCustomTemplate: '{{shard}}',
           },
         },
       },
@@ -213,7 +213,7 @@ function(this)
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: 'irate(mongodb_mongos_sharding_shard_chunks_total{%(queriesSelector)s}[$__rate_interval])',
+            expr: 'irate(mongodb_mongos_sharding_shard_chunks_total{%(queriesSelector)s}[%(interval)s])',
             legendCustomTemplate: '{{shard}}',
           },
         },
@@ -225,7 +225,7 @@ function(this)
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: 'irate(mongodb_mongos_sharding_changelog_10min_total{%(queriesSelector)s, event=~".*split.*"}[$__rate_interval])',
+            expr: 'irate(mongodb_mongos_sharding_changelog_10min_total{event=~".*split.*", %(queriesSelector)s}[%(interval)s])',
             legendCustomTemplate: '{{event}}',
           },
         },
@@ -237,7 +237,7 @@ function(this)
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: 'irate(mongodb_mongos_sharding_changelog_10min_total{%(queriesSelector)s, event=~".*moveChunk.*"}[$__rate_interval])',
+            expr: 'irate(mongodb_mongos_sharding_changelog_10min_total{event=~".*moveChunk.*", %(queriesSelector)s}[%(interval)s])',
             legendCustomTemplate: '{{event}}',
           },
         },
@@ -250,9 +250,9 @@ function(this)
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_db_indexes_total{%(queriesSelector)s, db!~"admin|config"}',
-            legendCustomTemplate: '{{db}} | {{shard}}',
+            expr: 'mongodb_mongos_db_indexes_total{db!~"admin|config", %(queriesSelector)s}',
             aggKeepLabels: ['db', 'shard'],
+            legendCustomTemplate: '{{db}} | {{shard}}',
           },
         },
       },
@@ -263,7 +263,7 @@ function(this)
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: 'irate(mongodb_mongos_db_indexes_total{%(queriesSelector)s, db!~"admin|config"}[$__rate_interval])',
+            expr: 'irate(mongodb_mongos_db_indexes_total{db!~"admin|config", %(queriesSelector)s}[%(interval)s])',
             legendCustomTemplate: '{{shard}}-{{db}}',
           },
         },
@@ -275,9 +275,9 @@ function(this)
         unit: 'bytes',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongos_db_index_size_bytes{%(queriesSelector)s, db!~"admin|config"}',
-            legendCustomTemplate: '{{db}} | {{shard}}',
+            expr: 'mongodb_mongos_db_index_size_bytes{db!~"admin|config", %(queriesSelector)s}',
             aggKeepLabels: ['db', 'shard'],
+            legendCustomTemplate: '{{db}} | {{shard}}',
           },
         },
       },
@@ -288,7 +288,7 @@ function(this)
         unit: 'Bps',
         sources: {
           percona_mongodb: {
-            expr: 'rate(mongodb_mongos_db_index_size_bytes{%(queriesSelector)s, db!~"admin|config"}[$__rate_interval])',
+            expr: 'rate(mongodb_mongos_db_index_size_bytes{db!~"admin|config", %(queriesSelector)s}[%(interval)s])',
             legendCustomTemplate: '{{shard}}-{{db}}',
           },
         },
@@ -299,10 +299,12 @@ function(this)
         description: 'Current number of connections per instance.',
         type: 'raw',
         unit: 'short',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: 'sum by (service_name) (max_over_time(mongodb_connections{%(queriesSelector)s, state="current"}[$__rate_interval]))',
-            legendCustomTemplate: '{{service_name}}',
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_connections{state="current", %(queriesSelector)s}[%(interval)s]))',
+            aggKeepLabels: this.instanceLabels,
+            legendCustomTemplate: instanceLegend,
           },
         },
       },
@@ -311,10 +313,12 @@ function(this)
         description: 'Available connections per instance.',
         type: 'raw',
         unit: 'short',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: 'sum by (service_name) (max_over_time(mongodb_connections{%(queriesSelector)s, state="available"}[$__rate_interval]))',
-            legendCustomTemplate: '{{service_name}}',
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_connections{state="available", %(queriesSelector)s}[%(interval)s]))',
+            aggKeepLabels: this.instanceLabels,
+            legendCustomTemplate: instanceLegend,
           },
         },
       },
@@ -323,18 +327,19 @@ function(this)
         description: 'Current connections aggregated per shard.',
         type: 'raw',
         unit: 'short',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
+            // Raw: joins each node to its replica set through the node's state series.
             expr: |||
-              sum by (set) (
-                avg by (service_name, set) (mongodb_connections{%(queriesSelector)s, state="current"})
-                * on (service_name) group_right
-                avg by (service_name, set) (
-                  mongodb_mongod_replset_my_state{%(queriesSelector)s}
-                  / mongodb_mongod_replset_my_state{%(queriesSelector)s}
-                )
+              %%(aggFunction)s by (%%(agg)s) (
+                avg by (%(instanceAgg)s) (mongodb_connections{state="current", %%(queriesSelector)s})
+                * on (%(instanceAgg)s) group_right
+                mongodb_mongod_replset_my_state{%%(queriesSelector)s}
+                / mongodb_mongod_replset_my_state{%%(queriesSelector)s}
               )
-            |||,
+            ||| % { instanceAgg: instanceAgg },
+            aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },
         },
@@ -345,18 +350,19 @@ function(this)
         description: 'Operations per second aggregated by shard.',
         type: 'raw',
         unit: 'ops',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
+            // Raw: joins each node to its replica set through the node's state series.
             expr: |||
-              sum by (set) (
-                sum by (instance) (
-                  irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-                )
-                * on (instance) group_right
-                mongodb_mongod_replset_my_state{%(queriesSelector)s}
-                / mongodb_mongod_replset_my_state{%(queriesSelector)s}
+              %%(aggFunction)s by (%%(agg)s) (
+                sum by (%(instanceAgg)s) (irate(mongodb_op_counters_total{type!="command", %%(queriesSelector)s}[%%(interval)s]))
+                * on (%(instanceAgg)s) group_right
+                mongodb_mongod_replset_my_state{%%(queriesSelector)s}
+                / mongodb_mongod_replset_my_state{%%(queriesSelector)s}
               )
-            |||,
+            ||| % { instanceAgg: instanceAgg },
+            aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },
         },
@@ -364,11 +370,14 @@ function(this)
       opsByType: {
         name: 'Operations by type',
         description: 'Operations per second by type across the cluster.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: 'sum by (type) (irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval]))',
+            expr: 'mongodb_op_counters_total{type!="command", %(queriesSelector)s}',
+            rangeFunction: 'irate',
+            aggKeepLabels: ['type'],
             legendCustomTemplate: '{{type}}',
           },
         },
@@ -378,13 +387,19 @@ function(this)
         description: 'Operations per second by type for the selected instance. Series that stay at zero over the range are hidden.',
         type: 'raw',
         unit: 'ops',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
             expr: |||
-              sum by (type) (irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command", service_name=~"$service_name"}[$__rate_interval]))
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_op_counters_total{type!="command", service_name=~"$service_name", %(queriesSelector)s}[%(interval)s])
+              )
               and
-              sum by (type) (increase(mongodb_op_counters_total{%(queriesSelector)s, type!="command", service_name=~"$service_name"}[$__range])) > 0
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_op_counters_total{type!="command", service_name=~"$service_name", %(queriesSelector)s}[$__range])
+              ) > 0
             |||,
+            aggKeepLabels: ['type'],
             legendCustomTemplate: '{{type}}',
           },
         },
@@ -395,18 +410,19 @@ function(this)
         description: 'Total cursors aggregated by shard.',
         type: 'raw',
         unit: 'short',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
+            // Raw: joins each node to its replica set through the node's state series.
             expr: |||
-              sum by (set) (
-                sum by (service_name) (
-                  mongodb_mongod_metrics_cursor_open{%(queriesSelector)s, state="total"}
-                )
-                * on (service_name) group_right
-                mongodb_mongod_replset_my_state{%(queriesSelector)s}
-                / mongodb_mongod_replset_my_state{%(queriesSelector)s}
+              %%(aggFunction)s by (%%(agg)s) (
+                sum by (%(instanceAgg)s) (mongodb_mongod_metrics_cursor_open{state="total", %%(queriesSelector)s})
+                * on (%(instanceAgg)s) group_right
+                mongodb_mongod_replset_my_state{%%(queriesSelector)s}
+                / mongodb_mongod_replset_my_state{%%(queriesSelector)s}
               )
-            |||,
+            ||| % { instanceAgg: instanceAgg },
+            aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },
         },
@@ -416,13 +432,10 @@ function(this)
         description: 'Total number of open cursors across the cluster.',
         type: 'raw',
         unit: 'short',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: |||
-              sum(
-                max_over_time(mongodb_mongod_metrics_cursor_open{%(queriesSelector)s, state="total"}[$__rate_interval])
-              )
-            |||,
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_metrics_cursor_open{state="total", %(queriesSelector)s}[%(interval)s]))',
             legendCustomTemplate: 'Cursors',
           },
         },
@@ -432,14 +445,12 @@ function(this)
         description: 'Total cursors per instance.',
         type: 'raw',
         unit: 'short',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: |||
-              sum by (service_name) (
-                max_over_time(mongodb_mongod_metrics_cursor_open{%(queriesSelector)s, state="total"}[$__rate_interval])
-              )
-            |||,
-            legendCustomTemplate: '{{service_name}}',
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_metrics_cursor_open{state="total", %(queriesSelector)s}[%(interval)s]))',
+            aggKeepLabels: this.instanceLabels,
+            legendCustomTemplate: instanceLegend,
           },
         },
       },
@@ -449,9 +460,11 @@ function(this)
         description: 'Maximum replication lag per replica set.',
         type: 'raw',
         unit: 's',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'max by (set) (max(max_over_time(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}[$__rate_interval]) > 0) by (service_name, set))',
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}[%(interval)s]) > 0)',
+            aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },
         },
@@ -461,19 +474,19 @@ function(this)
         description: 'Oplog time window per replica set.',
         type: 'raw',
         unit: 's',
+        aggFunction: 'max',
         sources: {
           percona_mongodb: {
+            // Raw: joins each node to its replica set through the node's state series.
             expr: |||
-              max by (set) (
-                max by (service_name) (
-                  mongodb_mongod_replset_oplog_head_timestamp{%(queriesSelector)s}
-                  - mongodb_mongod_replset_oplog_tail_timestamp{%(queriesSelector)s}
-                )
-                * on (service_name) group_right
-                mongodb_mongod_replset_my_state{%(queriesSelector)s}
-                / mongodb_mongod_replset_my_state{%(queriesSelector)s}
+              %%(aggFunction)s by (%%(agg)s) (
+                max by (%(instanceAgg)s) (mongodb_mongod_replset_oplog_head_timestamp{%%(queriesSelector)s} - mongodb_mongod_replset_oplog_tail_timestamp{%%(queriesSelector)s})
+                * on (%(instanceAgg)s) group_right
+                mongodb_mongod_replset_my_state{%%(queriesSelector)s}
+                / mongodb_mongod_replset_my_state{%%(queriesSelector)s}
               )
-            |||,
+            ||| % { instanceAgg: instanceAgg },
+            aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },
         },
