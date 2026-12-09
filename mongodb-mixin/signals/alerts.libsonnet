@@ -29,7 +29,7 @@ function(this)
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongod_replset_member_health{%(queriesSelector)s}',
+            expr: 'mongodb_rs_members_health{%(queriesSelector)s}',
           },
         },
       },
@@ -57,34 +57,34 @@ function(this)
       },
       cursorTimeouts: {
         name: 'Cursor timeouts',
-        description: 'Cursor timeouts over the last 1 minute.',
+        description: 'Cursor timeouts per minute, averaged over the alert window.',
         type: 'raw',
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'increase(mongodb_mongod_metrics_cursor_timed_out_total{%(queriesSelector)s}[1m])',
+            expr: 'rate(mongodb_mongod_metrics_cursor_timed_out_total{%(queriesSelector)s}[%(interval)s]) * 60',
           },
         },
       },
       readQueueDelta: {
         name: 'Read queue delta',
-        description: 'Change in reader queue depth over the last 1 minute.',
+        description: 'Change in reader queue depth over the alert window.',
         type: 'raw',
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'delta(mongodb_mongod_global_lock_current_queue{type="reader", %(queriesSelector)s}[1m])',
+            expr: 'delta(mongodb_mongod_global_lock_current_queue{type="reader", %(queriesSelector)s}[%(interval)s])',
           },
         },
       },
       writeQueueDelta: {
         name: 'Write queue delta',
-        description: 'Change in writer queue depth over the last 1 minute.',
+        description: 'Change in writer queue depth over the alert window.',
         type: 'raw',
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'delta(mongodb_mongod_global_lock_current_queue{type="writer", %(queriesSelector)s}[1m])',
+            expr: 'delta(mongodb_mongod_global_lock_current_queue{type="writer", %(queriesSelector)s}[%(interval)s])',
           },
         },
       },
@@ -96,12 +96,13 @@ function(this)
         aggLevel: 'group',
         sources: {
           percona_mongodb: {
+            // The oplog timestamps are in seconds and the members' optime dates in milliseconds.
             expr: |||
-              %(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_oplog_tail_timestamp{%(queriesSelector)s} - mongodb_mongod_replset_oplog_head_timestamp{%(queriesSelector)s})
+              %(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_oplog_head_timestamp{%(queriesSelector)s} - mongodb_mongod_replset_oplog_tail_timestamp{%(queriesSelector)s})
               - (
-                %(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_member_optime_date{state="PRIMARY", %(queriesSelector)s})
-                - %(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_member_optime_date{state="SECONDARY", %(queriesSelector)s})
-              )
+                %(aggFunction)s by (%(agg)s) (mongodb_rs_members_optimeDate{member_state="PRIMARY", %(queriesSelector)s})
+                - %(aggFunction)s by (%(agg)s) (mongodb_rs_members_optimeDate{member_state="SECONDARY", %(queriesSelector)s})
+              ) / 1000
             |||,
           },
         },
@@ -117,21 +118,6 @@ function(this)
             expr: |||
               100 * sum by (%(agg)s) (mongodb_connections{state="current", %(queriesSelector)s})
               / sum by (%(agg)s) (mongodb_connections{state=~"current|available", %(queriesSelector)s})
-            |||,
-          },
-        },
-      },
-      virtualMemoryRatio: {
-        name: 'Virtual to mapped memory ratio',
-        description: 'Virtual memory divided by mapped memory.',
-        type: 'raw',
-        unit: 'none',
-        aggLevel: 'instance',
-        sources: {
-          percona_mongodb: {
-            expr: |||
-              sum by (%(agg)s) (mongodb_memory{type="virtual", %(queriesSelector)s})
-              / sum by (%(agg)s) (mongodb_memory{type="mapped", %(queriesSelector)s})
             |||,
           },
         },

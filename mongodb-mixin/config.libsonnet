@@ -27,9 +27,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   // Alerts configuration
   alertsCriticalReplicationLag: 60,  // seconds
   alertsWarningCursorsOpen: 10000,  // count
-  alertsWarningCursorsTimeouts: 100,  // count per 1m
+  alertsWarningCursorsTimeouts: 100,  // count per minute
   alertsWarningConnectionUtilization: 80,  // percent
-  alertsWarningVirtualMemoryRatio: 3,  // ratio
 
   // Signals configuration
   signals+: {

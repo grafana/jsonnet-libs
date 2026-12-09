@@ -20,10 +20,11 @@
           {
             alert: 'MongodbReplicaMemberUnhealthy',
             expr: '(%s) == 0' % signals.replicaMemberHealth.asRuleExpression(),
+            'for': '5m',
             labels: { severity: 'critical' },
             annotations: {
               summary: 'MongoDB replica member is unhealthy.',
-              description: 'MongoDB replica member is unhealthy (instance {{ $labels.%s }}).' % instanceLabel,
+              description: 'MongoDB replica set member {{ $labels.member_idx }} is unhealthy, as reported by {{ $labels.%s }}.' % instanceLabel,
             },
           },
           {
@@ -48,8 +49,8 @@
             'for': '5m',
             labels: { severity: 'critical' },
             annotations: {
-              summary: 'MongoDB replication headroom is exceeding the threshold.',
-              description: 'MongoDB replication headroom is <= 0 for {{ $labels.%s }}.' % groupLabel,
+              summary: 'MongoDB replication headroom has run out.',
+              description: 'The oplog window in {{ $labels.%s }} is shorter than the time its secondaries are behind the primary.' % groupLabel,
             },
           },
           {
@@ -78,7 +79,10 @@
             labels: { severity: 'warning' },
             annotations: {
               summary: 'MongoDB cursors timeouts are exceeding the threshold.',
-              description: 'Too many cursors are timing out on {{ $labels.%s }}.' % instanceLabel,
+              description: 'More than %s cursors a minute are timing out on {{ $labels.%s }}.' % [
+                this.config.alertsWarningCursorsTimeouts,
+                instanceLabel,
+              ],
             },
           },
           {
@@ -98,26 +102,13 @@
             },
           },
           {
-            alert: 'MongodbVirtualMemoryUsage',
-            expr: '(%s) > %s' % [
-              signals.virtualMemoryRatio.asRuleExpression(),
-              this.config.alertsWarningVirtualMemoryRatio,
-            ],
-            'for': '5m',
-            labels: { severity: 'warning' },
-            annotations: {
-              summary: 'MongoDB high memory usage.',
-              description: 'MongoDB virtual memory usage is too high on {{ $labels.%s }}.' % instanceLabel,
-            },
-          },
-          {
             alert: 'MongodbReadRequestsQueueingUp',
             expr: '(%s) > 0' % signals.readQueueDelta.asRuleExpression(),
             'for': '5m',
             labels: { severity: 'warning' },
             annotations: {
-              summary: 'MongoDB read requests are queuing up.',
-              description: 'MongoDB requests are queuing up on {{ $labels.%s }}.' % instanceLabel,
+              summary: 'MongoDB read requests are queueing up.',
+              description: 'MongoDB read requests are queueing up on {{ $labels.%s }}.' % instanceLabel,
             },
           },
           {
