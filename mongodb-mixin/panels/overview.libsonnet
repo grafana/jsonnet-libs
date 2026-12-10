@@ -125,7 +125,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     overviewReplicationLagByInstance:
       signals.overview.replicationLagByInstance.asTimeSeries('Replication lag by instance')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Replication lag per instance.')
+      + g.panel.timeSeries.panelOptions.withDescription('Replication lag of each secondary. A primary has no series.')
       + withTableLegend
       + g.panel.timeSeries.standardOptions.withUnit('s'),
   },

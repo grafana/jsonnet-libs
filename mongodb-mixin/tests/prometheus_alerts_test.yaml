@@ -44,8 +44,15 @@ tests:
 - name: MongodbReplicationLag
   interval: 1m
   input_series:
-  - series: mongodb_mongod_replset_member_replication_lag{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",set="rs0",name="mongo-2:27017",state="SECONDARY"}
+  # mongo-2 is behind. Every node of the replica set reports it, and only mongo-2's own report alerts.
+  - series: mongodb_mongod_replset_member_replication_lag{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",set="rs0",name="mongo-2:27017",state="SECONDARY",self="0"}
     values: 0 120x10
+  - series: mongodb_mongod_replset_member_replication_lag{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-2",set="rs0",name="mongo-2:27017",state="SECONDARY",self="1"}
+    values: 0 120x10
+  - series: mongodb_mongod_replset_member_replication_lag{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-3",set="rs0",name="mongo-2:27017",state="SECONDARY",self="0"}
+    values: 0 120x10
+  - series: mongodb_mongod_replset_member_replication_lag{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-3",set="rs0",name="mongo-3:27017",state="SECONDARY",self="1"}
+    values: 0x10
   alert_rule_test:
   - eval_time: 6m
     alertname: MongodbReplicationLag
@@ -54,14 +61,15 @@ tests:
         job: integrations/mongodb
         mongodb_cluster: prod
         service_name: Shard
-        instance: mongo-1
+        instance: mongo-2
         set: rs0
         name: 'mongo-2:27017'
         state: SECONDARY
+        self: '1'
         severity: critical
       exp_annotations:
         summary: MongoDB replication lag is exceeding the threshold.
-        description: 'MongoDB replication lag is more than 60s (instance mongo-1).'
+        description: 'MongoDB replication lag is more than 60s (instance mongo-2).'
 - name: MongodbReplicationHeadroom
   interval: 1m
   input_series:

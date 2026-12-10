@@ -40,7 +40,8 @@ function(this)
         unit: 's',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongod_replset_member_replication_lag{state="SECONDARY", %(queriesSelector)s}',
+            // Every node reports the lag of each secondary in its replica set. self="1" keeps a node's report on itself.
+            expr: 'mongodb_mongod_replset_member_replication_lag{state="SECONDARY", self="1", %(queriesSelector)s}',
           },
         },
       },
