@@ -50,7 +50,7 @@
             labels: { severity: 'critical' },
             annotations: {
               summary: 'MongoDB replication headroom has run out.',
-              description: 'The oplog window in {{ $labels.%s }} is shorter than the time its secondaries are behind the primary.' % groupLabel,
+              description: 'The oplog window of replica set {{ $labels.set }} in {{ $labels.%s }} is shorter than the time its furthest-behind secondary is behind the primary.' % groupLabel,
             },
           },
           {

@@ -1,4 +1,5 @@
 function(this)
+  local instanceAgg = std.join(',', this.groupLabels + this.instanceLabels);
   {
     filteringSelector: this.filteringSelector,
     groupLabels: this.groupLabels,
@@ -91,20 +92,28 @@ function(this)
       },
       replicationHeadroom: {
         name: 'Replication headroom',
-        description: 'The oplog window less the time the secondaries are behind the primary.',
+        description: 'The oplog window of a replica set less the time its furthest-behind secondary is behind the primary.',
         type: 'raw',
         unit: 's',
         aggLevel: 'group',
         sources: {
           percona_mongodb: {
+            // Raw: subtracts each node's view of the lag from its oplog window, then joins the node to its replica set through the node's state series.
             // The oplog timestamps are in seconds and the members' optime dates in milliseconds.
             expr: |||
-              %(aggFunction)s by (%(agg)s) (mongodb_mongod_replset_oplog_head_timestamp{%(queriesSelector)s} - mongodb_mongod_replset_oplog_tail_timestamp{%(queriesSelector)s})
-              - (
-                %(aggFunction)s by (%(agg)s) (mongodb_rs_members_optimeDate{member_state="PRIMARY", %(queriesSelector)s})
-                - %(aggFunction)s by (%(agg)s) (mongodb_rs_members_optimeDate{member_state="SECONDARY", %(queriesSelector)s})
-              ) / 1000
-            |||,
+              %%(aggFunction)s by (%%(agg)s) (
+                (
+                  (mongodb_mongod_replset_oplog_head_timestamp{%%(queriesSelector)s} - mongodb_mongod_replset_oplog_tail_timestamp{%%(queriesSelector)s})
+                  - on (%(instanceAgg)s) (
+                    avg by (%(instanceAgg)s) (mongodb_rs_members_optimeDate{member_state="PRIMARY", %%(queriesSelector)s})
+                    - min by (%(instanceAgg)s) (mongodb_rs_members_optimeDate{member_state="SECONDARY", %%(queriesSelector)s})
+                  ) / 1000
+                )
+                * on (%(instanceAgg)s) group_left (set)
+                group by (%(instanceAgg)s, set) (mongodb_mongod_replset_my_state{%%(queriesSelector)s})
+              )
+            ||| % { instanceAgg: instanceAgg },
+            aggKeepLabels: ['set'],
           },
         },
       },
