@@ -49,6 +49,32 @@ tests:
         summary: A high share of requests to an application return 5xx errors.
         description: 20.0% of requests returned 5xx errors over the last 5m on web1 - CritPool, which is above the threshold of 10%.
 
+- name: A pool with little traffic doesn't fire on a high share of a few 5xx errors
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web1",app="QuietPool",pid="3001"}
+    values: 0+3x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web1",app="QuietPool",pid="3001",status_code="500"}
+    values: 0 0 0 1 1 1 2 2 2 3 3 3 4 4 4 5 5 5 6 6 6
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIIS5xxRequestErrors
+    exp_alerts: []
+
+- name: A pool with little traffic doesn't fire on a high share of a few queue rejections
+  interval: 1m
+  input_series:
+  - series: windows_iis_http_requests_arrival_rate{job="integrations/windows_exporter",instance="web1",site="QuietPool"}
+    values: 0+3x20
+  - series: windows_iis_http_request_total_rejected_request{job="integrations/windows_exporter",instance="web1",site="QuietPool"}
+    values: 0 0 0 1 1 1 2 2 2 3 3 3 4 4 4 5 5 5 6 6 6
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="QuietPool",state="Running"}
+    values: 1x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISHighQueueRejectionRate
+    exp_alerts: []
+
 - name: WebSocket success rate is a ratio of sums and ignores pools with no WebSocket traffic
   interval: 1m
   input_series:

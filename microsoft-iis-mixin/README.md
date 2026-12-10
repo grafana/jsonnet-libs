@@ -23,11 +23,11 @@ The rule group is named `<uid>-alerts`.
 
 | Alert | Severity | Fires when |
 |---|---|---|
-| `MicrosoftIIS5xxRequestErrors` | warning / critical | The share of an application pool's responses with a 5xx status code is above `alertsWarningHigh5xxErrorRate` / `alertsCriticalHigh5xxErrorRate` for 5m. |
+| `MicrosoftIIS5xxRequestErrors` | warning / critical | The share of an application pool's responses with a 5xx status code is above `alertsWarningHigh5xxErrorRate` / `alertsCriticalHigh5xxErrorRate`, and the pool sent more than 5 of them in 5m, for 5m. |
 | `MicrosoftIISSuccessRateForWebsocket` | critical | The share of WebSocket connection attempts an application pool accepts is below `alertsCriticalLowWebsocketConnectionSuccessRate` for 5m. |
 | `MicrosoftIISThreadpoolUtilization` | critical | Busy IIS native threads in an application pool are above `alertsCriticalHighThreadPoolUtilization` of the pool maximum for 5m. |
 | `MicrosoftIISApplicationPoolDown` | critical | An application pool is not running while HTTP.sys rejects requests for it, for 5m. A pool stopped on purpose that gets no requests doesn't fire. |
-| `MicrosoftIISHighQueueRejectionRate` | warning / critical | The share of requests to a running application pool that its HTTP.sys queue rejects is above `alertsWarningHighQueueRejectionRate` / `alertsCriticalHighQueueRejectionRate` for 5m. |
+| `MicrosoftIISHighQueueRejectionRate` | warning / critical | The share of requests to a running application pool that its HTTP.sys queue rejects is above `alertsWarningHighQueueRejectionRate` / `alertsCriticalHighQueueRejectionRate`, and the queue rejected more than 5 requests in 5m, for 5m. |
 | `MicrosoftIISWorkerProcessFailures` | warning | More than `alertsWarningHighWorkerProcessFailures` worker processes of an application pool fail in 5m, for 5m. |
 
 ## Import as a library

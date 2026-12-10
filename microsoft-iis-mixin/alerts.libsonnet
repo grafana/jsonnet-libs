@@ -6,13 +6,16 @@
     // HTTP.sys rejects every request to a pool that is not running. MicrosoftIISApplicationPoolDown alerts on that pool.
     // The queue rejection alerts leave it out.
     local unlessNotRunning(expr) = '(%s) unless on (%s) (%s)' % [expr, poolLabels, notRunning],
+    // A share alone pages on one or two errors in a pool with little traffic.
+    // The share alerts also need more than 5 errors or rejections in 5m, the threshold of the 5xx count alert they replaced.
+    local withMinimumCount(expr, countSignal) = '(%s) and on (%s) ((%s) > 5)' % [expr, poolLabels, countSignal.asRuleExpression()],
     groups: [
       {
         name: this.config.uid + '-alerts',
         rules: [
           {
             alert: 'MicrosoftIIS5xxRequestErrors',
-            expr: '(%s) > %s' % [signals.errorRate5xx.asRuleExpression(), this.config.alertsWarningHigh5xxErrorRate],
+            expr: withMinimumCount('(%s) > %s' % [signals.errorRate5xx.asRuleExpression(), this.config.alertsWarningHigh5xxErrorRate], signals.errors5xx),
             'for': '5m',
             labels: {
               severity: 'warning',
@@ -27,7 +30,7 @@
           },
           {
             alert: 'MicrosoftIIS5xxRequestErrors',
-            expr: '(%s) > %s' % [signals.errorRate5xx.asRuleExpression(), this.config.alertsCriticalHigh5xxErrorRate],
+            expr: withMinimumCount('(%s) > %s' % [signals.errorRate5xx.asRuleExpression(), this.config.alertsCriticalHigh5xxErrorRate], signals.errors5xx),
             'for': '5m',
             labels: {
               severity: 'critical',
@@ -90,7 +93,7 @@
           },
           {
             alert: 'MicrosoftIISHighQueueRejectionRate',
-            expr: unlessNotRunning('(%s) > %s' % [signals.requestQueueRejectionRate.asRuleExpression(), this.config.alertsWarningHighQueueRejectionRate]),
+            expr: unlessNotRunning(withMinimumCount('(%s) > %s' % [signals.requestQueueRejectionRate.asRuleExpression(), this.config.alertsWarningHighQueueRejectionRate], signals.requestQueueRejectionCount)),
             'for': '5m',
             labels: {
               severity: 'warning',
@@ -105,7 +108,7 @@
           },
           {
             alert: 'MicrosoftIISHighQueueRejectionRate',
-            expr: unlessNotRunning('(%s) > %s' % [signals.requestQueueRejectionRate.asRuleExpression(), this.config.alertsCriticalHighQueueRejectionRate]),
+            expr: unlessNotRunning(withMinimumCount('(%s) > %s' % [signals.requestQueueRejectionRate.asRuleExpression(), this.config.alertsCriticalHighQueueRejectionRate], signals.requestQueueRejectionCount)),
             'for': '5m',
             labels: {
               severity: 'critical',

@@ -83,6 +83,19 @@ function(this)
         },
       },
 
+      // Raw: the 5xx alerts need a count of errors over their window. A counter signal would give a rate per second.
+      errors5xx: {
+        name: '5xx errors',
+        type: 'raw',
+        description: 'Responses from each application pool with the status code 500 over the interval.',
+        unit: 'short',
+        sources: {
+          prometheus: {
+            expr: 'sum by (%(agg)s) (increase(windows_iis_worker_request_errors_total{status_code=~"5..", %(queriesSelector)s}[%(interval)s]))',
+          },
+        },
+      },
+
       // HTTP.sys request queue signals. HTTP.sys keeps one queue for each application pool.
       requestQueueSize: {
         name: 'Request queue size',
@@ -159,6 +172,22 @@ function(this)
               pre032Queue('rate(windows_iis_http_request_total_rejected_request{site!="", %(queriesSelector)s}[%(interval)s])'),
               pre032Queue('rate(windows_iis_http_requests_arrival_rate{site!="", %(queriesSelector)s}[%(interval)s])'),
             ],
+          },
+        },
+      },
+
+      // Raw: the queue rejection alerts need a count of rejections over their window. A counter signal would give a rate per second.
+      requestQueueRejectionCount: {
+        name: 'Rejected requests count',
+        type: 'raw',
+        description: 'Requests that the HTTP.sys queue of each application pool rejected with a 503 over the interval.',
+        unit: 'short',
+        sources: {
+          prometheus: {
+            expr: 'sum by (%(agg)s) (increase(windows_iis_http_requests_rejected_total{%(queriesSelector)s}[%(interval)s]))',
+          },
+          prometheus_pre_0_32: {
+            expr: 'sum by (%(agg)s) (' + pre032Queue('increase(windows_iis_http_request_total_rejected_request{site!="", %(queriesSelector)s}[%(interval)s])') + ')',
           },
         },
       },

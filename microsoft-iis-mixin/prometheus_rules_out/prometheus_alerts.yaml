@@ -7,7 +7,7 @@ groups:
             runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
             summary: A high share of requests to an application return 5xx errors.
           expr: |-
-            ((
+            (((
               sum by (job,instance,app) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))
               /
               sum by (job,instance,app) (rate(windows_iis_worker_requests_total{}[5m]))
@@ -21,7 +21,7 @@ groups:
             /
             sum by (job,instance,app) (rate(windows_iis_worker_responses_total{}[5m]))
             * 100
-            ) > 5
+            ) > 5) and on (job,instance,app) ((sum by (job,instance,app) (increase(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))) > 5)
           for: 5m
           labels:
             severity: warning
@@ -31,7 +31,7 @@ groups:
             runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
             summary: A high share of requests to an application return 5xx errors.
           expr: |-
-            ((
+            (((
               sum by (job,instance,app) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))
               /
               sum by (job,instance,app) (rate(windows_iis_worker_requests_total{}[5m]))
@@ -45,7 +45,7 @@ groups:
             /
             sum by (job,instance,app) (rate(windows_iis_worker_responses_total{}[5m]))
             * 100
-            ) > 10
+            ) > 10) and on (job,instance,app) ((sum by (job,instance,app) (increase(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))) > 5)
           for: 5m
           labels:
             severity: critical
@@ -92,7 +92,7 @@ groups:
             runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
             summary: The request queue of an application pool rejects a high share of requests.
           expr: |-
-            ((sum by (job,instance,app) (label_replace(rate(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})
+            (((sum by (job,instance,app) (label_replace(rate(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})
             /
             (sum by (job,instance,app) (label_replace(rate(windows_iis_http_requests_arrival_rate{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{}) > 0)
             * 100
@@ -102,7 +102,9 @@ groups:
             /
             (sum by (job,instance,app) (rate(windows_iis_http_requests_arrived_total{}[5m])) > 0)
             * 100
-            ) > 5) unless on (job,instance,app) ((windows_iis_current_application_pool_state{state="Running"}) == 0)
+            ) > 5) and on (job,instance,app) ((sum by (job,instance,app) (increase(windows_iis_http_requests_rejected_total{}[5m]))
+            or
+            sum by (job,instance,app) (label_replace(increase(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})) > 5)) unless on (job,instance,app) ((windows_iis_current_application_pool_state{state="Running"}) == 0)
           for: 5m
           labels:
             severity: warning
@@ -112,7 +114,7 @@ groups:
             runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
             summary: The request queue of an application pool rejects a high share of requests.
           expr: |-
-            ((sum by (job,instance,app) (label_replace(rate(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})
+            (((sum by (job,instance,app) (label_replace(rate(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})
             /
             (sum by (job,instance,app) (label_replace(rate(windows_iis_http_requests_arrival_rate{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{}) > 0)
             * 100
@@ -122,7 +124,9 @@ groups:
             /
             (sum by (job,instance,app) (rate(windows_iis_http_requests_arrived_total{}[5m])) > 0)
             * 100
-            ) > 10) unless on (job,instance,app) ((windows_iis_current_application_pool_state{state="Running"}) == 0)
+            ) > 10) and on (job,instance,app) ((sum by (job,instance,app) (increase(windows_iis_http_requests_rejected_total{}[5m]))
+            or
+            sum by (job,instance,app) (label_replace(increase(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})) > 5)) unless on (job,instance,app) ((windows_iis_current_application_pool_state{state="Running"}) == 0)
           for: 5m
           labels:
             severity: critical
