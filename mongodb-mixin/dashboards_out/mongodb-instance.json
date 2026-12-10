@@ -1116,7 +1116,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "Query efficiency ratios (higher is better). Documents: fraction of scanned objects that were returned; Index: fraction of scanned objects reached via an index. Low values point to collection scans or missing indexes.",
+            "description": "Query efficiency ratios (higher is better). Documents: fraction of scanned objects that were returned; Index: index keys scanned for each scanned object, which is above 100% when queries scan more index keys than documents, as with multikey indexes and covered queries. Low values point to collection scans or missing indexes.",
             "fieldConfig": {
                "defaults": {
                   "color": {

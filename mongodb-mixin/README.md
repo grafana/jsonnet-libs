@@ -18,8 +18,8 @@ The cluster dashboard needs the metrics of a `mongos` node. The replica set dash
 |---|---|---|
 | `MongodbDown` | critical | a node reports `mongodb_up` as 0 for 5m |
 | `MongodbReplicaMemberUnhealthy` | critical | a node reports a replica set member as unhealthy for 5m |
-| `MongodbReplicationLag` | critical | a secondary is more than `alertsCriticalReplicationLag` seconds behind for 5m |
-| `MongodbReplicationHeadroom` | critical | the oplog window of a cluster is shorter than the time its secondaries are behind the primary for 5m |
+| `MongodbReplicationLag` | critical | a secondary reports itself more than `alertsCriticalReplicationLag` seconds behind for 5m |
+| `MongodbReplicationHeadroom` | critical | the oplog window of a replica set is shorter than the time its furthest-behind secondary is behind the primary for 5m |
 | `MongodbNumberCursorsOpen` | warning | a node has more than `alertsWarningCursorsOpen` open cursors for 2m |
 | `MongodbCursorsTimeouts` | warning | more than `alertsWarningCursorsTimeouts` cursors a minute time out on a node for 2m |
 | `MongodbTooManyConnections` | warning | a node uses more than `alertsWarningConnectionUtilization` percent of its connections for 2m |
@@ -56,8 +56,17 @@ local lib = import 'mongodb-mixin/main.libsonnet';
 | `dashboardTags` | `['mongodb', 'mongodb-mixin']` | |
 | `dashboardPeriod` | `'now-1h'` | |
 | `dashboardRefresh` | `'1m'` | |
+| `dashboardTimezone` | `''` | Dashboard time zone. Empty uses the Grafana default. |
+| `customAllValue` | `'.+'` | What the All option of each dashboard variable matches. `.+` leaves out series that do not have the label. |
+| `metricsSource` | `['percona_mongodb']` | Metrics sources to build queries for. |
 | `enableLokiLogs` | `true` | Logs dashboard and the links to it. |
 | `extraLogLabels` | `['level']` | Labels shown as variables on the logs dashboard. |
+| `logsFilteringSelector` | `filteringSelector` | Static selector for log queries. |
+| `logsGroupLabels` | `groupLabels` | Labels that identify a cluster in logs. |
+| `logsInstanceLabels` | `instanceLabels` | Labels that identify a node in logs. |
+| `logsVolumeGroupBy` | `'level'` | Label the logs volume panel groups by. |
+| `showLogsVolume` | `true` | Logs volume panel on the logs dashboard. |
+| `logsExtraFilters` | `''` | LogQL pipeline stages added to the logs query. |
 | `alertsCriticalReplicationLag` | `60` | seconds |
 | `alertsWarningCursorsOpen` | `10000` | count |
 | `alertsWarningCursorsTimeouts` | `100` | count per minute |

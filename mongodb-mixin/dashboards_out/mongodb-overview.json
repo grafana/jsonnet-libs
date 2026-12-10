@@ -772,7 +772,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "Replication lag per instance.",
+            "description": "Replication lag of each secondary. A primary has no series.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -836,7 +836,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "max by (job,mongodb_cluster,service_name,instance) (\n  mongodb_mongod_replset_member_replication_lag{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}\n)",
+                  "expr": "max by (job,mongodb_cluster,service_name,instance) (\n  mongodb_mongod_replset_member_replication_lag{self=\"1\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}",

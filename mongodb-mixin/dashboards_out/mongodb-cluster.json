@@ -1872,7 +1872,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum by (job,mongodb_cluster,set) (\n  avg by (job,mongodb_cluster,service_name,instance) (mongodb_connections{state=\"current\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n  * on (job,mongodb_cluster,service_name,instance) group_right\n  mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}\n  / mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}\n)\n",
+                  "expr": "sum by (job,mongodb_cluster,set) (\n  avg by (job,mongodb_cluster,service_name,instance) (mongodb_connections{state=\"current\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n  * on (job,mongodb_cluster,service_name,instance) group_left (set)\n  group by (job,mongodb_cluster,service_name,instance, set) (mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n)\n",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{set}}",
@@ -1958,7 +1958,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum by (job,mongodb_cluster,set) (\n  sum by (job,mongodb_cluster,service_name,instance) (irate(mongodb_op_counters_total{type!=\"command\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}[$__rate_interval]))\n  * on (job,mongodb_cluster,service_name,instance) group_right\n  mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}\n  / mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}\n)\n",
+                  "expr": "sum by (job,mongodb_cluster,set) (\n  sum by (job,mongodb_cluster,service_name,instance) (irate(mongodb_op_counters_total{type!=\"command\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}[$__rate_interval]))\n  * on (job,mongodb_cluster,service_name,instance) group_left (set)\n  group by (job,mongodb_cluster,service_name,instance, set) (mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n)\n",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{set}}",
@@ -2194,7 +2194,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum by (job,mongodb_cluster,set) (\n  sum by (job,mongodb_cluster,service_name,instance) (mongodb_mongod_metrics_cursor_open{state=\"total\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n  * on (job,mongodb_cluster,service_name,instance) group_right\n  mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}\n  / mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}\n)\n",
+                  "expr": "sum by (job,mongodb_cluster,set) (\n  sum by (job,mongodb_cluster,service_name,instance) (mongodb_mongod_metrics_cursor_open{state=\"total\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n  * on (job,mongodb_cluster,service_name,instance) group_left (set)\n  group by (job,mongodb_cluster,service_name,instance, set) (mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n)\n",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{set}}",
@@ -2499,7 +2499,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "max by (job,mongodb_cluster,set) (\n  max by (job,mongodb_cluster,service_name,instance) (mongodb_mongod_replset_oplog_head_timestamp{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"} - mongodb_mongod_replset_oplog_tail_timestamp{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n  * on (job,mongodb_cluster,service_name,instance) group_right\n  mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}\n  / mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}\n)\n",
+                  "expr": "max by (job,mongodb_cluster,set) (\n  max by (job,mongodb_cluster,service_name,instance) (mongodb_mongod_replset_oplog_head_timestamp{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"} - mongodb_mongod_replset_oplog_tail_timestamp{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n  * on (job,mongodb_cluster,service_name,instance) group_left (set)\n  group by (job,mongodb_cluster,service_name,instance, set) (mongodb_mongod_replset_my_state{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"})\n)\n",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{set}}",

@@ -111,7 +111,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       signals.instance.queryEfficiencyDoc.asTimeSeries('Query efficiency')
       + signals.instance.queryEfficiencyIndex.asPanelMixin()
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Query efficiency ratios (higher is better). Documents: fraction of scanned objects that were returned; Index: fraction of scanned objects reached via an index. Low values point to collection scans or missing indexes.')
+      + g.panel.timeSeries.panelOptions.withDescription('Query efficiency ratios (higher is better). Documents: fraction of scanned objects that were returned; Index: index keys scanned for each scanned object, which is above 100% when queries scan more index keys than documents, as with multikey indexes and covered queries. Low values point to collection scans or missing indexes.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('percentunit')
       + g.panel.timeSeries.standardOptions.withMin(0),

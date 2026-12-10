@@ -292,7 +292,7 @@ function(this)
       },
       queryEfficiencyIndex: {
         name: 'Query efficiency - index',
-        description: 'Ratio of index keys scanned to scanned objects.',
+        description: 'Ratio of index keys scanned to scanned objects. It is above 100% when queries scan more index keys than documents, as with multikey indexes and covered queries.',
         type: 'raw',
         unit: 'percentunit',
         sources: {
