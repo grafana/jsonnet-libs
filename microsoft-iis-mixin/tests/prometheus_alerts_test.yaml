@@ -28,8 +28,8 @@ tests:
         app: WarnPool
       exp_annotations:
         runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
-        summary: A high share of requests to an application return 5xx errors.
-        description: 8.0% of requests returned 5xx errors over the last 5m on web1 - WarnPool, which is above the threshold of 5%.
+        summary: A high share of requests to an application return 500 errors.
+        description: 8.0% of requests returned 500 errors over the last 5m on web1 - WarnPool, which is above the threshold of 5%.
     - exp_labels:
         severity: warning
         job: integrations/windows_exporter
@@ -37,8 +37,8 @@ tests:
         app: CritPool
       exp_annotations:
         runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
-        summary: A high share of requests to an application return 5xx errors.
-        description: 20.0% of requests returned 5xx errors over the last 5m on web1 - CritPool, which is above the threshold of 5%.
+        summary: A high share of requests to an application return 500 errors.
+        description: 20.0% of requests returned 500 errors over the last 5m on web1 - CritPool, which is above the threshold of 5%.
     - exp_labels:
         severity: critical
         job: integrations/windows_exporter
@@ -46,8 +46,8 @@ tests:
         app: CritPool
       exp_annotations:
         runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
-        summary: A high share of requests to an application return 5xx errors.
-        description: 20.0% of requests returned 5xx errors over the last 5m on web1 - CritPool, which is above the threshold of 10%.
+        summary: A high share of requests to an application return 500 errors.
+        description: 20.0% of requests returned 500 errors over the last 5m on web1 - CritPool, which is above the threshold of 10%.
 
 - name: A pool with little traffic doesn't fire on a high share of a few 5xx errors
   interval: 1m
@@ -169,8 +169,8 @@ tests:
         app: DefaultAppPool
       exp_annotations:
         runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
-        summary: A high share of requests to an application return 5xx errors.
-        description: 8.0% of requests returned 5xx errors over the last 5m on web2 - DefaultAppPool, which is above the threshold of 5%.
+        summary: A high share of requests to an application return 500 errors.
+        description: 8.0% of requests returned 500 errors over the last 5m on web2 - DefaultAppPool, which is above the threshold of 5%.
 
 - name: On windows_exporter v0.32, worker process failures fire on the renamed metric
   interval: 1m

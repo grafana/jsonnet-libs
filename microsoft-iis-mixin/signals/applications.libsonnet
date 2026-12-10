@@ -57,7 +57,7 @@ function(this)
       errorRate5xx: {
         name: '5xx error rate',
         type: 'raw',
-        description: 'Share of responses from each application pool with a 5xx status code.',
+        description: 'Share of responses from each application pool with the status code 500. windows_exporter reports no other 5xx code.',
         unit: 'percent',
         sources: {
           prometheus: {

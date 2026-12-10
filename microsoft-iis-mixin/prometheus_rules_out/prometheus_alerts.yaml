@@ -3,9 +3,9 @@ groups:
       rules:
         - alert: MicrosoftIIS5xxRequestErrors
           annotations:
-            description: '{{ printf "%.1f" $value }}% of requests returned 5xx errors over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 5%.'
+            description: '{{ printf "%.1f" $value }}% of requests returned 500 errors over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 5%.'
             runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
-            summary: A high share of requests to an application return 5xx errors.
+            summary: A high share of requests to an application return 500 errors.
           expr: |-
             (((
               sum by (job,instance,app) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))
@@ -27,9 +27,9 @@ groups:
             severity: warning
         - alert: MicrosoftIIS5xxRequestErrors
           annotations:
-            description: '{{ printf "%.1f" $value }}% of requests returned 5xx errors over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 10%.'
+            description: '{{ printf "%.1f" $value }}% of requests returned 500 errors over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 10%.'
             runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
-            summary: A high share of requests to an application return 5xx errors.
+            summary: A high share of requests to an application return 500 errors.
           expr: |-
             (((
               sum by (job,instance,app) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))

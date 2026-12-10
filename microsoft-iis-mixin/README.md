@@ -23,7 +23,7 @@ The rule group is named `<uid>-alerts`.
 
 | Alert | Severity | Fires when |
 |---|---|---|
-| `MicrosoftIIS5xxRequestErrors` | warning / critical | The share of an application pool's responses with a 5xx status code is above `alertsWarningHigh5xxErrorRate` / `alertsCriticalHigh5xxErrorRate`, and the pool sent more than 5 of them in 5m, for 5m. |
+| `MicrosoftIIS5xxRequestErrors` | warning / critical | The share of an application pool's responses with the status code 500 is above `alertsWarningHigh5xxErrorRate` / `alertsCriticalHigh5xxErrorRate`, and the pool sent more than 5 of them in 5m, for 5m. windows_exporter reports no other 5xx code. |
 | `MicrosoftIISSuccessRateForWebsocket` | critical | The share of WebSocket connection attempts an application pool accepts is below `alertsCriticalLowWebsocketConnectionSuccessRate` for 5m. |
 | `MicrosoftIISThreadpoolUtilization` | critical | Busy IIS native threads in an application pool are above `alertsCriticalHighThreadPoolUtilization` of the pool maximum for 5m. |
 | `MicrosoftIISApplicationPoolDown` | critical | An application pool is not running while HTTP.sys rejects requests for it, for 5m. A pool stopped on purpose that gets no requests doesn't fire. |
@@ -77,7 +77,7 @@ local lib = import 'microsoft-iis-mixin/main.libsonnet';
 | `alertsWarningHighQueueRejectionRate` | `5` | % of requests that arrive at the queue. |
 | `alertsCriticalHighQueueRejectionRate` | `10` | % of requests that arrive at the queue. |
 
-`alertsCriticalHigh5xxRequests`, a count of 5xx responses, is replaced by `alertsWarningHigh5xxErrorRate` and `alertsCriticalHigh5xxErrorRate`, a percentage of responses. The build stops when it is set.
+`alertsCriticalHigh5xxRequests`, a count of 500 responses, is replaced by `alertsWarningHigh5xxErrorRate` and `alertsCriticalHigh5xxErrorRate`, a percentage of responses. The build stops when it is set.
 
 `alertsWarningHighRejectedAsyncIORequests` is removed with the `MicrosoftIISRejectedAsyncIORequests` alert. The build stops when it is set.
 

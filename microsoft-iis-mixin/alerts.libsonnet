@@ -22,9 +22,9 @@
             },
             annotations: {
               runbook_url: 'https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors',
-              summary: 'A high share of requests to an application return 5xx errors.',
+              summary: 'A high share of requests to an application return 500 errors.',
               description:
-                ('{{ printf "%%.1f" $value }}%% of requests returned 5xx errors over the last 5m on {{ $labels.%(instanceLabel)s }} - {{ $labels.app }}, ' +
+                ('{{ printf "%%.1f" $value }}%% of requests returned 500 errors over the last 5m on {{ $labels.%(instanceLabel)s }} - {{ $labels.app }}, ' +
                  'which is above the threshold of %(alertsWarningHigh5xxErrorRate)s%%.') % this.config,
             },
           },
@@ -37,9 +37,9 @@
             },
             annotations: {
               runbook_url: 'https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors',
-              summary: 'A high share of requests to an application return 5xx errors.',
+              summary: 'A high share of requests to an application return 500 errors.',
               description:
-                ('{{ printf "%%.1f" $value }}%% of requests returned 5xx errors over the last 5m on {{ $labels.%(instanceLabel)s }} - {{ $labels.app }}, ' +
+                ('{{ printf "%%.1f" $value }}%% of requests returned 500 errors over the last 5m on {{ $labels.%(instanceLabel)s }} - {{ $labels.app }}, ' +
                  'which is above the threshold of %(alertsCriticalHigh5xxErrorRate)s%%.') % this.config,
             },
           },
