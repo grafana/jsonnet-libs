@@ -90,6 +90,8 @@ local lib = import 'microsoft-iis-mixin/main.libsonnet';
 | `prometheus` | v0.32.0 and later |
 | `prometheus_pre_0_32` | v0.31.x |
 
+Earlier versions of this mixin had only `prometheus`, which read the v0.31.x names. A build that sets `metricsSource: ['prometheus']` and collects from v0.31.x gets no `MicrosoftIIS5xxRequestErrors`, `MicrosoftIISHighQueueRejectionRate`, `MicrosoftIISApplicationPoolDown` or `MicrosoftIISWorkerProcessFailures` alerts, and the request queue and worker process failure panels show no data. The build reports no error. Add `prometheus_pre_0_32` to it.
+
 The default lists both. On v0.31.x, the 5xx share divides by all requests, because those versions don't report `windows_iis_worker_responses_total`. v0.31.x also reports the HTTP.sys request queue metrics with the application pool in a `site` label, which their queries copy to `app`.
 
 ## Generate dashboards and alerts
