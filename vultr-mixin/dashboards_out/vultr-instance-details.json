@@ -95,7 +95,7 @@
                      "type": "prometheus",
                      "uid": "${datasource}"
                   },
-                  "expr": "avg by (job,region,label) (\n  vultr_instance_cpu_usage_percent{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                  "expr": "avg by (job,vultr_org_id,region,label) (\n  vultr_instance_cpu_usage_percent{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{label}}: CPU",
@@ -171,7 +171,7 @@
                      "type": "prometheus",
                      "uid": "${datasource}"
                   },
-                  "expr": "avg by (job,region,label) (\n  vultr_instance_disk_read_ops_per_sec{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                  "expr": "avg by (job,vultr_org_id,region,label) (\n  vultr_instance_disk_read_ops_per_sec{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{label}} read",
@@ -182,7 +182,7 @@
                      "type": "prometheus",
                      "uid": "${datasource}"
                   },
-                  "expr": "avg by (job,region,label) (\n  vultr_instance_disk_write_ops_per_sec{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                  "expr": "avg by (job,vultr_org_id,region,label) (\n  vultr_instance_disk_write_ops_per_sec{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{label}} write",
@@ -283,7 +283,7 @@
                      "type": "prometheus",
                      "uid": "${datasource}"
                   },
-                  "expr": "avg by (job,region,label,interface) (\n  vultr_instance_network_rx_bytes_per_sec{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                  "expr": "avg by (job,vultr_org_id,region,label,interface) (\n  vultr_instance_network_rx_bytes_per_sec{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{label}} {{interface}} receive",
@@ -294,7 +294,7 @@
                      "type": "prometheus",
                      "uid": "${datasource}"
                   },
-                  "expr": "avg by (job,region,label,interface) (\n  vultr_instance_network_tx_bytes_per_sec{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                  "expr": "avg by (job,vultr_org_id,region,label,interface) (\n  vultr_instance_network_tx_bytes_per_sec{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{label}} {{interface}} transmit",
@@ -392,7 +392,7 @@
                      "type": "prometheus",
                      "uid": "${datasource}"
                   },
-                  "expr": "max by (job,region,label) (vultr_instance_bandwidth_tx_bytes_total{job=~\"$job\",region=~\"$region\",label=~\"$label\"})",
+                  "expr": "max by (job,vultr_org_id,region,label) (vultr_instance_bandwidth_tx_bytes_total{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"})",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{label}} outbound",
@@ -403,7 +403,7 @@
                      "type": "prometheus",
                      "uid": "${datasource}"
                   },
-                  "expr": "max by (job,region,label) (vultr_instance_bandwidth_rx_bytes_total{job=~\"$job\",region=~\"$region\",label=~\"$label\"})",
+                  "expr": "max by (job,vultr_org_id,region,label) (vultr_instance_bandwidth_rx_bytes_total{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"})",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{label}} inbound",
@@ -414,7 +414,7 @@
                      "type": "prometheus",
                      "uid": "${datasource}"
                   },
-                  "expr": "avg by (job,region,label) (\n  vultr_instance_bandwidth_allowed_bytes{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                  "expr": "avg by (job,vultr_org_id,region,label) (\n  vultr_instance_bandwidth_allowed_bytes{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{label}} allowance",
@@ -501,7 +501,7 @@
                            "type": "prometheus",
                            "uid": "${datasource}"
                         },
-                        "expr": "avg by (job,region,label) (\n  vultr_instance_gpu_utilization_percent{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                        "expr": "avg by (job,vultr_org_id,region,label) (\n  vultr_instance_gpu_utilization_percent{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "{{label}}: GPU",
@@ -575,7 +575,7 @@
                            "type": "prometheus",
                            "uid": "${datasource}"
                         },
-                        "expr": "avg by (job,region,label) (\n  vultr_instance_gpu_memory_used_mb{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                        "expr": "avg by (job,vultr_org_id,region,label) (\n  vultr_instance_gpu_memory_used_mb{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "{{label}}: GPU memory",
@@ -649,7 +649,7 @@
                            "type": "prometheus",
                            "uid": "${datasource}"
                         },
-                        "expr": "avg by (job,region,label) (\n  vultr_instance_gpu_temperature_celsius{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                        "expr": "avg by (job,vultr_org_id,region,label) (\n  vultr_instance_gpu_temperature_celsius{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "{{label}}: Temperature",
@@ -723,7 +723,7 @@
                            "type": "prometheus",
                            "uid": "${datasource}"
                         },
-                        "expr": "avg by (job,region,label) (\n  vultr_instance_gpu_power_watts{job=~\"$job\",region=~\"$region\",label=~\"$label\"}\n)",
+                        "expr": "avg by (job,vultr_org_id,region,label) (\n  vultr_instance_gpu_power_watts{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\",label=~\"$label\"}\n)",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "{{label}}: Power",
@@ -768,6 +768,21 @@
                "type": "query"
             },
             {
+               "allValue": ".*",
+               "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+               },
+               "includeAll": true,
+               "label": "Vultr_org_id",
+               "multi": true,
+               "name": "vultr_org_id",
+               "query": "label_values(vultr_instance_cpu_usage_percent{job=~\"$job\"}, vultr_org_id)",
+               "refresh": 2,
+               "sort": 1,
+               "type": "query"
+            },
+            {
                "allValue": ".+",
                "datasource": {
                   "type": "prometheus",
@@ -777,7 +792,7 @@
                "label": "Region",
                "multi": true,
                "name": "region",
-               "query": "label_values(vultr_instance_cpu_usage_percent{job=~\"$job\"}, region)",
+               "query": "label_values(vultr_instance_cpu_usage_percent{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\"}, region)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -792,7 +807,7 @@
                "label": "Label",
                "multi": true,
                "name": "label",
-               "query": "label_values(vultr_instance_cpu_usage_percent{job=~\"$job\",region=~\"$region\"}, label)",
+               "query": "label_values(vultr_instance_cpu_usage_percent{job=~\"$job\",vultr_org_id=~\"$vultr_org_id\",region=~\"$region\"}, label)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
