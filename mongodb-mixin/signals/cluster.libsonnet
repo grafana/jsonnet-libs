@@ -367,9 +367,8 @@ function(this)
             expr: |||
               %%(aggFunction)s by (%%(agg)s) (
                 avg by (%(instanceAgg)s) (mongodb_connections{state="current", %%(queriesSelector)s})
-                * on (%(instanceAgg)s) group_right
-                mongodb_mongod_replset_my_state{%%(queriesSelector)s}
-                / mongodb_mongod_replset_my_state{%%(queriesSelector)s}
+                * on (%(instanceAgg)s) group_left (set)
+                group by (%(instanceAgg)s, set) (mongodb_mongod_replset_my_state{%%(queriesSelector)s})
               )
             ||| % { instanceAgg: instanceAgg },
             aggKeepLabels: ['set'],
@@ -390,9 +389,8 @@ function(this)
             expr: |||
               %%(aggFunction)s by (%%(agg)s) (
                 sum by (%(instanceAgg)s) (irate(mongodb_op_counters_total{type!="command", %%(queriesSelector)s}[%%(interval)s]))
-                * on (%(instanceAgg)s) group_right
-                mongodb_mongod_replset_my_state{%%(queriesSelector)s}
-                / mongodb_mongod_replset_my_state{%%(queriesSelector)s}
+                * on (%(instanceAgg)s) group_left (set)
+                group by (%(instanceAgg)s, set) (mongodb_mongod_replset_my_state{%%(queriesSelector)s})
               )
             ||| % { instanceAgg: instanceAgg },
             aggKeepLabels: ['set'],
@@ -450,9 +448,8 @@ function(this)
             expr: |||
               %%(aggFunction)s by (%%(agg)s) (
                 sum by (%(instanceAgg)s) (mongodb_mongod_metrics_cursor_open{state="total", %%(queriesSelector)s})
-                * on (%(instanceAgg)s) group_right
-                mongodb_mongod_replset_my_state{%%(queriesSelector)s}
-                / mongodb_mongod_replset_my_state{%%(queriesSelector)s}
+                * on (%(instanceAgg)s) group_left (set)
+                group by (%(instanceAgg)s, set) (mongodb_mongod_replset_my_state{%%(queriesSelector)s})
               )
             ||| % { instanceAgg: instanceAgg },
             aggKeepLabels: ['set'],
@@ -514,9 +511,8 @@ function(this)
             expr: |||
               %%(aggFunction)s by (%%(agg)s) (
                 max by (%(instanceAgg)s) (mongodb_mongod_replset_oplog_head_timestamp{%%(queriesSelector)s} - mongodb_mongod_replset_oplog_tail_timestamp{%%(queriesSelector)s})
-                * on (%(instanceAgg)s) group_right
-                mongodb_mongod_replset_my_state{%%(queriesSelector)s}
-                / mongodb_mongod_replset_my_state{%%(queriesSelector)s}
+                * on (%(instanceAgg)s) group_left (set)
+                group by (%(instanceAgg)s, set) (mongodb_mongod_replset_my_state{%%(queriesSelector)s})
               )
             ||| % { instanceAgg: instanceAgg },
             aggKeepLabels: ['set'],

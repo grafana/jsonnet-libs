@@ -36,7 +36,7 @@ function(this)
       },
       secondaryReplicationLag: {
         name: 'Secondary replication lag',
-        description: 'Replication lag in seconds for SECONDARY members.',
+        description: 'Replication lag in seconds that each SECONDARY member reports for itself.',
         type: 'gauge',
         unit: 's',
         sources: {
@@ -60,11 +60,12 @@ function(this)
       cursorTimeouts: {
         name: 'Cursor timeouts',
         description: 'Cursor timeouts per minute, averaged over the alert window.',
-        type: 'raw',
+        type: 'counter',
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'rate(mongodb_mongod_metrics_cursor_timed_out_total{%(queriesSelector)s}[%(interval)s]) * 60',
+            expr: 'mongodb_mongod_metrics_cursor_timed_out_total{%(queriesSelector)s}',
+            exprWrappers: [['', ' * 60']],
           },
         },
       },
@@ -75,6 +76,7 @@ function(this)
         unit: 'short',
         sources: {
           percona_mongodb: {
+            // Raw: delta() of a gauge. The gauge type applies no range function.
             expr: 'delta(mongodb_mongod_global_lock_current_queue{type="reader", %(queriesSelector)s}[%(interval)s])',
           },
         },
@@ -86,6 +88,7 @@ function(this)
         unit: 'short',
         sources: {
           percona_mongodb: {
+            // Raw: delta() of a gauge. The gauge type applies no range function.
             expr: 'delta(mongodb_mongod_global_lock_current_queue{type="writer", %(queriesSelector)s}[%(interval)s])',
           },
         },
@@ -125,6 +128,7 @@ function(this)
         aggLevel: 'instance',
         sources: {
           percona_mongodb: {
+            // Raw: a ratio of two sums.
             expr: |||
               100 * sum by (%(agg)s) (mongodb_connections{state="current", %(queriesSelector)s})
               / sum by (%(agg)s) (mongodb_connections{state=~"current|available", %(queriesSelector)s})
