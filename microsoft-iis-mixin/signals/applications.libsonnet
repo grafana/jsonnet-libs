@@ -221,13 +221,14 @@ function(this)
       currentWorkerThreads: {
         name: 'Current worker threads',
         type: 'gauge',
-        description: 'Threads in each application pool, by state. It counts IIS native threads. ASP.NET requests run on the .NET thread pool, which it does not count.',
+        description: 'Busy threads in each application pool. It counts IIS native threads. ASP.NET requests run on the .NET thread pool, which it does not count.',
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_iis_worker_threads{%(queriesSelector)s}',
-            aggKeepLabels: ['app', 'state'],
-            legendCustomTemplate: '%s - {{app}} - {{state}}' % server,
+            // windows_exporter v0.29 and earlier also report state="idle", with the same value as busy.
+            expr: 'windows_iis_worker_threads{state="busy", %(queriesSelector)s}',
+            aggKeepLabels: ['app'],
+            legendCustomTemplate: '%s - {{app}}' % server,
           },
         },
       },
@@ -240,7 +241,7 @@ function(this)
         unit: 'percent',
         sources: {
           prometheus: {
-            expr: 'sum by (%(agg)s) (windows_iis_worker_threads{%(queriesSelector)s}) / clamp_min(sum by (%(agg)s) (windows_iis_worker_max_threads{%(queriesSelector)s}), 1) * 100',
+            expr: 'sum by (%(agg)s) (windows_iis_worker_threads{state="busy", %(queriesSelector)s}) / clamp_min(sum by (%(agg)s) (windows_iis_worker_max_threads{%(queriesSelector)s}), 1) * 100',
           },
         },
       },

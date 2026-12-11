@@ -646,7 +646,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "Threads in each application pool, by state. It counts IIS native threads. ASP.NET requests run on the .NET thread pool, which it does not count.",
+            "description": "Busy threads in each application pool. It counts IIS native threads. ASP.NET requests run on the .NET thread pool, which it does not count.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -708,10 +708,10 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum by (job,instance,app,state) (\n  windows_iis_worker_threads{job=~\"$job\",instance=~\"$instance\",app=~\"$application\"}\n)",
+                  "expr": "sum by (job,instance,app) (\n  windows_iis_worker_threads{state=\"busy\", job=~\"$job\",instance=~\"$instance\",app=~\"$application\"}\n)",
                   "format": "time_series",
                   "instant": false,
-                  "legendFormat": "{{instance}} - {{app}} - {{state}}",
+                  "legendFormat": "{{instance}} - {{app}}",
                   "refId": "Current worker threads"
                }
             ],
@@ -788,7 +788,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum by (job,instance,app) (windows_iis_worker_threads{job=~\"$job\",instance=~\"$instance\",app=~\"$application\"}) / clamp_min(sum by (job,instance,app) (windows_iis_worker_max_threads{job=~\"$job\",instance=~\"$instance\",app=~\"$application\"}), 1) * 100",
+                  "expr": "sum by (job,instance,app) (windows_iis_worker_threads{state=\"busy\", job=~\"$job\",instance=~\"$instance\",app=~\"$application\"}) / clamp_min(sum by (job,instance,app) (windows_iis_worker_max_threads{job=~\"$job\",instance=~\"$instance\",app=~\"$application\"}), 1) * 100",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}} - {{app}}",

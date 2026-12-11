@@ -128,6 +128,20 @@ tests:
         summary: The thread pool utilization is nearing max capacity.
         description: The utilization of the IIS native thread pool is at 95% on web1 - DefaultAppPool, which is above the threshold of 90%. It does not count the .NET thread pool that runs ASP.NET requests.
 
+- name: On windows_exporter v0.29, thread pool utilization ignores the idle series
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool",state="busy"}
+    values: 50x20
+  - series: windows_iis_worker_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool",state="idle"}
+    values: 50x20
+  - series: windows_iis_worker_max_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool"}
+    values: 100x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISThreadpoolUtilization
+    exp_alerts: []
+
 - name: Worker process failures fire above 10 in 5 minutes
   interval: 1m
   input_series:

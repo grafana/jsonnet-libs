@@ -62,7 +62,7 @@ groups:
             description: The utilization of the IIS native thread pool is at {{ printf "%.0f" $value }}% on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 90%. It does not count the .NET thread pool that runs ASP.NET requests.
             runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/www-administration-management/use-registry-keys#registry-keys-that-apply-to-w3tp
             summary: The thread pool utilization is nearing max capacity.
-          expr: (sum by (job,instance,app) (windows_iis_worker_threads{}) / clamp_min(sum by (job,instance,app) (windows_iis_worker_max_threads{}), 1) * 100) > 90
+          expr: (sum by (job,instance,app) (windows_iis_worker_threads{state="busy", }) / clamp_min(sum by (job,instance,app) (windows_iis_worker_max_threads{}), 1) * 100) > 90
           for: 5m
           labels:
             severity: critical
