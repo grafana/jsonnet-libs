@@ -493,7 +493,7 @@ function(this)
         aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}[%(interval)s]) > 0)',
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_replset_member_replication_lag{self="1", %(queriesSelector)s}[%(interval)s]) > 0)',
             aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },

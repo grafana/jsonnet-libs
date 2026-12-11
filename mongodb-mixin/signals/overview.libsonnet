@@ -80,7 +80,7 @@ function(this)
         aggFunction: 'max',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}',
+            expr: 'mongodb_mongod_replset_member_replication_lag{self="1", %(queriesSelector)s}',
           },
         },
       },

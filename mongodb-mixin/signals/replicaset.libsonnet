@@ -50,7 +50,7 @@ function(this)
         aggLevel: 'group',
         sources: {
           percona_mongodb: {
-            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}[$__range]))',
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_replset_member_replication_lag{self="1", %(queriesSelector)s}[$__range]))',
             aggKeepLabels: ['set'],
             legendCustomTemplate: '{{set}}',
           },
@@ -91,7 +91,7 @@ function(this)
         aggLevel: 'group',
         sources: {
           percona_mongodb: {
-            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_replset_member_replication_lag{%(queriesSelector)s}[%(interval)s]))',
+            expr: '%(aggFunction)s by (%(agg)s) (max_over_time(mongodb_mongod_replset_member_replication_lag{self="1", %(queriesSelector)s}[%(interval)s]))',
             aggKeepLabels: ['set', 'name'],
             legendCustomTemplate: '{{name}}',
           },
