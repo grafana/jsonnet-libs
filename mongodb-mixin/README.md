@@ -57,7 +57,7 @@ local lib = import 'mongodb-mixin/main.libsonnet';
 | `dashboardPeriod` | `'now-1h'` | |
 | `dashboardRefresh` | `'1m'` | |
 | `dashboardTimezone` | `''` | Dashboard time zone. Empty uses the Grafana default. |
-| `customAllValue` | `'.+'` | What the All option of each dashboard variable matches. `.+` leaves out series that do not have the label. |
+| `customAllValue` | `'.+'` | What the All option of a dashboard variable matches. `.+` leaves out series that do not have the label. The MongoDB cluster and Service name variables match `.*`, so they keep series without the label. |
 | `metricsSource` | `['percona_mongodb']` | Metrics sources to build queries for. |
 | `enableLokiLogs` | `true` | Logs dashboard and the links to it. |
 | `extraLogLabels` | `['level']` | Labels shown as variables on the logs dashboard. |

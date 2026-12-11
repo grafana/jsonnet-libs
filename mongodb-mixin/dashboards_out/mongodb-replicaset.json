@@ -243,7 +243,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "avg by (job,mongodb_cluster,set) (max_over_time(mongodb_mongod_replset_member_replication_lag{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}[$__range]))",
+                  "expr": "avg by (job,mongodb_cluster,set) (max_over_time(mongodb_mongod_replset_member_replication_lag{self=\"1\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}[$__range]))",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{set}}",
@@ -535,7 +535,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "avg by (job,mongodb_cluster,set,name) (max_over_time(mongodb_mongod_replset_member_replication_lag{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}[$__rate_interval]))",
+                  "expr": "avg by (job,mongodb_cluster,set,name) (max_over_time(mongodb_mongod_replset_member_replication_lag{self=\"1\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\",service_name=~\"$service_name\",instance=~\"$instance\"}[$__rate_interval]))",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{name}}",
@@ -1279,7 +1279,7 @@
                "type": "query"
             },
             {
-               "allValue": ".+",
+               "allValue": ".*",
                "datasource": {
                   "type": "prometheus",
                   "uid": "${prometheus_datasource}"
@@ -1294,7 +1294,7 @@
                "type": "query"
             },
             {
-               "allValue": ".+",
+               "allValue": ".*",
                "datasource": {
                   "type": "prometheus",
                   "uid": "${prometheus_datasource}"

@@ -2426,7 +2426,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "max by (job,mongodb_cluster,set) (max_over_time(mongodb_mongod_replset_member_replication_lag{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}[$__rate_interval]) > 0)",
+                  "expr": "max by (job,mongodb_cluster,set) (max_over_time(mongodb_mongod_replset_member_replication_lag{self=\"1\", job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\"}[$__rate_interval]) > 0)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{set}}",
@@ -2541,7 +2541,7 @@
                "type": "query"
             },
             {
-               "allValue": ".+",
+               "allValue": ".*",
                "datasource": {
                   "type": "prometheus",
                   "uid": "${prometheus_datasource}"
@@ -2556,7 +2556,7 @@
                "type": "query"
             },
             {
-               "allValue": ".+",
+               "allValue": ".*",
                "datasource": {
                   "type": "prometheus",
                   "uid": "${prometheus_datasource}"
@@ -2588,7 +2588,7 @@
                "label": "Shard",
                "multi": true,
                "name": "shard",
-               "query": "label_values(mongodb_op_counters_total{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\", service_name=~\"$service_name\", cl_role=\"shardsvr\"}, rs_nm)",
+               "query": "label_values(mongodb_op_counters_total{job=~\"$job\",mongodb_cluster=~\"$mongodb_cluster\", cl_role=\"shardsvr\"}, rs_nm)",
                "refresh": 2,
                "type": "query"
             }

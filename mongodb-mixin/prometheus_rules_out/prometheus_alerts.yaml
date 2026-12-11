@@ -11,9 +11,9 @@ groups:
             severity: critical
         - alert: MongodbReplicaMemberUnhealthy
           annotations:
-            description: MongoDB replica set member {{ $labels.member_idx }} is unhealthy, as reported by {{ $labels.instance }}.
+            description: MongoDB replica set member {{ $labels.member_idx }} of {{ $labels.rs_nm }} is unhealthy.
             summary: MongoDB replica member is unhealthy.
-          expr: (mongodb_rs_members_health{}) == 0
+          expr: (min by (job,mongodb_cluster,member_idx,rs_nm) (mongodb_rs_members_health{})) == 0
           for: 5m
           labels:
             severity: critical
