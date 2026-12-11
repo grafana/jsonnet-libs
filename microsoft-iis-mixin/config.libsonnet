@@ -3,10 +3,6 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
 
 {
   local this = self,
-  assert !std.objectHasAll(this, 'alertsCriticalHigh5xxRequests') :
-         'alertsCriticalHigh5xxRequests, a count of errors, is replaced by alertsWarningHigh5xxErrorRate and alertsCriticalHigh5xxErrorRate, a percentage of requests.',
-  assert !std.objectHasAll(this, 'alertsWarningHighRejectedAsyncIORequests') :
-         'alertsWarningHighRejectedAsyncIORequests is removed with the MicrosoftIISRejectedAsyncIORequests alert.',
   filteringSelector: '',  // set to apply static filters to all queries and alerts, i.e. job="bar"
   groupLabels: ['job'],
   instanceLabels: ['instance'],
