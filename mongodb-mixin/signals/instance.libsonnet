@@ -7,7 +7,6 @@ function(this)
 
     aggLevel: 'instance',
     aggFunction: 'avg',
-    aggKeepLabels: ['instance'],
     discoveryMetric: {
       percona_mongodb: 'mongodb_up',
     },
@@ -20,7 +19,7 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: 'mongodb_instance_uptime_seconds{%(queriesSelector)s}',
-            legendCustomTemplate: '{{instance}}',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
@@ -32,24 +31,21 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: 'mongodb_mongod_replset_my_state{%(queriesSelector)s}',
-            legendCustomTemplate: '{{instance}}',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
       qps: {
         name: 'QPS',
         description: 'Queries per second.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
+        aggFunction: 'sum',
         sources: {
           percona_mongodb: {
-            expr: |||
-              sum by (instance) (
-                irate(mongodb_mongod_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-                or irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-              )
-            |||,
-            legendCustomTemplate: '{{instance}}',
+            expr: 'mongodb_op_counters_total{type!="command", %(queriesSelector)s}',
+            rangeFunction: 'irate',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
@@ -60,8 +56,8 @@ function(this)
         unit: 'µs',
         sources: {
           percona_mongodb: {
-            expr: 'avg by (%(agg)s) (irate(mongodb_mongod_op_latencies_latency_total{%(queriesSelector)s, type="command"}[$__rate_interval]) / (irate(mongodb_mongod_op_latencies_ops_total{%(queriesSelector)s, type="command"}[$__rate_interval]) > 0))',
-            legendCustomTemplate: '{{instance}}',
+            expr: '%(aggFunction)s by (%(agg)s) (irate(mongodb_mongod_op_latencies_latency_total{type="command", %(queriesSelector)s}[%(interval)s]) / (irate(mongodb_mongod_op_latencies_ops_total{type="command", %(queriesSelector)s}[%(interval)s]) > 0))',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
@@ -72,8 +68,8 @@ function(this)
         unit: 'short',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_mongod_connections{%(queriesSelector)s, state="current"} or mongodb_mongos_connections{%(queriesSelector)s, state="current"} or mongodb_connections{%(queriesSelector)s, state="current"}',
-            legendCustomTemplate: '{{instance}}',
+            expr: 'mongodb_connections{state="current", %(queriesSelector)s}',
+            legendCustomTemplate: '%(aggLegend)s',
           },
         },
       },
@@ -86,17 +82,16 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s, type) (
-                irate(mongodb_mongod_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
-                or irate(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__rate_interval])
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_op_counters_total{type!="command", %(queriesSelector)s}[%(interval)s])
               )
               and
-              avg by (%(agg)s, type) (
-                increase(mongodb_mongod_op_counters_total{%(queriesSelector)s, type!="command"}[$__range])
-                or increase(mongodb_op_counters_total{%(queriesSelector)s, type!="command"}[$__range])
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_op_counters_total{type!="command", %(queriesSelector)s}[$__range])
               ) > 0
             |||,
-            legendCustomTemplate: '{{instance}} - {{type}}',
+            aggKeepLabels: ['type'],
+            legendCustomTemplate: '%(aggLegend)s - {{type}}',
           },
         },
       },
@@ -108,34 +103,29 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s, type) (
-                irate(mongodb_mongod_op_counters_repl_total{%(queriesSelector)s, type!~"(command|query|getmore)"}[$__rate_interval])
-                or irate(mongodb_mongos_op_counters_repl_total{%(queriesSelector)s, type!~"(command|query|getmore)"}[$__rate_interval])
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_mongod_op_counters_repl_total{type!~"(command|query|getmore)", %(queriesSelector)s}[%(interval)s])
               )
               and
-              avg by (%(agg)s, type) (
-                increase(mongodb_mongod_op_counters_repl_total{%(queriesSelector)s, type!~"(command|query|getmore)"}[$__range])
-                or increase(mongodb_mongos_op_counters_repl_total{%(queriesSelector)s, type!~"(command|query|getmore)"}[$__range])
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_mongod_op_counters_repl_total{type!~"(command|query|getmore)", %(queriesSelector)s}[$__range])
               ) > 0
             |||,
-            legendCustomTemplate: '{{instance}} - {{type}}',
+            aggKeepLabels: ['type'],
+            legendCustomTemplate: '%(aggLegend)s - {{type}}',
           },
         },
       },
       ttlDeletedDocuments: {
         name: 'Documents deleted by TTL',
         description: 'Rate of documents deleted by TTL indexes.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: |||
-              avg by (%(agg)s) (
-                irate(mongodb_mongod_metrics_ttl_deleted_documents_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_metrics_ttl_deleted_documents_total{%(queriesSelector)s}[$__rate_interval])
-              )
-            |||,
-            legendCustomTemplate: '{{instance}} - TTL deleted',
+            expr: 'mongodb_mongod_metrics_ttl_deleted_documents_total{%(queriesSelector)s}',
+            rangeFunction: 'irate',
+            legendCustomTemplate: '%(aggLegend)s - TTL deleted',
           },
         },
       },
@@ -147,11 +137,16 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s, state) (irate(mongodb_mongod_metrics_document_total{%(queriesSelector)s}[$__rate_interval]))
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_mongod_metrics_document_total{%(queriesSelector)s}[%(interval)s])
+              )
               and
-              avg by (%(agg)s, state) (increase(mongodb_mongod_metrics_document_total{%(queriesSelector)s}[$__range])) > 0
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_mongod_metrics_document_total{%(queriesSelector)s}[$__range])
+              ) > 0
             |||,
-            legendCustomTemplate: '{{instance}} - {{state}}',
+            aggKeepLabels: ['state'],
+            legendCustomTemplate: '%(aggLegend)s - {{state}}',
           },
         },
       },
@@ -162,8 +157,9 @@ function(this)
         unit: 'µs',
         sources: {
           percona_mongodb: {
-            expr: 'avg by (%(agg)s, type) (irate(mongodb_mongod_op_latencies_latency_total{%(queriesSelector)s}[$__rate_interval]) / (irate(mongodb_mongod_op_latencies_ops_total{%(queriesSelector)s}[$__rate_interval]) > 0))',
-            legendCustomTemplate: '{{instance}} - {{type}}',
+            expr: '%(aggFunction)s by (%(agg)s) (irate(mongodb_mongod_op_latencies_latency_total{%(queriesSelector)s}[%(interval)s]) / (irate(mongodb_mongod_op_latencies_ops_total{%(queriesSelector)s}[%(interval)s]) > 0))',
+            aggKeepLabels: ['type'],
+            legendCustomTemplate: '%(aggLegend)s - {{type}}',
           },
         },
       },
@@ -175,12 +171,16 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s) (mongodb_mongod_global_lock_current_queue{%(queriesSelector)s})
+              %(aggFunction)s by (%(agg)s) (
+                mongodb_mongod_global_lock_current_queue{%(queriesSelector)s}
+              )
               and
-              avg by (%(agg)s) (max_over_time(mongodb_mongod_global_lock_current_queue{%(queriesSelector)s}[$__range])) > 0
+              %(aggFunction)s by (%(agg)s) (
+                max_over_time(mongodb_mongod_global_lock_current_queue{%(queriesSelector)s}[$__range])
+              ) > 0
             |||,
-            legendCustomTemplate: '{{instance}} - {{type}}',
-            aggKeepLabels: ['type', 'instance'],
+            aggKeepLabels: ['type'],
+            legendCustomTemplate: '%(aggLegend)s - {{type}}',
           },
         },
       },
@@ -192,50 +192,37 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s) (
+              %(aggFunction)s by (%(agg)s) (
                 mongodb_mongod_metrics_cursor_open{%(queriesSelector)s}
-                or mongodb_mongod_cursors{%(queriesSelector)s}
-                or mongodb_mongos_metrics_cursor_open{%(queriesSelector)s}
-                or mongodb_mongos_cursors{%(queriesSelector)s}
               )
               and
-              avg by (%(agg)s) (
+              %(aggFunction)s by (%(agg)s) (
                 max_over_time(mongodb_mongod_metrics_cursor_open{%(queriesSelector)s}[$__range])
-                or max_over_time(mongodb_mongod_cursors{%(queriesSelector)s}[$__range])
-                or max_over_time(mongodb_mongos_metrics_cursor_open{%(queriesSelector)s}[$__range])
-                or max_over_time(mongodb_mongos_cursors{%(queriesSelector)s}[$__range])
               ) > 0
             |||,
-            legendCustomTemplate: '{{instance}} - {{state}}',
-            aggKeepLabels: ['state', 'instance'],
+            aggKeepLabels: ['state'],
+            legendCustomTemplate: '%(aggLegend)s - {{state}}',
           },
         },
       },
       queryExecutor: {
-        name: 'Scanned and moved objects',
+        name: 'Scanned objects',
         description: 'Rate of index keys and documents scanned by the query executor. Series that stay at zero over the range are hidden.',
         type: 'raw',
         unit: 'ops',
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s, state) (irate(mongodb_mongod_metrics_query_executor_total{%(queriesSelector)s}[$__rate_interval]))
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_mongod_metrics_query_executor_total{%(queriesSelector)s}[%(interval)s])
+              )
               and
-              avg by (%(agg)s, state) (increase(mongodb_mongod_metrics_query_executor_total{%(queriesSelector)s}[$__range])) > 0
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_mongod_metrics_query_executor_total{%(queriesSelector)s}[$__range])
+              ) > 0
             |||,
-            legendCustomTemplate: '{{instance}} - {{state}}',
-          },
-        },
-      },
-      recordMoves: {
-        name: 'Record moves',
-        description: 'Rate of record moves.',
-        type: 'raw',
-        unit: 'ops',
-        sources: {
-          percona_mongodb: {
-            expr: 'avg by (%(agg)s) (rate(mongodb_mongod_metrics_record_moves_total{%(queriesSelector)s}[$__rate_interval]))',
-            legendCustomTemplate: '{{instance}} - moved',
+            aggKeepLabels: ['state'],
+            legendCustomTemplate: '%(aggLegend)s - {{state}}',
           },
         },
       },
@@ -247,53 +234,42 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s, type) (
-                irate(mongodb_mongod_asserts_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_asserts_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_asserts_total{%(queriesSelector)s}[$__rate_interval])
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_asserts_total{%(queriesSelector)s}[%(interval)s])
               )
               and
-              avg by (%(agg)s, type) (
-                increase(mongodb_mongod_asserts_total{%(queriesSelector)s}[$__range])
-                or increase(mongodb_mongos_asserts_total{%(queriesSelector)s}[$__range])
-                or increase(mongodb_asserts_total{%(queriesSelector)s}[$__range])
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_asserts_total{%(queriesSelector)s}[$__range])
               ) > 0
             |||,
-            legendCustomTemplate: '{{instance}} - {{type}}',
+            aggKeepLabels: ['type'],
+            legendCustomTemplate: '%(aggLegend)s - {{type}}',
           },
         },
       },
       getLastErrorNum: {
         name: 'getLastError write operations',
         description: 'Rate of getLastError write operations.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: |||
-              avg by (%(agg)s) (
-                irate(mongodb_mongod_metrics_get_last_error_wtime_num_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_metrics_get_last_error_wtime_num_total{%(queriesSelector)s}[$__rate_interval])
-              )
-            |||,
-            legendCustomTemplate: '{{instance}} - Total',
+            expr: 'mongodb_mongod_metrics_get_last_error_wtime_num_total{%(queriesSelector)s}',
+            rangeFunction: 'irate',
+            legendCustomTemplate: '%(aggLegend)s - Total',
           },
         },
       },
       getLastErrorTimeouts: {
         name: 'getLastError write timeouts',
         description: 'Rate of getLastError write timeouts.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ops',
         sources: {
           percona_mongodb: {
-            expr: |||
-              avg by (%(agg)s) (
-                irate(mongodb_mongod_metrics_get_last_error_wtimeouts_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_metrics_get_last_error_wtimeouts_total{%(queriesSelector)s}[$__rate_interval])
-              )
-            |||,
-            legendCustomTemplate: '{{instance}} - Timeouts',
+            expr: 'mongodb_mongod_metrics_get_last_error_wtimeouts_total{%(queriesSelector)s}',
+            rangeFunction: 'irate',
+            legendCustomTemplate: '%(aggLegend)s - Timeouts',
           },
         },
       },
@@ -304,37 +280,43 @@ function(this)
         unit: 'percentunit',
         sources: {
           percona_mongodb: {
-            expr: 'sum(irate(mongodb_mongod_metrics_document_total{%(queriesSelector)s, state="returned"}[$__rate_interval])) / sum(irate(mongodb_mongod_metrics_query_executor_total{%(queriesSelector)s, state="scanned_objects"}[$__rate_interval]))',
-            legendCustomTemplate: 'Document',
+            // Raw: a ratio of two counters' rates.
+            expr: |||
+              sum by (%(agg)s) (irate(mongodb_mongod_metrics_document_total{state="returned", %(queriesSelector)s}[%(interval)s]))
+              /
+              sum by (%(agg)s) (irate(mongodb_mongod_metrics_query_executor_total{state="scanned_objects", %(queriesSelector)s}[%(interval)s]))
+            |||,
+            legendCustomTemplate: '%(aggLegend)s - Document',
           },
         },
       },
       queryEfficiencyIndex: {
         name: 'Query efficiency - index',
-        description: 'Ratio of index keys scanned to scanned objects.',
+        description: 'Ratio of index keys scanned to scanned objects. It is above 100% when queries scan more index keys than documents, as with multikey indexes and covered queries.',
         type: 'raw',
         unit: 'percentunit',
         sources: {
           percona_mongodb: {
-            expr: 'sum(irate(mongodb_mongod_metrics_query_executor_total{%(queriesSelector)s, state="scanned"}[$__rate_interval])) / sum(irate(mongodb_mongod_metrics_query_executor_total{%(queriesSelector)s, state="scanned_objects"}[$__rate_interval]))',
-            legendCustomTemplate: 'Index',
+            // Raw: a ratio of two counters' rates.
+            expr: |||
+              sum by (%(agg)s) (irate(mongodb_mongod_metrics_query_executor_total{state="scanned", %(queriesSelector)s}[%(interval)s]))
+              /
+              sum by (%(agg)s) (irate(mongodb_mongod_metrics_query_executor_total{state="scanned_objects", %(queriesSelector)s}[%(interval)s]))
+            |||,
+            legendCustomTemplate: '%(aggLegend)s - Index',
           },
         },
       },
       getLastErrorWriteTime: {
         name: 'getLastError write time',
         description: 'Rate of getLastError write time.',
-        type: 'raw',
+        type: 'counter',
         unit: 'ms',
         sources: {
           percona_mongodb: {
-            expr: |||
-              avg by (%(agg)s) (
-                irate(mongodb_mongod_metrics_get_last_error_wtime_total_milliseconds{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_metrics_get_last_error_wtime_total_milliseconds{%(queriesSelector)s}[$__rate_interval])
-              )
-            |||,
-            legendCustomTemplate: '{{instance}} - Write wait time',
+            expr: 'mongodb_mongod_metrics_get_last_error_wtime_total_milliseconds{%(queriesSelector)s}',
+            rangeFunction: 'irate',
+            legendCustomTemplate: '%(aggLegend)s - Write wait time',
           },
         },
       },
@@ -346,19 +328,15 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              avg by (%(agg)s) (
-                irate(mongodb_mongod_extra_info_page_faults_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_mongos_extra_info_page_faults_total{%(queriesSelector)s}[$__rate_interval])
-                or irate(mongodb_extra_info_page_faults_total{%(queriesSelector)s}[$__rate_interval])
+              %(aggFunction)s by (%(agg)s) (
+                irate(mongodb_extra_info_page_faults_total{%(queriesSelector)s}[%(interval)s])
               )
               and
-              avg by (%(agg)s) (
-                increase(mongodb_mongod_extra_info_page_faults_total{%(queriesSelector)s}[$__range])
-                or increase(mongodb_mongos_extra_info_page_faults_total{%(queriesSelector)s}[$__range])
-                or increase(mongodb_extra_info_page_faults_total{%(queriesSelector)s}[$__range])
+              %(aggFunction)s by (%(agg)s) (
+                increase(mongodb_extra_info_page_faults_total{%(queriesSelector)s}[$__range])
               ) > 0
             |||,
-            legendCustomTemplate: '{{instance}} - Faults',
+            legendCustomTemplate: '%(aggLegend)s - Faults',
           },
         },
       },
