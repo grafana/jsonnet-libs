@@ -77,22 +77,18 @@ local lib = import 'microsoft-iis-mixin/main.libsonnet';
 | `alertsWarningHighQueueRejectionRate` | `5` | % of requests that arrive at the queue. |
 | `alertsCriticalHighQueueRejectionRate` | `10` | % of requests that arrive at the queue. |
 
-`alertsCriticalHigh5xxRequests`, a count of 500 responses, is replaced by `alertsWarningHigh5xxErrorRate` and `alertsCriticalHigh5xxErrorRate`, a percentage of responses. The build stops when it is set.
+`alertsCriticalHigh5xxRequests`, a count of 500 responses, is replaced by `alertsWarningHigh5xxErrorRate` and `alertsCriticalHigh5xxErrorRate`, a percentage of responses. Setting it has no effect.
 
-`alertsWarningHighRejectedAsyncIORequests` is removed with the `MicrosoftIISRejectedAsyncIORequests` alert. The build stops when it is set.
+`alertsWarningHighRejectedAsyncIORequests` is removed with the `MicrosoftIISRejectedAsyncIORequests` alert. Setting it has no effect.
 
 ## Metrics sources
 
-`metricsSource` selects the windows_exporter metric names that the queries cover. Listing both sources joins their queries with `or`, so a fleet on mixed exporter versions works during an upgrade.
+`metricsSource` sets which windows_exporter versions the queries read. The default lists both sources.
 
-| Source | windows_exporter versions |
-|---|---|
-| `prometheus` | v0.32.0 and later |
-| `prometheus_pre_0_32` | v0.31.x |
+- `prometheus`: windows_exporter v0.32 and later.
+- `prometheus_pre_0_32`: windows_exporter v0.31.x, such as the version Alloy v1.22 embeds.
 
-Earlier versions of this mixin had only `prometheus`, which read the v0.31.x names. A build that sets `metricsSource: ['prometheus']` and collects from v0.31.x gets no `MicrosoftIIS5xxRequestErrors`, `MicrosoftIISHighQueueRejectionRate`, `MicrosoftIISApplicationPoolDown` or `MicrosoftIISWorkerProcessFailures` alerts, and the request queue and worker process failure panels show no data. The build reports no error. Add `prometheus_pre_0_32` to it.
-
-The default lists both. On v0.31.x, the 5xx share divides by all requests, because those versions don't report `windows_iis_worker_responses_total`. v0.31.x also reports the HTTP.sys request queue metrics with the application pool in a `site` label, which their queries copy to `app`.
+Keep `prometheus_pre_0_32` while any server collects with v0.31.x.
 
 ## Generate dashboards and alerts
 
