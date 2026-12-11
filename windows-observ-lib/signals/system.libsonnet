@@ -11,6 +11,7 @@ function(this)
     rangeFunction: 'irate',
     discoveryMetric: {
       prometheus: 'windows_os_info',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       osInfo: {
@@ -31,7 +32,7 @@ function(this)
         nameShort: 'Uptime',
         type: 'raw',
         description: 'System uptime in seconds',
-        unit: 's',
+        unit: 'dtdurations',
         sources: {
           prometheus: {
             expr: 'time() - windows_system_boot_time_timestamp{%(queriesSelector)s}',
@@ -67,7 +68,7 @@ function(this)
         nameShort: 'Cores',
         type: 'gauge',
         description: 'Number of logical processors',
-        unit: 'short',
+        unit: 'none',
         sources: {
           prometheus: {
             expr: 'windows_cpu_logical_processor{%(queriesSelector)s}',
@@ -93,12 +94,14 @@ function(this)
       systemInterrupts: {
         name: 'System interrupts',
         nameShort: 'Interrupts',
-        type: 'raw',
+        type: 'counter',
         description: 'Number of system interrupts per second',
         unit: 'short',
+        aggFunction: 'sum',
+        aggLevel: 'instance',
         sources: {
           prometheus: {
-            expr: 'sum without (core) (irate(windows_cpu_interrupts_total{%(queriesSelector)s}[%(interval)s]))',
+            expr: 'windows_cpu_interrupts_total{%(queriesSelector)s}',
             legendCustomTemplate: 'Interrupts',
           },
         },
@@ -111,7 +114,7 @@ function(this)
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_system_exceptions_total{%(queriesSelector)s}',
+            expr: 'windows_system_exception_dispatches_total{%(queriesSelector)s}',
           },
         },
       },
@@ -124,18 +127,6 @@ function(this)
         sources: {
           prometheus: {
             expr: 'windows_system_system_calls_total{%(queriesSelector)s}',
-          },
-        },
-      },
-      processorQueueLength: {
-        name: 'Processor queue length',
-        nameShort: 'Queue length',
-        type: 'gauge',
-        description: 'Average processor queue length',
-        unit: 'short',
-        sources: {
-          prometheus: {
-            expr: 'windows_system_processor_queue_length{%(queriesSelector)s}',
           },
         },
       },
@@ -182,16 +173,25 @@ function(this)
       timeAdjustments: {
         name: 'Time adjustments',
         nameShort: 'Time adjustments',
-        type: 'counter',
+        type: 'gauge',
         description: 'Total adjustment made to the local system clock frequency by W32Time in parts per billion (PPB) units',
         unit: 'short',
         sources: {
-          prometheus: {
+          // windows_exporter v0.32.0 renames the ppb gauge to a ratio (ppb * 1e-9). Scale it back to ppb.
+          prometheus: self.prometheus_pre_0_32 {
+            expr: 'windows_time_clock_frequency_adjustment_ratio{%(queriesSelector)s}',
+            exprWrappers: [['', ' * 1e9']],
+          },
+          prometheus_pre_0_32: {
             expr: 'windows_time_clock_frequency_adjustment_ppb{%(queriesSelector)s}',
             legendCustomTemplate: 'Time adjustments',
           },
           // https://github.com/prometheus-community/windows_exporter/pull/1910
-          prometheus_pre_0_31: {
+          // v0.30.6 backports the rename to ppb, so v0.30.x hosts export either name.
+          prometheus_pre_0_31: self.prometheus_pre_0_30 {
+            expr: 'windows_time_clock_frequency_adjustment_ppb{%(queriesSelector)s} or windows_time_clock_frequency_adjustment_ppb_total{%(queriesSelector)s}',
+          },
+          prometheus_pre_0_30: {
             expr: 'windows_time_clock_frequency_adjustment_ppb_total{%(queriesSelector)s}',
             legendCustomTemplate: 'Time adjustments',
           },

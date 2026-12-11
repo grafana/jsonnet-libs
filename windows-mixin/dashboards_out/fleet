@@ -21,7 +21,7 @@
                   "uid": "${prometheus_datasource}"
                },
                "enable": true,
-               "expr": "windows_system_boot_time_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"}\nor\nwindows_system_boot_time_timestamp{job=~\"$job\",instance=~\"$instance\"}\nor\nwindows_system_system_up_time{job=~\"$job\",instance=~\"$instance\"}*1000 > $__from < $__to",
+               "expr": "(\n  windows_system_boot_time_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to\nor\n(\n  windows_system_boot_time_timestamp{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to\nor\n(\n  windows_system_system_up_time{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to",
                "hide": true,
                "iconColor": "#fade2a",
                "name": "Reboot",
@@ -63,7 +63,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "All Windows instances' perfomance at a glance.",
+            "description": "All Windows instances' performance at a glance.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -148,7 +148,7 @@
                               {
                                  "targetBlank": false,
                                  "title": "Drill down to ${__field.name} ${__value.text}",
-                                 "url": "d/windows-overview?var-instance=${__data.fields.instance}&${__url_time_range}&${datasource:queryparam}"
+                                 "url": "d/windows-overview?var-instance=${__data.fields.instance}&${__url_time_range}&${prometheus_datasource:queryparam}"
                               }
                            ]
                         }
@@ -170,7 +170,7 @@
                               {
                                  "targetBlank": false,
                                  "title": "Filter by ${__field.name}",
-                                 "url": "d/windows-fleet?var-${__field.name}=${__value.text}&${__url_time_range}&${datasource:queryparam}"
+                                 "url": "d/windows-fleet?var-${__field.name}=${__value.text}&${__url_time_range}&${prometheus_datasource:queryparam}"
                               }
                            ]
                         }
@@ -430,12 +430,10 @@
                "x": 0,
                "y": 0
             },
-            "id": 1,
             "options": {
                "footer": {
                   "fields": [
                      "Value #Cores",
-                     "Value #Load 1",
                      "Value #Memory total",
                      "Value #Disk C: total"
                   ],
@@ -485,7 +483,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))",
+                  "expr": "100 - (avg without (mode,core) (rate(windows_cpu_time_seconds_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))\nor\n100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))",
                   "format": "table",
                   "instant": true,
                   "legendFormat": "CPU usage",
@@ -540,7 +538,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "count by (job,instance) (max_over_time(ALERTS{job=~\"$job\",instance=~\"$instance\", alertstate=\"firing\", severity=\"critical\"}[1m])) * group by (job,instance) (windows_os_info{job=~\"$job\",instance=~\"$instance\"})",
+                  "expr": "count by (job,instance) (max_over_time(ALERTS{alertstate=\"firing\", severity=\"critical\", job=~\"$job\",instance=~\"$instance\"}[1m])) * group by (job,instance) (windows_os_info{job=~\"$job\",instance=~\"$instance\"})",
                   "format": "table",
                   "instant": true,
                   "legendFormat": "{{instance}}: Critical",
@@ -551,7 +549,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "count by (job,instance) (max_over_time(ALERTS{job=~\"$job\",instance=~\"$instance\", alertstate=\"firing\", severity=\"warning\"}[1m])) * group by (job,instance) (windows_os_info{job=~\"$job\",instance=~\"$instance\"})",
+                  "expr": "count by (job,instance) (max_over_time(ALERTS{alertstate=\"firing\", severity=\"warning\", job=~\"$job\",instance=~\"$instance\"}[1m])) * group by (job,instance) (windows_os_info{job=~\"$job\",instance=~\"$instance\"})",
                   "format": "table",
                   "instant": true,
                   "legendFormat": "{{instance}}: Warning",
@@ -623,7 +621,7 @@
                   "links": [
                      {
                         "title": "Drill down to this instance",
-                        "url": "/d/windows-overview?var-instance=${__field.labels.instance}&${__url_time_range}&${datasource:queryparam}"
+                        "url": "/d/windows-overview?var-instance=${__field.labels.instance}&${__url_time_range}&${prometheus_datasource:queryparam}"
                      }
                   ],
                   "max": 100,
@@ -672,7 +670,6 @@
                "x": 0,
                "y": 7
             },
-            "id": 2,
             "options": {
                "legend": {
                   "calcs": [
@@ -695,7 +692,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25,100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100)))",
+                  "expr": "topk(25,100 - (avg without (mode,core) (rate(windows_cpu_time_seconds_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))\nor\n100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100)))",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}",
@@ -706,7 +703,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "avg(100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100)))",
+                  "expr": "avg(100 - (avg without (mode,core) (rate(windows_cpu_time_seconds_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))\nor\n100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100)))",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "Mean",
@@ -739,7 +736,7 @@
                   "links": [
                      {
                         "title": "Drill down to this instance",
-                        "url": "/d/windows-overview?var-instance=${__field.labels.instance}&${__url_time_range}&${datasource:queryparam}"
+                        "url": "/d/windows-overview?var-instance=${__field.labels.instance}&${__url_time_range}&${prometheus_datasource:queryparam}"
                      }
                   ],
                   "max": 100,
@@ -788,7 +785,6 @@
                "x": 0,
                "y": 14
             },
-            "id": 3,
             "options": {
                "legend": {
                   "calcs": [
@@ -855,7 +851,7 @@
                   "links": [
                      {
                         "title": "Drill down to this instance",
-                        "url": "/d/windows-overview?var-instance=${__field.labels.instance}&var-volume=${__field.labels.volume}&${__url_time_range}&${datasource:queryparam}"
+                        "url": "/d/windows-overview?var-instance=${__field.labels.instance}&var-volume=${__field.labels.volume}&${__url_time_range}&${prometheus_datasource:queryparam}"
                      }
                   ],
                   "max": 100,
@@ -904,7 +900,6 @@
                "x": 0,
                "y": 21
             },
-            "id": 4,
             "options": {
                "legend": {
                   "calcs": [
@@ -971,7 +966,7 @@
                   "links": [
                      {
                         "title": "Drill down to this instance",
-                        "url": "/d/windows-overview?var-instance=${__field.labels.instance}&var-volume=${__field.labels.volume}&${__url_time_range}&${datasource:queryparam}"
+                        "url": "/d/windows-overview?var-instance=${__field.labels.instance}&var-volume=${__field.labels.volume}&${__url_time_range}&${prometheus_datasource:queryparam}"
                      }
                   ],
                   "max": 100,
@@ -1020,7 +1015,6 @@
                "x": 12,
                "y": 21
             },
-            "id": 5,
             "options": {
                "legend": {
                   "calcs": [
@@ -1092,7 +1086,69 @@
                      "steps": [ ]
                   },
                   "unit": "pps"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network errors transmitted"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network errors received"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network unknown packets received"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network discards transmitted"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Network discards received"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "pps"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 7,
@@ -1100,7 +1156,6 @@
                "x": 0,
                "y": 28
             },
-            "id": 6,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -1118,7 +1173,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_outbound_errors_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "\n  topk(25,\n  irate(windows_net_packets_outbound_errors_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)\n>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} errors out",
@@ -1129,7 +1184,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_received_errors_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "\n  topk(25,\n  irate(windows_net_packets_received_errors_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)\n>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} errors in",
@@ -1140,7 +1195,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_received_unknown_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "\n  topk(25,\n  irate(windows_net_packets_received_unknown_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)\n>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} unknown in",
@@ -1151,7 +1206,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_outbound_discarded_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "\n  topk(25,\n  irate(windows_net_packets_outbound_discarded_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)\n>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} discards out",
@@ -1162,7 +1217,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "topk(25, irate(windows_net_packets_received_discarded_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))>0.5",
+                  "expr": "\n  topk(25,\n  irate(windows_net_packets_received_discarded_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\n)\n>0.5",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}}: {{ nic }} discards in",
@@ -1174,7 +1229,7 @@
          }
       ],
       "refresh": "1m",
-      "schemaVersion": 36,
+      "schemaVersion": 39,
       "tags": [
          "windows"
       ],
@@ -1197,7 +1252,7 @@
                "label": "Job",
                "multi": true,
                "name": "job",
-               "query": "label_values(windows_os_info{}, job)",
+               "query": "label_values({__name__=~\"windows_os_info\"}, job)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -1212,7 +1267,7 @@
                "label": "Instance",
                "multi": true,
                "name": "instance",
-               "query": "label_values(windows_os_info{job=~\"$job\"}, instance)",
+               "query": "label_values({__name__=~\"windows_os_info\",job=~\"$job\"}, instance)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
