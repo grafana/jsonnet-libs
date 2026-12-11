@@ -19,11 +19,13 @@ ArgoCD dashbaord provides details on the overall status of the ArgoCD applicatio
 
 ## Alerts Overview
 - ArgoAppOutOfSync: An ArgoCD application has status OutOfSync.
-- ArgoAppSyncFailed: An increase in unsuccessful syncs was observed in the last five minutes, with a one-minute pending period. This is a recent-event alert, not the application's current operation phase. A later successful sync does not erase failures still in that window.
+- ArgoAppSyncFailed: An unsuccessful sync was observed in the last five minutes, with a one-minute pending period. This is a recent-event alert, not the application's current operation phase. A later successful sync does not erase failures still in that window.
 - ArgoAppMissing: An ArgoCD application has status missing.
 
-## Sync failure alert limitations
-`argocd_app_sync_total` is cumulative and its phase-labeled series can first appear at a nonzero value. The alert only counts changes between observed samples: it cannot detect the first failure if the series was not previously scraped at zero, or failures hidden by a scrape gap or counter reset. It deliberately does not treat a newly discovered nonzero series as a new event, since that value may be old history after Prometheus starts or relabeling changes. Detecting every first failure requires producer-side zero initialization or a current-operation-state signal; this rule does not provide that guarantee.
+## How sync failures are detected
+The alert checks for increases in `argocd_app_sync_total` over five minutes. A failed sync can create a new phase series that starts at 1. The alert also counts a positive series that was absent five minutes ago if `argocd_app_info` was already present for the same `job` and `instance` then.
+
+This check avoids treating existing counts on a newly discovered target as fresh failures. It can miss a first failure without target history or report an old count if only the counter disappears and returns.
 
 ## Tools
 To use them, you need to have `mixtool` and `jsonnetfmt` installed. If you have a working Go development environment, it's easiest to run the following:

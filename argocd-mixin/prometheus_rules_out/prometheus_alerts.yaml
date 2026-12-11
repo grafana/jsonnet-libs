@@ -13,7 +13,14 @@ groups:
           annotations:
             description: Application {{ $labels.name }} had a sync with phase {{ $labels.phase }} observed in the last 5 minutes.
             summary: Application Sync Failed.
-          expr: increase(argocd_app_sync_total{phase!="Succeeded"}[5m]) > 0
+          expr: |
+            increase(argocd_app_sync_total{phase!="Succeeded"}[5m]) > 0
+            or
+            (
+              (argocd_app_sync_total{phase!="Succeeded"} > 0
+                unless argocd_app_sync_total{phase!="Succeeded"} offset 5m)
+              and on (job, instance) (argocd_app_info offset 5m)
+            )
           for: 1m
           labels:
             severity: warning
