@@ -1,41 +1,51 @@
 local commonlib = import 'common-lib/common/main.libsonnet';
+local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
 
 {
   local this = self,
   filteringSelector: '',  // set to apply static filters to all queries and alerts, i.e. job="bar"
   groupLabels: ['job'],
   instanceLabels: ['instance'],
-  logLabels: ['job', 'instance'],
-
+  // Legends and alert descriptions name the server with the last of instanceLabels.
+  instanceLabel:: xtd.array.slice(this.instanceLabels, -1)[0],
 
   // Dashboard settings
-  dashboardTags: [this.uid + '-mixin'],
+  dashboardTags: [this.uid, this.uid + '-mixin'],
   uid: 'microsoft-iis',
   dashboardNamePrefix: 'Microsoft IIS',
-  dashboardPeriod: 'now-30m',
+  dashboardPeriod: 'now-1h',
   dashboardTimezone: commonlib.dashboards.defaultTimezone,
   dashboardRefresh: '1m',
 
   // Logs configuration
   enableLokiLogs: true,
-  customAllValue: '.*',  // Override this as desired. '.+' is a good option if you want to ensure a label is present.
-  extraLogLabels: ['level'],  // Required by logs-lib
-  logsVolumeGroupBy: 'level',
+  logsFilteringSelector: this.filteringSelector,
+  logsGroupLabels: this.groupLabels,
+  logsInstanceLabels: this.instanceLabels,
+  extraLogLabels: ['site'],
+  logsVolumeGroupBy: 'site',
   showLogsVolume: true,
+  logsExtraFilters: '',
+  customAllValue: '.*',  // Override this as desired. '.+' is a good option if you want to ensure a label is present.
 
   // Alert thresholds
-  alertsWarningHighRejectedAsyncIORequests: 20,  // count
-  alertsCriticalHigh5xxRequests: 5,  // %
+  alertsWarningHigh5xxErrorRate: 5,  // %
+  alertsCriticalHigh5xxErrorRate: 10,  // %
   alertsCriticalLowWebsocketConnectionSuccessRate: 80,  // %
   alertsCriticalHighThreadPoolUtilization: 90,  // %
   alertsWarningHighWorkerProcessFailures: 10,  // count
+  alertsWarningHighQueueRejectionRate: 5,  // %
+  alertsCriticalHighQueueRejectionRate: 10,  // %
 
-  // Metrics source
-  metricsSource: ['prometheus'],
+  // 'prometheus' reads the metric names of windows_exporter v0.32.0 and later.
+  // 'prometheus_pre_0_32' reads the names of v0.31.x, the version Alloy v1.22 embeds.
+  // Keep both to cover a fleet that runs both versions.
+  metricsSource: ['prometheus', 'prometheus_pre_0_32'],
 
-  // Signal definitions grouped by dashboard
   signals+: {
+    collection: (import './signals/collection.libsonnet')(this),
     overview: (import './signals/overview.libsonnet')(this),
+    cache: (import './signals/cache.libsonnet')(this),
     applications: (import './signals/applications.libsonnet')(this),
   },
 }

@@ -1,0 +1,406 @@
+rule_files:
+- ../prometheus_rules_out/prometheus_alerts.yaml
+evaluation_interval: 1m
+tests:
+- name: 5xx errors fire on their share of requests, not on a count
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web1",app="WarnPool",pid="1001"}
+    values: 0+1000x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web1",app="WarnPool",pid="1001",status_code="500"}
+    values: 0+80x20
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web1",app="CritPool",pid="1002"}
+    values: 0+1000x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web1",app="CritPool",pid="1002",status_code="500"}
+    values: 0+200x20
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web1",app="BusyPool",pid="1003"}
+    values: 0+12000x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web1",app="BusyPool",pid="1003",status_code="500"}
+    values: 0+2x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIIS5xxRequestErrors
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web1
+        app: WarnPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
+        summary: A high share of requests to an application return 500 errors.
+        description: 8.0% of requests returned 500 errors over the last 5m on web1 - WarnPool, which is above the threshold of 5%.
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web1
+        app: CritPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
+        summary: A high share of requests to an application return 500 errors.
+        description: 20.0% of requests returned 500 errors over the last 5m on web1 - CritPool, which is above the threshold of 5%.
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web1
+        app: CritPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
+        summary: A high share of requests to an application return 500 errors.
+        description: 20.0% of requests returned 500 errors over the last 5m on web1 - CritPool, which is above the threshold of 10%.
+
+- name: A pool with little traffic doesn't fire on a high share of a few 5xx errors
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web1",app="QuietPool",pid="3001"}
+    values: 0+3x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web1",app="QuietPool",pid="3001",status_code="500"}
+    values: 0 0 0 1 1 1 2 2 2 3 3 3 4 4 4 5 5 5 6 6 6
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIIS5xxRequestErrors
+    exp_alerts: []
+
+- name: A pool with little traffic doesn't fire on a high share of a few queue rejections
+  interval: 1m
+  input_series:
+  - series: windows_iis_http_requests_arrival_rate{job="integrations/windows_exporter",instance="web1",site="QuietPool"}
+    values: 0+3x20
+  - series: windows_iis_http_request_total_rejected_request{job="integrations/windows_exporter",instance="web1",site="QuietPool"}
+    values: 0 0 0 1 1 1 2 2 2 3 3 3 4 4 4 5 5 5 6 6 6
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="QuietPool",state="Running"}
+    values: 1x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISHighQueueRejectionRate
+    exp_alerts: []
+
+- name: WebSocket success rate is a ratio of sums and ignores pools with no WebSocket traffic
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_websocket_connection_attempts_total{job="integrations/windows_exporter",instance="web1",app="IdlePool",pid="2001"}
+    values: 0x20
+  - series: windows_iis_worker_websocket_connection_accepted_total{job="integrations/windows_exporter",instance="web1",app="IdlePool",pid="2001"}
+    values: 0x20
+  - series: windows_iis_worker_websocket_connection_attempts_total{job="integrations/windows_exporter",instance="web1",app="GardenPool",pid="2002"}
+    values: 0+10x20
+  - series: windows_iis_worker_websocket_connection_accepted_total{job="integrations/windows_exporter",instance="web1",app="GardenPool",pid="2002"}
+    values: 0+5x20
+  - series: windows_iis_worker_websocket_connection_attempts_total{job="integrations/windows_exporter",instance="web1",app="GardenPool",pid="2003"}
+    values: 0+10x20
+  - series: windows_iis_worker_websocket_connection_accepted_total{job="integrations/windows_exporter",instance="web1",app="GardenPool",pid="2003"}
+    values: 0+5x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISSuccessRateForWebsocket
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web1
+        app: GardenPool
+      exp_annotations:
+        summary: There is a low success rate for WebSocket connections for an application.
+        description: The success rate for WebSocket connections is 50% over the last 5m on web1 - GardenPool, which is below the threshold of 80%.
+
+- name: Thread pool utilization matches busy threads to the pool maximum
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool",pid="3001",state="busy"}
+    values: 95x20
+  - series: windows_iis_worker_max_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool",pid="3001"}
+    values: 100x20
+  - series: windows_iis_worker_threads{job="integrations/windows_exporter",instance="web1",app="QuietPool",pid="3002",state="busy"}
+    values: 10x20
+  - series: windows_iis_worker_max_threads{job="integrations/windows_exporter",instance="web1",app="QuietPool",pid="3002"}
+    values: 100x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISThreadpoolUtilization
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web1
+        app: DefaultAppPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/www-administration-management/use-registry-keys#registry-keys-that-apply-to-w3tp
+        summary: The thread pool utilization is nearing max capacity.
+        description: The utilization of the IIS native thread pool is at 95% on web1 - DefaultAppPool, which is above the threshold of 90%. It does not count the .NET thread pool that runs ASP.NET requests.
+
+- name: On windows_exporter v0.29, thread pool utilization ignores the idle series
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool",state="busy"}
+    values: 50x20
+  - series: windows_iis_worker_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool",state="idle"}
+    values: 50x20
+  - series: windows_iis_worker_max_threads{job="integrations/windows_exporter",instance="web1",app="DefaultAppPool"}
+    values: 100x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISThreadpoolUtilization
+    exp_alerts: []
+
+- name: Worker process failures fire above 10 in 5 minutes
+  interval: 1m
+  input_series:
+  - series: windows_iis_total_worker_process_failures{job="integrations/windows_exporter",instance="web1",app="CrashPool"}
+    values: 0+3x20
+  - series: windows_iis_total_worker_process_failures{job="integrations/windows_exporter",instance="web1",app="StablePool"}
+    values: 0+1x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISWorkerProcessFailures
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web1
+        app: CrashPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
+        summary: There is a high number of worker process failures for an application.
+        description: The number of worker process failures is at 15 over the last 5m on web1 - CrashPool, which is above the threshold of 10.
+
+- name: On windows_exporter v0.32, the 5xx share divides by responses, not requests
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_requests_total{job="integrations/windows_exporter",instance="web2",app="DefaultAppPool",pid="2001"}
+    values: 0+1000x20
+  - series: windows_iis_worker_responses_total{job="integrations/windows_exporter",instance="web2",app="DefaultAppPool",pid="2001"}
+    values: 0+500x20
+  - series: windows_iis_worker_request_errors_total{job="integrations/windows_exporter",instance="web2",app="DefaultAppPool",pid="2001",status_code="500"}
+    values: 0+40x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIIS5xxRequestErrors
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web2
+        app: DefaultAppPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
+        summary: A high share of requests to an application return 500 errors.
+        description: 8.0% of requests returned 500 errors over the last 5m on web2 - DefaultAppPool, which is above the threshold of 5%.
+
+- name: On windows_exporter v0.32, worker process failures fire on the renamed metric
+  interval: 1m
+  input_series:
+  - series: windows_iis_worker_process_failures_total{job="integrations/windows_exporter",instance="web2",app="CrashPool"}
+    values: 0+3x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISWorkerProcessFailures
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web2
+        app: CrashPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
+        summary: There is a high number of worker process failures for an application.
+        description: The number of worker process failures is at 15 over the last 5m on web2 - CrashPool, which is above the threshold of 10.
+
+- name: Queue rejections fire on their share of arrived requests, and not for a pool that is not running
+  interval: 1m
+  input_series:
+  - series: windows_iis_http_requests_arrival_rate{job="integrations/windows_exporter",instance="web1",site="WarnPool"}
+    values: 0+100x20
+  - series: windows_iis_http_request_total_rejected_request{job="integrations/windows_exporter",instance="web1",site="WarnPool"}
+    values: 0+8x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="WarnPool",state="Running"}
+    values: 1x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="WarnPool",state="Disabled"}
+    values: 0x20
+  - series: windows_iis_http_requests_arrival_rate{job="integrations/windows_exporter",instance="web1",site="CritPool"}
+    values: 0+100x20
+  - series: windows_iis_http_request_total_rejected_request{job="integrations/windows_exporter",instance="web1",site="CritPool"}
+    values: 0+20x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="CritPool",state="Running"}
+    values: 1x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="CritPool",state="Disabled"}
+    values: 0x20
+  - series: windows_iis_http_requests_arrival_rate{job="integrations/windows_exporter",instance="web1",site="StoppedPool"}
+    values: 0+50x20
+  - series: windows_iis_http_request_total_rejected_request{job="integrations/windows_exporter",instance="web1",site="StoppedPool"}
+    values: 0+50x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="StoppedPool",state="Running"}
+    values: 0x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="StoppedPool",state="Disabled"}
+    values: 1x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISHighQueueRejectionRate
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web1
+        app: WarnPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
+        summary: The request queue of an application pool rejects a high share of requests.
+        description: The HTTP.sys queue of web1 - WarnPool rejected 8.0% of requests over the last 5m with a 503, which is above the threshold of 5%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web1
+        app: CritPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
+        summary: The request queue of an application pool rejects a high share of requests.
+        description: The HTTP.sys queue of web1 - CritPool rejected 20.0% of requests over the last 5m with a 503, which is above the threshold of 5%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web1
+        app: CritPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
+        summary: The request queue of an application pool rejects a high share of requests.
+        description: The HTTP.sys queue of web1 - CritPool rejected 20.0% of requests over the last 5m with a 503, which is above the threshold of 10%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
+
+- name: On windows_exporter v0.32, queue rejections fire on the renamed metrics and the app label
+  interval: 1m
+  input_series:
+  - series: windows_iis_http_requests_arrived_total{job="integrations/windows_exporter",instance="web2",app="WarnPool"}
+    values: 0+100x20
+  - series: windows_iis_http_requests_rejected_total{job="integrations/windows_exporter",instance="web2",app="WarnPool"}
+    values: 0+8x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="WarnPool",state="Running"}
+    values: 1x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="WarnPool",state="Disabled"}
+    values: 0x20
+  - series: windows_iis_http_requests_arrived_total{job="integrations/windows_exporter",instance="web2",app="CritPool"}
+    values: 0+100x20
+  - series: windows_iis_http_requests_rejected_total{job="integrations/windows_exporter",instance="web2",app="CritPool"}
+    values: 0+20x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="CritPool",state="Running"}
+    values: 1x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="CritPool",state="Disabled"}
+    values: 0x20
+  - series: windows_iis_http_requests_arrived_total{job="integrations/windows_exporter",instance="web2",app="StoppedPool"}
+    values: 0+50x20
+  - series: windows_iis_http_requests_rejected_total{job="integrations/windows_exporter",instance="web2",app="StoppedPool"}
+    values: 0+50x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="StoppedPool",state="Running"}
+    values: 0x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="StoppedPool",state="Disabled"}
+    values: 1x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISHighQueueRejectionRate
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web2
+        app: WarnPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
+        summary: The request queue of an application pool rejects a high share of requests.
+        description: The HTTP.sys queue of web2 - WarnPool rejected 8.0% of requests over the last 5m with a 503, which is above the threshold of 5%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
+    - exp_labels:
+        severity: warning
+        job: integrations/windows_exporter
+        instance: web2
+        app: CritPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
+        summary: The request queue of an application pool rejects a high share of requests.
+        description: The HTTP.sys queue of web2 - CritPool rejected 20.0% of requests over the last 5m with a 503, which is above the threshold of 5%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web2
+        app: CritPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
+        summary: The request queue of an application pool rejects a high share of requests.
+        description: The HTTP.sys queue of web2 - CritPool rejected 20.0% of requests over the last 5m with a 503, which is above the threshold of 10%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
+
+- name: A pool that is not running fires only while HTTP.sys rejects requests for it
+  interval: 1m
+  input_series:
+  - series: windows_iis_http_requests_arrival_rate{job="integrations/windows_exporter",instance="web1",site="StoppedBusyPool"}
+    values: 0+60x20
+  - series: windows_iis_http_request_total_rejected_request{job="integrations/windows_exporter",instance="web1",site="StoppedBusyPool"}
+    values: 0+60x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="StoppedBusyPool",state="Running"}
+    values: 0x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="StoppedBusyPool",state="Disabled"}
+    values: 1x20
+  - series: windows_iis_http_requests_arrival_rate{job="integrations/windows_exporter",instance="web1",site="StoppedIdlePool"}
+    values: 0+0x20
+  - series: windows_iis_http_request_total_rejected_request{job="integrations/windows_exporter",instance="web1",site="StoppedIdlePool"}
+    values: 0+0x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="StoppedIdlePool",state="Running"}
+    values: 0x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="StoppedIdlePool",state="Disabled"}
+    values: 1x20
+  - series: windows_iis_http_requests_arrival_rate{job="integrations/windows_exporter",instance="web1",site="QueuePool"}
+    values: 0+100x20
+  - series: windows_iis_http_request_total_rejected_request{job="integrations/windows_exporter",instance="web1",site="QueuePool"}
+    values: 0+20x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="QueuePool",state="Running"}
+    values: 1x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web1",app="QueuePool",state="Disabled"}
+    values: 0x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISApplicationPoolDown
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web1
+        app: StoppedBusyPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
+        summary: An application pool that is not running is rejecting requests.
+        description: Application pool StoppedBusyPool on web1 is not running, and HTTP.sys rejected 100% of its requests over the last 5m with a 503.
+
+- name: On windows_exporter v0.32, a pool that is not running fires on the renamed queue metrics
+  interval: 1m
+  input_series:
+  - series: windows_iis_http_requests_arrived_total{job="integrations/windows_exporter",instance="web2",app="StoppedBusyPool"}
+    values: 0+60x20
+  - series: windows_iis_http_requests_rejected_total{job="integrations/windows_exporter",instance="web2",app="StoppedBusyPool"}
+    values: 0+60x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="StoppedBusyPool",state="Running"}
+    values: 0x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="StoppedBusyPool",state="Disabled"}
+    values: 1x20
+  - series: windows_iis_http_requests_arrived_total{job="integrations/windows_exporter",instance="web2",app="StoppedIdlePool"}
+    values: 0+0x20
+  - series: windows_iis_http_requests_rejected_total{job="integrations/windows_exporter",instance="web2",app="StoppedIdlePool"}
+    values: 0+0x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="StoppedIdlePool",state="Running"}
+    values: 0x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="StoppedIdlePool",state="Disabled"}
+    values: 1x20
+  - series: windows_iis_http_requests_arrived_total{job="integrations/windows_exporter",instance="web2",app="QueuePool"}
+    values: 0+100x20
+  - series: windows_iis_http_requests_rejected_total{job="integrations/windows_exporter",instance="web2",app="QueuePool"}
+    values: 0+20x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="QueuePool",state="Running"}
+    values: 1x20
+  - series: windows_iis_current_application_pool_state{job="integrations/windows_exporter",instance="web2",app="QueuePool",state="Disabled"}
+    values: 0x20
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: MicrosoftIISApplicationPoolDown
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: integrations/windows_exporter
+        instance: web2
+        app: StoppedBusyPool
+      exp_annotations:
+        runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
+        summary: An application pool that is not running is rejecting requests.
+        description: Application pool StoppedBusyPool on web2 is not running, and HTTP.sys rejected 100% of its requests over the last 5m with a 503.

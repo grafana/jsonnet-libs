@@ -1,48 +1,144 @@
 groups:
-    - name: MicrosoftIISAlerts
+    - name: microsoft-iis-alerts
       rules:
-        - alert: MicrosoftIISRejectedAsyncIORequests
+        - alert: MicrosoftIIS5xxRequestErrors
           annotations:
-            description: The number of rejected async IO requests is {{ printf "%.0f" $value }} over the last 5m on {{ $labels.instance }} - {{ $labels.site }}, which is above the threshold of 20.
-            summary: There are a high number of rejected async I/O requests for a site.
-          expr: |
-            increase(windows_iis_rejected_async_io_requests_total{}[5m]) > 20
+            description: '{{ printf "%.1f" $value }}% of requests returned 500 errors over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 5%.'
+            runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
+            summary: A high share of requests to an application return 500 errors.
+          expr: |-
+            (((
+              sum by (job,instance,app) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))
+              /
+              sum by (job,instance,app) (rate(windows_iis_worker_requests_total{}[5m]))
+              * 100
+            )
+            unless on (job,instance,app)
+            sum by (job,instance,app) (windows_iis_worker_responses_total{})
+
+            or
+            sum by (job,instance,app) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))
+            /
+            sum by (job,instance,app) (rate(windows_iis_worker_responses_total{}[5m]))
+            * 100
+            ) > 5) and on (job,instance,app) ((sum by (job,instance,app) (increase(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))) > 5)
           for: 5m
           labels:
             severity: warning
         - alert: MicrosoftIIS5xxRequestErrors
           annotations:
-            description: The number of 5xx request errors is {{ printf "%.0f" $value }} over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 5.
-            summary: There are a high number of 5xx request errors for an application.
-          expr: |
-            sum without (pid, status_code)(increase(windows_iis_worker_request_errors_total{status_code=~"5.."}[5m])) > 5
+            description: '{{ printf "%.1f" $value }}% of requests returned 500 errors over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 10%.'
+            runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/site-behavior-performance/troubleshoot-http-error-code#identify-5xx-errors
+            summary: A high share of requests to an application return 500 errors.
+          expr: |-
+            (((
+              sum by (job,instance,app) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))
+              /
+              sum by (job,instance,app) (rate(windows_iis_worker_requests_total{}[5m]))
+              * 100
+            )
+            unless on (job,instance,app)
+            sum by (job,instance,app) (windows_iis_worker_responses_total{})
+
+            or
+            sum by (job,instance,app) (rate(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))
+            /
+            sum by (job,instance,app) (rate(windows_iis_worker_responses_total{}[5m]))
+            * 100
+            ) > 10) and on (job,instance,app) ((sum by (job,instance,app) (increase(windows_iis_worker_request_errors_total{status_code=~"5..", }[5m]))) > 5)
           for: 5m
           labels:
             severity: critical
         - alert: MicrosoftIISSuccessRateForWebsocket
           annotations:
-            description: The success rate for websocket connections is {{ printf "%.0f" $value }} over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is below the threshold of 80.
-            summary: There is a low success rate for websocket connections for an application.
-          expr: |
-            sum without (pid)  (increase(windows_iis_worker_websocket_connection_accepted_total{}[5m]) / clamp_min(increase(windows_iis_worker_websocket_connection_attempts_total{}[5m]),1)) * 100 < 80
+            description: The success rate for WebSocket connections is {{ printf "%.0f" $value }}% over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is below the threshold of 80%.
+            summary: There is a low success rate for WebSocket connections for an application.
+          expr: (sum by (job,instance,app) (rate(windows_iis_worker_websocket_connection_accepted_total{}[5m])) / (sum by (job,instance,app) (rate(windows_iis_worker_websocket_connection_attempts_total{}[5m])) > 0) * 100) < 80
           for: 5m
           labels:
             severity: critical
         - alert: MicrosoftIISThreadpoolUtilization
           annotations:
-            description: The threadpool utilization is at {{ printf "%.0f" $value }} over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 90.
+            description: The utilization of the IIS native thread pool is at {{ printf "%.0f" $value }}% on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 90%. It does not count the .NET thread pool that runs ASP.NET requests.
+            runbook_url: https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/www-administration-management/use-registry-keys#registry-keys-that-apply-to-w3tp
             summary: The thread pool utilization is nearing max capacity.
-          expr: |
-            sum without (pid, state)(windows_iis_worker_threads{} / windows_iis_worker_max_threads{}) * 100 > 90
+          expr: (sum by (job,instance,app) (windows_iis_worker_threads{state="busy", }) / clamp_min(sum by (job,instance,app) (windows_iis_worker_max_threads{}), 1) * 100) > 90
+          for: 5m
+          labels:
+            severity: critical
+        - alert: MicrosoftIISApplicationPoolDown
+          annotations:
+            description: Application pool {{ $labels.app }} on {{ $labels.instance }} is not running, and HTTP.sys rejected {{ printf "%.0f" $value }}% of its requests over the last 5m with a 503.
+            runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
+            summary: An application pool that is not running is rejecting requests.
+          expr: |-
+            (sum by (job,instance,app) (label_replace(rate(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})
+            /
+            (sum by (job,instance,app) (label_replace(rate(windows_iis_http_requests_arrival_rate{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{}) > 0)
+            * 100
+
+            or
+            sum by (job,instance,app) (rate(windows_iis_http_requests_rejected_total{}[5m]))
+            /
+            (sum by (job,instance,app) (rate(windows_iis_http_requests_arrived_total{}[5m])) > 0)
+            * 100
+            ) > 0 and on (job,instance,app) ((windows_iis_current_application_pool_state{state="Running"}) == 0)
+          for: 5m
+          labels:
+            severity: critical
+        - alert: MicrosoftIISHighQueueRejectionRate
+          annotations:
+            description: The HTTP.sys queue of {{ $labels.instance }} - {{ $labels.app }} rejected {{ printf "%.1f" $value }}% of requests over the last 5m with a 503, which is above the threshold of 5%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
+            runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
+            summary: The request queue of an application pool rejects a high share of requests.
+          expr: |-
+            (((sum by (job,instance,app) (label_replace(rate(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})
+            /
+            (sum by (job,instance,app) (label_replace(rate(windows_iis_http_requests_arrival_rate{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{}) > 0)
+            * 100
+
+            or
+            sum by (job,instance,app) (rate(windows_iis_http_requests_rejected_total{}[5m]))
+            /
+            (sum by (job,instance,app) (rate(windows_iis_http_requests_arrived_total{}[5m])) > 0)
+            * 100
+            ) > 5) and on (job,instance,app) ((sum by (job,instance,app) (increase(windows_iis_http_requests_rejected_total{}[5m]))
+            or
+            sum by (job,instance,app) (label_replace(increase(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})) > 5)) unless on (job,instance,app) ((windows_iis_current_application_pool_state{state="Running"}) == 0)
+          for: 5m
+          labels:
+            severity: warning
+        - alert: MicrosoftIISHighQueueRejectionRate
+          annotations:
+            description: The HTTP.sys queue of {{ $labels.instance }} - {{ $labels.app }} rejected {{ printf "%.1f" $value }}% of requests over the last 5m with a 503, which is above the threshold of 10%. HTTP.sys logs these requests in its HTTPERR log, not in the IIS logs.
+            runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/#attributes
+            summary: The request queue of an application pool rejects a high share of requests.
+          expr: |-
+            (((sum by (job,instance,app) (label_replace(rate(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})
+            /
+            (sum by (job,instance,app) (label_replace(rate(windows_iis_http_requests_arrival_rate{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{}) > 0)
+            * 100
+
+            or
+            sum by (job,instance,app) (rate(windows_iis_http_requests_rejected_total{}[5m]))
+            /
+            (sum by (job,instance,app) (rate(windows_iis_http_requests_arrived_total{}[5m])) > 0)
+            * 100
+            ) > 10) and on (job,instance,app) ((sum by (job,instance,app) (increase(windows_iis_http_requests_rejected_total{}[5m]))
+            or
+            sum by (job,instance,app) (label_replace(increase(windows_iis_http_request_total_rejected_request{site!="", }[5m]), "app", "$1", "site", "(.+)") and on (job,instance,app) windows_iis_current_application_pool_state{})) > 5)) unless on (job,instance,app) ((windows_iis_current_application_pool_state{state="Running"}) == 0)
           for: 5m
           labels:
             severity: critical
         - alert: MicrosoftIISWorkerProcessFailures
           annotations:
             description: The number of worker process failures is at {{ printf "%.0f" $value }} over the last 5m on {{ $labels.instance }} - {{ $labels.app }}, which is above the threshold of 10.
-            summary: There are a high number of worker process failures for an application.
-          expr: |
-            increase(windows_iis_total_worker_process_failures{}[5m]) > 10
+            runbook_url: https://learn.microsoft.com/en-us/iis/configuration/system.applicationhost/applicationpools/add/failure
+            summary: There is a high number of worker process failures for an application.
+          expr: |-
+            (increase(windows_iis_total_worker_process_failures{}[5m])
+            or
+            increase(windows_iis_worker_process_failures_total{}[5m])) > 10
           for: 5m
           labels:
             severity: warning
