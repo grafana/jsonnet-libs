@@ -25,12 +25,16 @@ function(this)
       },
       replicaMemberHealth: {
         name: 'Replica member health',
-        description: 'Health of the replica set member.',
-        type: 'gauge',
+        description: 'Health of the replica set member. 0 when any node in the replica set reports the member unhealthy.',
+        type: 'raw',
         unit: 'short',
+        aggLevel: 'group',
         sources: {
           percona_mongodb: {
-            expr: 'mongodb_rs_members_health{%(queriesSelector)s}',
+            // Raw: the lowest of the reports on a member. Every node reports the health of each member of its replica set,
+            // and no label marks a node's report on itself.
+            expr: 'min by (%(agg)s) (mongodb_rs_members_health{%(queriesSelector)s})',
+            aggKeepLabels: ['rs_nm', 'member_idx'],
           },
         },
       },

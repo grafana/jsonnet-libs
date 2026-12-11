@@ -23,8 +23,17 @@ tests:
 - name: MongodbReplicaMemberUnhealthy
   interval: 1m
   input_series:
+  # Two nodes report on the member that is down, and all three report on a healthy one.
   - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",rs_nm="rs0",member_idx="mongo-2:27017",member_state="(not reachable/healthy)"}
     values: 1 0x10
+  - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-3",rs_nm="rs0",member_idx="mongo-2:27017",member_state="(not reachable/healthy)"}
+    values: 1 0x10
+  - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",rs_nm="rs0",member_idx="mongo-3:27017",member_state="SECONDARY"}
+    values: 1x11
+  - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-2",rs_nm="rs0",member_idx="mongo-3:27017",member_state="SECONDARY"}
+    values: 1x11
+  - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-3",rs_nm="rs0",member_idx="mongo-3:27017",member_state="SECONDARY"}
+    values: 1x11
   alert_rule_test:
   - eval_time: 6m
     alertname: MongodbReplicaMemberUnhealthy
@@ -32,15 +41,12 @@ tests:
     - exp_labels:
         job: integrations/mongodb
         mongodb_cluster: prod
-        service_name: Shard
-        instance: mongo-1
         rs_nm: rs0
         member_idx: 'mongo-2:27017'
-        member_state: '(not reachable/healthy)'
         severity: critical
       exp_annotations:
         summary: MongoDB replica member is unhealthy.
-        description: 'MongoDB replica set member mongo-2:27017 is unhealthy, as reported by mongo-1.'
+        description: 'MongoDB replica set member mongo-2:27017 of rs0 is unhealthy.'
 - name: MongodbReplicationLag
   interval: 1m
   input_series:

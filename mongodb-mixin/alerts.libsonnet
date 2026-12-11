@@ -24,7 +24,7 @@
             labels: { severity: 'critical' },
             annotations: {
               summary: 'MongoDB replica member is unhealthy.',
-              description: 'MongoDB replica set member {{ $labels.member_idx }} is unhealthy, as reported by {{ $labels.%s }}.' % instanceLabel,
+              description: 'MongoDB replica set member {{ $labels.member_idx }} of {{ $labels.rs_nm }} is unhealthy.',
             },
           },
           {
