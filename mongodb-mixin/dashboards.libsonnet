@@ -98,7 +98,7 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
           local vars = this.signals.cluster.getVariables();
           [v for v in this.signals.instance.getVariablesMultiChoice() if v.name != 'instance'] + [
             g.dashboard.variable.query.new('shard')
-            + g.dashboard.variable.query.queryTypes.withLabelValues(label='rs_nm', metric='mongodb_op_counters_total{%(queriesSelector)s, service_name=~"$service_name", cl_role="shardsvr"}' % vars)
+            + g.dashboard.variable.query.queryTypes.withLabelValues(label='rs_nm', metric='mongodb_op_counters_total{%(queriesSelector)s, cl_role="shardsvr"}' % vars)
             + g.dashboard.variable.query.withDatasourceFromVariable(vars.datasources.prometheus)
             + g.dashboard.variable.query.refresh.onTime()
             + g.dashboard.variable.query.selectionOptions.withMulti(true)
@@ -150,9 +150,10 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
     } else {},
 
   // common-lib labels a variable with its label name, which reads as "Mongodb_cluster".
-  variableLabels:: {
-    mongodb_cluster: 'MongoDB cluster',
-    service_name: 'Service name',
+  // A scrape config can leave out mongodb_cluster or service_name, so their All option also matches series without the label.
+  variableOverrides:: {
+    mongodb_cluster: { label: 'MongoDB cluster', allValue: '.*' },
+    service_name: { label: 'Service name', allValue: '.*' },
   },
 
   applyCommon(vars, uid, tags, links, annotations, timezone, refresh, period):
@@ -164,7 +165,7 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
     + g.dashboard.withRefresh(refresh)
     + g.dashboard.time.withFrom(period)
     + g.dashboard.withVariables([
-      v + (if std.objectHas(root.variableLabels, v.name) then { label: root.variableLabels[v.name] } else {})
+      v + std.get(root.variableOverrides, v.name, {})
       for v in vars
     ])
     + g.dashboard.withAnnotations(std.objectValues(annotations)),
