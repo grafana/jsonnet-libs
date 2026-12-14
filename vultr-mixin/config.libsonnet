@@ -11,8 +11,9 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 
   // Filtering and labels. Vultr attaches uuid, label, hostname, region, plan and os
   // to every instance series; label is the instance name shown in the Vultr console.
+  // vultr_org_id identifies the Vultr org. It's added by Grafana Cloud, not the Vultr API.
   filteringSelector: '',
-  groupLabels: ['job'],
+  groupLabels: ['job', 'vultr_org_id'],
   instanceLabels: ['region', 'label'],
 
   // Metrics source

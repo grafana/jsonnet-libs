@@ -45,6 +45,10 @@ local g = import './g.libsonnet';
     + g.dashboard.withTimezone(timezone)
     + g.dashboard.withRefresh(refresh)
     + g.dashboard.time.withFrom(period)
-    + g.dashboard.withVariables(vars)
+    // Matches series without a vultr_org_id label: .* also matches an empty label.
+    + g.dashboard.withVariables([
+      if v.name == 'vultr_org_id' then v { allValue: '.*' } else v
+      for v in vars
+    ])
     + g.dashboard.withAnnotations(std.objectValues(annotations)),
 }
