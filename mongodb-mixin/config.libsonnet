@@ -6,7 +6,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   groupLabels: ['job', 'mongodb_cluster'],
   instanceLabels: ['service_name', 'instance'],
   uid: 'mongodb',
-  dashboardTags: [self.uid, self.uid + '-mixin'],
+  dashboardTags: [self.uid],
   dashboardNamePrefix: 'MongoDB',
   dashboardPeriod: 'now-1h',
   dashboardTimezone: commonlib.dashboards.defaultTimezone,

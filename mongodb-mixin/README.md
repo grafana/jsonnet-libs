@@ -53,7 +53,7 @@ local lib = import 'mongodb-mixin/main.libsonnet';
 | `instanceLabels` | `['service_name', 'instance']` | Labels that identify a node. `service_name` is a name you give a node or a group of nodes. |
 | `uid` | `'mongodb'` | Prefix for dashboard uids. |
 | `dashboardNamePrefix` | `'MongoDB'` | Prefix for dashboard titles. |
-| `dashboardTags` | `['mongodb', 'mongodb-mixin']` | |
+| `dashboardTags` | `['mongodb']` | Tags on every dashboard. Earlier versions used `mongodb-mixin`, so update anything that finds these dashboards by that tag. |
 | `dashboardPeriod` | `'now-1h'` | |
 | `dashboardRefresh` | `'1m'` | |
 | `dashboardTimezone` | `''` | Dashboard time zone. Empty uses the Grafana default. |
