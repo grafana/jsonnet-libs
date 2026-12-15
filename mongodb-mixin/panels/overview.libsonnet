@@ -28,7 +28,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     overviewTotalInstances:
       signals.overview.totalInstances.asStat('Total instances')
       + commonlib.panels.generic.stat.base.stylize()
-      + g.panel.stat.panelOptions.withDescription('Total number of MongoDB instances.')
       + g.panel.stat.standardOptions.withUnit('short')
       + g.panel.stat.options.reduceOptions.withCalcs(['lastNotNull'])
       + g.panel.stat.options.withGraphMode('none'),
@@ -36,7 +35,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     overviewInstancesUp:
       signals.overview.instancesUp.asStat('Instances up')
       + commonlib.panels.generic.stat.base.stylize()
-      + g.panel.stat.panelOptions.withDescription('Number of MongoDB instances that are up.')
       + g.panel.stat.standardOptions.withUnit('short')
       + g.panel.stat.standardOptions.color.withMode('thresholds')
       + g.panel.stat.standardOptions.thresholds.withSteps([
@@ -50,7 +48,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     overviewInstancesDown:
       signals.overview.instancesDown.asStat('Instances down')
       + commonlib.panels.generic.stat.base.stylize()
-      + g.panel.stat.panelOptions.withDescription('Number of MongoDB instances that are down.')
       + g.panel.stat.standardOptions.withUnit('short')
       + g.panel.stat.standardOptions.color.withMode('thresholds')
       + g.panel.stat.standardOptions.thresholds.withSteps([
@@ -68,7 +65,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     overviewTotalConnections:
       signals.overview.totalConnections.asStat('Total connections')
       + commonlib.panels.generic.stat.base.stylize()
-      + g.panel.stat.panelOptions.withDescription('Total current connections across all instances.')
       + g.panel.stat.standardOptions.withUnit('short')
       + g.panel.stat.options.reduceOptions.withCalcs(['lastNotNull'])
       + g.panel.stat.options.withGraphMode('none'),
@@ -76,7 +72,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     overviewTotalOps:
       signals.overview.totalOps.asStat('Total QPS')
       + commonlib.panels.generic.stat.base.stylize()
-      + g.panel.stat.panelOptions.withDescription('Total operations per second across all instances.')
       + g.panel.stat.queryOptions.withInterval('2m')
       + g.panel.stat.standardOptions.withUnit('ops')
       + g.panel.stat.options.reduceOptions.withCalcs(['lastNotNull'])
@@ -85,7 +80,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     overviewMaxReplicationLag:
       signals.overview.maxReplicationLag.asStat('Max replication lag')
       + commonlib.panels.generic.stat.base.stylize()
-      + g.panel.stat.panelOptions.withDescription('Maximum replication lag across all secondaries.')
       + g.panel.stat.standardOptions.withUnit('s')
       + g.panel.stat.standardOptions.color.withMode('thresholds')
       + g.panel.stat.standardOptions.thresholds.withSteps([
@@ -103,21 +97,18 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     overviewInstanceStates:
       signals.overview.replicaSetStateByInstance.asStatusHistory('Instance states')
       + commonlib.panels.generic.statusHistory.base.stylize()
-      + g.panel.statusHistory.panelOptions.withDescription('Replica set state per instance over time.')
       + g.panel.statusHistory.standardOptions.withMappings([replicaSetStateMappings])
       + g.panel.statusHistory.options.withShowValue('auto'),
 
     overviewConnectionsByInstance:
       signals.overview.connectionsByInstance.asTimeSeries('Connections by instance')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Current connections per instance.')
       + withTableLegend
       + g.panel.timeSeries.standardOptions.withUnit('short'),
 
     overviewOpsByInstance:
       signals.overview.opsByInstance.asTimeSeries('Operations by instance')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Operations per second per instance.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + withTableLegend
       + g.panel.timeSeries.standardOptions.withUnit('ops'),
@@ -125,7 +116,6 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     overviewReplicationLagByInstance:
       signals.overview.replicationLagByInstance.asTimeSeries('Replication lag by instance')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Replication lag of each secondary. A primary has no series.')
       + withTableLegend
       + g.panel.timeSeries.standardOptions.withUnit('s'),
   },

@@ -56,46 +56,39 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     instanceConnections:
       signals.instance.connectionsCurrent.asTimeSeries('Connections')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Number of current connections.')
       + g.panel.timeSeries.standardOptions.withUnit('short'),
 
     instanceDocumentOps:
       signals.instance.documentOps.asTimeSeries('Document operations')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of document operations by state.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('ops'),
 
     instanceLatencyDetail:
       signals.instance.latencyDetail.asTimeSeries('Latency detail')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Average operation latency by type.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('µs'),
 
     instanceQueuedOps:
       signals.instance.queuedOps.asTimeSeries('Queued operations')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Number of operations queued due to a lock.')
       + g.panel.timeSeries.standardOptions.withUnit('short'),
 
     instanceCursors:
       signals.instance.cursorsOpen.asTimeSeries('Cursors')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Number of open cursors by state.')
       + g.panel.timeSeries.standardOptions.withUnit('short'),
 
     instanceScannedObjects:
       signals.instance.queryExecutor.asTimeSeries('Scanned objects')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of index keys and documents scanned by queries.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('ops'),
 
     instanceAsserts:
       signals.instance.asserts.asTimeSeries('Assert events')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of assert events by type.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('ops'),
 
@@ -119,14 +112,12 @@ local commonlib = import 'common-lib/common/main.libsonnet';
     instanceGetLastErrorWriteTime:
       signals.instance.getLastErrorWriteTime.asTimeSeries('getLastError write time')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of getLastError write wait time.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('ms'),
 
     instancePageFaults:
       signals.instance.pageFaults.asTimeSeries('Page faults')
       + commonlib.panels.generic.timeSeries.base.stylize()
-      + g.panel.timeSeries.panelOptions.withDescription('Rate of page faults.')
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('ops')
       + g.panel.timeSeries.standardOptions.withMin(0)

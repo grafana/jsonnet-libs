@@ -29,7 +29,7 @@ function(this)
       },
       lastElection: {
         name: 'Last election',
-        description: 'Time since last replica set election.',
+        description: 'Time since the last replica set election.',
         type: 'raw',
         unit: 's',
         aggLevel: 'group',
@@ -70,7 +70,7 @@ function(this)
       },
       replsetStates: {
         name: 'Replica set states',
-        description: 'Current state of each replica set member.',
+        description: 'Current state of each replica set member over time.',
         type: 'gauge',
         unit: 'short',
         aggFunction: 'max',
@@ -168,7 +168,7 @@ function(this)
       },
       memberPing: {
         name: 'Max member ping time',
-        description: 'Round-trip packet time in milliseconds to each member.',
+        description: 'Round-trip packet time to each member.',
         type: 'raw',
         unit: 'ms',
         aggFunction: 'max',
@@ -232,7 +232,7 @@ function(this)
       },
       oplogRecoveryRange: {
         name: 'Oplog range',
-        description: 'Time range covered by the oplog.',
+        description: 'Time span covered by the oplog, the window available for replication recovery.',
         type: 'raw',
         unit: 's',
         sources: {
@@ -244,7 +244,7 @@ function(this)
       },
       oplogProcessingBatchApply: {
         name: 'Batch apply time',
-        description: 'Rate of time spent applying oplog batches.',
+        description: 'Rate of time spent on oplog processing.',
         type: 'counter',
         unit: 'ms',
         sources: {
@@ -257,7 +257,7 @@ function(this)
       },
       oplogOpsBatchApply: {
         name: 'Batch apply ops',
-        description: 'Rate of batch apply operations.',
+        description: 'Rate of oplog operations.',
         type: 'counter',
         unit: 'ops',
         sources: {

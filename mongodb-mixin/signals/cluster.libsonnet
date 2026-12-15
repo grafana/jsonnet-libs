@@ -78,7 +78,7 @@ function(this)
       },
       drainingShards: {
         name: 'Draining shards',
-        description: 'Number of shards currently being drained.',
+        description: 'Number of shards being drained.',
         type: 'gauge',
         unit: 'short',
         aggFunction: 'max',
@@ -247,7 +247,7 @@ function(this)
       },
       chunkSplitEvents: {
         name: 'Chunk split events',
-        description: 'Chunk split events in the last 10 minutes, as the exporter counts them.',
+        description: 'Chunk split events in the last 10 minutes, by event type.',
         type: 'gauge',
         aggFunction: 'sum',
         unit: 'short',
@@ -261,7 +261,7 @@ function(this)
       },
       chunkMoveEvents: {
         name: 'Chunk move events',
-        description: 'Chunk move events in the last 10 minutes, as the exporter counts them.',
+        description: 'Chunk move events in the last 10 minutes, by event type.',
         type: 'gauge',
         aggFunction: 'sum',
         unit: 'short',
@@ -343,7 +343,7 @@ function(this)
       },
       connectionsAvailable: {
         name: 'Available connections',
-        description: 'Available connections per instance.',
+        description: 'Connections each node can still accept before it reaches its limit.',
         type: 'raw',
         unit: 'short',
         aggFunction: 'sum',
@@ -400,7 +400,7 @@ function(this)
       },
       opsByType: {
         name: 'Operations by type',
-        description: 'Operations per second by type across the cluster.',
+        description: 'Operations per second by type.',
         type: 'counter',
         unit: 'ops',
         aggFunction: 'sum',
@@ -415,7 +415,7 @@ function(this)
       },
       opsByServiceName: {
         name: 'Operations by instance',
-        description: 'Operations per second by type for the selected instance. Series that stay at zero over the range are hidden.',
+        description: 'Operations per second for selected instance.',
         type: 'raw',
         unit: 'ops',
         aggFunction: 'sum',
@@ -472,7 +472,7 @@ function(this)
       },
       cursorsByInstance: {
         name: 'Cursors by instance',
-        description: 'Total cursors per instance.',
+        description: 'Cursors per instance.',
         type: 'raw',
         unit: 'short',
         aggFunction: 'sum',

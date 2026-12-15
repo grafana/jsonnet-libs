@@ -63,7 +63,7 @@ function(this)
       },
       connectionsCurrent: {
         name: 'Current connections',
-        description: 'The number of current connections to the MongoDB instance.',
+        description: 'Number of current connections.',
         type: 'gauge',
         unit: 'short',
         sources: {
@@ -131,7 +131,7 @@ function(this)
       },
       documentOps: {
         name: 'Document operations',
-        description: 'Document operations per second by state. Series that stay at zero over the range are hidden.',
+        description: 'Rate of document operations by state.',
         type: 'raw',
         unit: 'ops',
         sources: {
@@ -152,7 +152,7 @@ function(this)
       },
       latencyDetail: {
         name: 'Latency detail',
-        description: 'Average operation latency by type in microseconds.',
+        description: 'Average operation latency by type.',
         type: 'raw',
         unit: 'µs',
         sources: {
@@ -165,7 +165,7 @@ function(this)
       },
       queuedOps: {
         name: 'Queued operations',
-        description: 'Number of operations queued due to a lock. Series that stay at zero over the range are hidden.',
+        description: 'Number of operations queued due to a lock.',
         type: 'raw',
         unit: 'short',
         sources: {
@@ -186,7 +186,7 @@ function(this)
       },
       cursorsOpen: {
         name: 'Cursors',
-        description: 'Number of open cursors by state. Series that stay at zero over the range are hidden.',
+        description: 'Number of open cursors by state.',
         type: 'raw',
         unit: 'short',
         sources: {
@@ -207,7 +207,7 @@ function(this)
       },
       queryExecutor: {
         name: 'Scanned objects',
-        description: 'Rate of index keys and documents scanned by the query executor. Series that stay at zero over the range are hidden.',
+        description: 'Rate of index keys and documents scanned by queries.',
         type: 'raw',
         unit: 'ops',
         sources: {
@@ -228,7 +228,7 @@ function(this)
       },
       asserts: {
         name: 'Assert events',
-        description: 'Rate of assert events by type. Series that stay at zero over the range are hidden.',
+        description: 'Rate of assert events by type.',
         type: 'raw',
         unit: 'ops',
         sources: {
@@ -309,7 +309,7 @@ function(this)
       },
       getLastErrorWriteTime: {
         name: 'getLastError write time',
-        description: 'Rate of getLastError write time.',
+        description: 'Rate of getLastError write wait time.',
         type: 'counter',
         unit: 'ms',
         sources: {
@@ -322,7 +322,7 @@ function(this)
       },
       pageFaults: {
         name: 'Page faults',
-        description: 'Rate of page faults. Series that stay at zero over the range are hidden.',
+        description: 'Rate of page faults.',
         type: 'raw',
         unit: 'ops',
         sources: {

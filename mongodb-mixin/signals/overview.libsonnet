@@ -116,7 +116,7 @@ function(this)
       },
       replicationLagByInstance: {
         name: 'Replication lag',
-        description: 'Replication lag each secondary reports for itself.',
+        description: 'Replication lag of each secondary. A primary has no series.',
         type: 'gauge',
         unit: 's',
         aggLevel: 'instance',
@@ -131,7 +131,7 @@ function(this)
       },
       replicaSetStateByInstance: {
         name: 'Replica set state',
-        description: 'Replica set state per instance.',
+        description: 'Replica set state per instance over time.',
         type: 'gauge',
         unit: 'short',
         aggLevel: 'instance',
