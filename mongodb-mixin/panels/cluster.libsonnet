@@ -4,6 +4,8 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 {
   new(this): {
     local signals = this.signals,
+    local instanceLabels = this.config.instanceLabels,
+    local sharedNodeLabels = instanceLabels[:std.length(instanceLabels) - 1],
     local tsPanel = g.panel.timeSeries,
     local withTableLegend =
       tsPanel.options.legend.withPlacement('right')
@@ -224,7 +226,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
       + g.panel.timeSeries.standardOptions.withUnit('ops'),
 
     clusterOpsByServiceName:
-      signals.cluster.opsByServiceName.asTimeSeries('Operations $service_name')
+      signals.cluster.opsByServiceName.asTimeSeries(std.join(' ', ['Operations'] + ['$' + label for label in sharedNodeLabels]))
       + commonlib.panels.generic.timeSeries.base.stylize()
       + g.panel.timeSeries.queryOptions.withInterval('2m')
       + g.panel.timeSeries.standardOptions.withUnit('ops'),

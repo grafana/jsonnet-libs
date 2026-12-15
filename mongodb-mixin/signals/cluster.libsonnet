@@ -1,6 +1,9 @@
 function(this)
   {
     local instanceAgg = std.join(',', this.groupLabels + this.instanceLabels),
+    // Every node label but the last: the labels a node shares with others, service_name by default.
+    local sharedNodeLabels = this.instanceLabels[:std.length(this.instanceLabels) - 1],
+    local sharedNodeSelector = std.join('', ['%s=~"$%s", ' % [label, label] for label in sharedNodeLabels]),
     local instanceLegend = std.join(' ', ['{{' + label + '}}' for label in this.instanceLabels[std.length(this.instanceLabels) - 1:]]),
 
     filteringSelector: this.filteringSelector,
@@ -422,14 +425,14 @@ function(this)
         sources: {
           percona_mongodb: {
             expr: |||
-              %(aggFunction)s by (%(agg)s) (
-                irate(mongodb_op_counters_total{type!="command", service_name=~"$service_name", %(queriesSelector)s}[%(interval)s])
+              %%(aggFunction)s by (%%(agg)s) (
+                irate(mongodb_op_counters_total{type!="command", %(sharedNodeSelector)s%%(queriesSelector)s}[%%(interval)s])
               )
               and
-              %(aggFunction)s by (%(agg)s) (
-                increase(mongodb_op_counters_total{type!="command", service_name=~"$service_name", %(queriesSelector)s}[$__range])
+              %%(aggFunction)s by (%%(agg)s) (
+                increase(mongodb_op_counters_total{type!="command", %(sharedNodeSelector)s%%(queriesSelector)s}[$__range])
               ) > 0
-            |||,
+            ||| % { sharedNodeSelector: sharedNodeSelector },
             aggKeepLabels: ['type'],
             legendCustomTemplate: '{{type}}',
           },

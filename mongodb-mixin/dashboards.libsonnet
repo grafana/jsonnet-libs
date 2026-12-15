@@ -93,10 +93,11 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
           ),
           setPanelIDs=false
         ) + root.applyCommon(
-          // The instance group's variables without instance: the "Operations $service_name" panel reads
-          // service_name, and no panel on this dashboard filters on one node.
+          // The instance group's variables without the last node label: the "Operations $service_name"
+          // panel reads the others, and no panel on this dashboard filters on one node.
           local vars = this.signals.cluster.getVariables();
-          [v for v in this.signals.instance.getVariablesMultiChoice() if v.name != 'instance'] + [
+          local nodeLabel = this.config.instanceLabels[std.length(this.config.instanceLabels) - 1];
+          [v for v in this.signals.instance.getVariablesMultiChoice() if v.name != nodeLabel] + [
             g.dashboard.variable.query.new('shard')
             + g.dashboard.variable.query.queryTypes.withLabelValues(label='rs_nm', metric='mongodb_op_counters_total{%(queriesSelector)s, cl_role="shardsvr"}' % vars)
             + g.dashboard.variable.query.withDatasourceFromVariable(vars.datasources.prometheus)
