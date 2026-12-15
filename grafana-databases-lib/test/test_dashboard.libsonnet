@@ -9,7 +9,10 @@ local a = dblib.panel('a', 'timeseries', 'A', queries=[
   dblib.query('prometheus', '$datasource', { expr: 'down' }),
 ]);
 local b = dblib.panel('b', 'stat', 'B');
-local rows = [dblib.row('First', [a, b]), dblib.row('Second', [b])];
+local rows = [
+  dblib.row('First', [b]),
+  dblib.row('Second', [dblib.panel('b', 'stat', 'B'), a]),
+];
 
 test.new(std.thisFile)
 
@@ -38,14 +41,14 @@ test.new(std.thisFile)
   name='Row columns default to its panel count, up to 4',
   test=test.expect.eq(
     actual=[r.spec.layout.spec.maxColumnCount for r in rows] + [dblib.row('Wide', [a, a, a, a, a]).spec.layout.spec.maxColumnCount],
-    expected=[2, 1, 4],
+    expected=[1, 2, 4],
   ),
 )
 + test.case.new(
-  name='A panel in several rows is one element, with unique ids',
+  name='Identical panels share one element and ids follow first appearance',
   test=test.expect.eq(
     actual={ [name]: dblib.elements(rows)[name].spec.id for name in std.objectFields(dblib.elements(rows)) },
-    expected={ a: 1, b: 2 },
+    expected={ b: 1, a: 2 },
   ),
 )
 + test.case.new(
