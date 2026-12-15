@@ -21,7 +21,9 @@ Alert thresholds can be configured in `config.libsonnet`. See the generated `pro
 
 ## Configuration
 
-Vultr attaches `uuid`, `label`, `hostname`, `region`, `plan` and `os` labels to every instance series. Dashboards are filtered by `job`, `region` and `label`, where `label` is the instance name shown in the Vultr console.
+Vultr attaches `uuid`, `label`, `hostname`, `region`, `plan` and `os` labels to every instance series. Dashboards are filtered by `job`, `vultr_org_id`, `region` and `label`, where `label` is the instance name shown in the Vultr console.
+
+Grafana Cloud's Vultr integration adds a `vultr_org_id` label so the dashboards can be filtered by Vultr org. If you collect the metrics yourself, you can add this label to use the org filter.
 
 Set `filteringSelector` in `config.libsonnet` to scope all dashboards and alerts to the job that collects the Vultr metrics, for example `job="integrations/vultr"`. It is empty by default, and `VultrMetricsDown` alerts on `up{<filteringSelector>} == 0`, so leaving it empty makes the alert fire for every failing scrape target in the data source.
 
