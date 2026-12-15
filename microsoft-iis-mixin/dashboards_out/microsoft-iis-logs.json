@@ -2,6 +2,7 @@
       "annotations": {
          "list": [ ]
       },
+      "editable": false,
       "links": [
          {
             "includeVars": true,
@@ -15,6 +16,7 @@
             "includeVars": true,
             "keepTime": true,
             "tags": [
+               "microsoft-iis",
                "microsoft-iis-mixin"
             ],
             "title": "All dashboards",
@@ -34,7 +36,7 @@
                "type": "loki",
                "uid": "${loki_datasource}"
             },
-            "description": "Logs volume grouped by \"level\" label.",
+            "description": "Logs volume grouped by \"site\" label.",
             "fieldConfig": {
                "defaults": {
                   "custom": {
@@ -175,8 +177,8 @@
                      "type": "loki",
                      "uid": "${loki_datasource}"
                   },
-                  "expr": "sum by (level) (count_over_time({job=~\"$job\",level=~\"$level\"}\n|~ \"$regex_search\"\n\n[$__auto]))\n",
-                  "legendFormat": "{{ level }}"
+                  "expr": "sum by (site) (count_over_time({job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}\n|~ \"$regex_search\"\n\n[$__auto]))\n",
+                  "legendFormat": "{{ site }}"
                }
             ],
             "title": "Logs volume",
@@ -217,7 +219,7 @@
                      "type": "loki",
                      "uid": "${loki_datasource}"
                   },
-                  "expr": "{job=~\"$job\",level=~\"$level\"} \n|~ \"$regex_search\"\n\n\n"
+                  "expr": "{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"} \n|~ \"$regex_search\"\n\n\n"
                }
             ],
             "title": "Logs",
@@ -227,6 +229,7 @@
       "refresh": "1m",
       "schemaVersion": 39,
       "tags": [
+         "microsoft-iis",
          "microsoft-iis-mixin"
       ],
       "templating": {
@@ -260,10 +263,25 @@
                   "uid": "${loki_datasource}"
                },
                "includeAll": true,
-               "label": "Level",
+               "label": "Instance",
                "multi": true,
-               "name": "level",
-               "query": "label_values({job=~\"$job\"}, level)",
+               "name": "instance",
+               "query": "label_values({job=~\"$job\"}, instance)",
+               "refresh": 2,
+               "sort": 1,
+               "type": "query"
+            },
+            {
+               "allValue": ".*",
+               "datasource": {
+                  "type": "loki",
+                  "uid": "${loki_datasource}"
+               },
+               "includeAll": true,
+               "label": "Site",
+               "multi": true,
+               "name": "site",
+               "query": "label_values({job=~\"$job\",instance=~\"$instance\"}, site)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -297,7 +315,7 @@
          ]
       },
       "time": {
-         "from": "now-30m",
+         "from": "now-1h",
          "to": "now"
       },
       "timezone": "",

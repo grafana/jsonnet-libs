@@ -24,7 +24,8 @@ local g = import './g.libsonnet';
       {
         logs:
           link.link.new('Microsoft IIS logs', '/d/' + this.grafana.dashboards['microsoft-iis-logs.json'].uid)
-          + link.link.options.withKeepTime(true),
+          + link.link.options.withKeepTime(true)
+          + link.link.options.withIncludeVars(true),
       }
     else {},
 }
