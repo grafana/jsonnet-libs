@@ -90,10 +90,11 @@ function(config) {
       ])
     ),
 
-  firingAlerts(selector)::
+  firingAlerts(selector, alertName=null)::
     d.panel('alerts', 'alertlist', 'Firing alerts')
     + d.withViz(
       alerts.withAlertInstanceLabelFilter(selector)
+      + (if alertName == null then {} else alerts.withAlertName(alertName))
       + alerts.withDashboardAlerts(false)
       + alerts.withMaxItems(100)
       + alerts.withSortOrder(3)

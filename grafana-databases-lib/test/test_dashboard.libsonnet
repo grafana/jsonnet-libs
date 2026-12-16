@@ -176,3 +176,22 @@ test.new(std.thisFile)
     )
   ),
 )
++ test.case.new(
+  name='Traffic and health keep the query units and alert scope supplied by a mixin',
+  test=(
+    local panels = db.overview.panels;
+    local latencyUnit(group) = group.latency.spec.vizConfig.spec.fieldConfig.defaults.unit;
+    local selector = 'region="west"';
+    local alerts = panels.health([], selector, [], alertName='Service').alerts.spec.vizConfig.spec.options;
+    test.expect.eq(
+      actual=[
+        latencyUnit(panels.traffic('write', 'Write', [], [], [])),
+        latencyUnit(panels.traffic('read', 'Read', [], [], [], latencyUnit='s')),
+        alerts.alertName,
+        alerts.alertInstanceLabelFilter,
+        'alertName' in panels.health([], selector, []).alerts.spec.vizConfig.spec.options,
+      ],
+      expected=['ms', 's', 'Service', selector, false],
+    )
+  ),
+)

@@ -4,7 +4,7 @@ local d = import '../dashboard.libsonnet';
 // Panel groups are independent. A mixin can use just one group or extend it
 // with product-specific panels before assembling its rows.
 function(overview) {
-  health(links, selector, queries):: {
+  health(links, selector, queries, alertName=null):: {
     links: overview.navigation(
       'health-links',
       links,
@@ -17,11 +17,12 @@ function(overview) {
         },
       },
     }),
-    alerts: overview.firingAlerts(selector),
+    alerts: overview.firingAlerts(selector, alertName),
   },
 
   // Use a stable key for the element IDs, independently of the display title.
-  traffic(key, title, links, requests, latency):: {
+  // The display unit must match the supplied expressions. No conversion is applied.
+  traffic(key, title, links, requests, latency, latencyUnit='ms'):: {
     links: overview.navigation(
       key + '-links',
       links,
@@ -38,7 +39,7 @@ function(overview) {
     latency: overview.series(
       key + '-latency',
       title=title + ' latency',
-      unit='ms',
+      unit=latencyUnit,
       queries=latency,
     ),
   },
@@ -77,7 +78,7 @@ function(overview) {
     links: overview.navigation(
       'storage-links',
       links,
-      'Inspect object storage requests, failed operations and stored chunks.',
+      'Inspect object storage requests, failed operations and stored data.',
     ),
     requests: overview.series(
       'storage-requests',
