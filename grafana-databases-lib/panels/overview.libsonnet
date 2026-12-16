@@ -1,3 +1,4 @@
+local colors = import '../colors.libsonnet';
 local d = import '../dashboard.libsonnet';
 
 // Panel groups are independent. A mixin can use just one group or extend it
@@ -13,7 +14,7 @@ function(overview)
       status: overview.status(queries) + d.withViz({
         fieldConfig+: {
           defaults+: {
-            mappings: [{ type: 'value', options: { '-1': { text: 'No data', color: 'gray' } } }],
+            mappings: [{ type: 'value', options: { '-1': { text: 'No data', color: colors.gray } } }],
           },
         },
       }),
@@ -94,10 +95,10 @@ function(overview)
         queries=operations,
         stacked=true,
         overrides=[
-          overview.colorOverride('upload', '#429D48'),
-          overview.colorOverride('download', '#F1C731'),
-          overview.colorOverride('list', '#2A66CF'),
-          overview.colorOverride('delete', '#9E44C1'),
+          overview.colorOverride('upload', colors.darkGreen),
+          overview.colorOverride('download', colors.yellow),
+          overview.colorOverride('list', colors.blue),
+          overview.colorOverride('delete', colors.purple),
         ],
       ),
     },

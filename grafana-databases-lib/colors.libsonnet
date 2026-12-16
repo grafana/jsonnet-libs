@@ -1,0 +1,22 @@
+// Shared Grafana palette. Keep series-to-color assignments with their panels.
+{
+  amber: '#EAB839',
+  blue: '#2A66CF',
+  cyan: '#6ED0E0',
+  darkGreen: '#429D48',
+  darkOrange: '#EF843C',
+  forest: '#3F6833',
+  gray: 'gray',
+  green: '#7EB26D',
+  lavender: '#C788DE',
+  lightBlue: '#A1C4FC',
+  lime: '#84D586',
+  mint: '#A1D5A3',
+  ochre: '#C79424',
+  orange: '#FFAB57',
+  purple: '#9E44C1',
+  red: '#E24D42',
+  skyBlue: '#447EBC',
+  steelBlue: '#1F78C1',
+  yellow: '#F1C731',
+}

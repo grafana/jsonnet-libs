@@ -1,3 +1,4 @@
+local colors = import './colors.libsonnet';
 local d = import 'dashboard.libsonnet';
 local g = import 'g.libsonnet';
 local ts = g.panel.timeSeries;
@@ -55,9 +56,9 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
       + timeline.standardOptions.color.withMode('thresholds')
       + timeline.standardOptions.thresholds.withMode('absolute')
       + timeline.standardOptions.thresholds.withSteps([
-        { color: '#7EB26D', value: null },
-        { color: '#EAB839', value: warning },
-        { color: '#E24D42', value: critical },
+        { color: colors.green, value: null },
+        { color: colors.amber, value: warning },
+        { color: colors.red, value: critical },
       ])
     ),
 
@@ -80,16 +81,16 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
   },
 
   httpStatusColors:: [
-    self.colorOverride('2xx', '#7EB26D'),
-    self.colorOverride('3xx', '#6ED0E0'),
-    self.colorOverride('4xx', '#EF843C'),
-    self.colorOverride('5xx', '#E24D42'),
-    self.colorOverride('error', '#E24D42'),
+    self.colorOverride('2xx', colors.green),
+    self.colorOverride('3xx', colors.cyan),
+    self.colorOverride('4xx', colors.darkOrange),
+    self.colorOverride('5xx', colors.red),
+    self.colorOverride('error', colors.red),
   ],
 
   outcomeColors:: [
-    self.colorOverride('/^success(ful)?$/', '#7EB26D', matcher='byRegexp'),
-    self.colorOverride('failed', '#E24D42'),
+    self.colorOverride('/^success(ful)?$/', colors.green, matcher='byRegexp'),
+    self.colorOverride('failed', colors.red),
   ],
 
   series(name, title, unit, queries, stacked=false, overrides=[])::
