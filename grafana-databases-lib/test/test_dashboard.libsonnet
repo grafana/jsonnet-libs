@@ -177,21 +177,36 @@ test.new(std.thisFile)
   ),
 )
 + test.case.new(
-  name='Traffic and health keep the query units and alert scope supplied by a mixin',
+  name='Traffic latency stays in seconds from PromQL through the panel',
+  test=(
+    local rates = dblib.promql.latency('bucket_rate', 'sum_rate', 'count_rate');
+    local queries = [
+      db.overview.query('Median', rates.percentile(0.5)),
+      db.overview.query('Average', rates.average),
+    ];
+    local panel = db.overview.panels.traffic('read', 'Read', [], [], queries).latency.spec;
+    test.expect.eq(
+      actual=[
+        panel.vizConfig.spec.fieldConfig.defaults.unit,
+        [q.spec.query.spec.expr for q in panel.data.spec.queries],
+      ],
+      expected=['s', ['histogram_quantile(0.5, sum by (le) (bucket_rate))', 'sum(sum_rate) / sum(count_rate)']],
+    )
+  ),
+)
++ test.case.new(
+  name='Health preserves the supplied alert scope',
   test=(
     local panels = db.overview.panels;
-    local latencyUnit(group) = group.latency.spec.vizConfig.spec.fieldConfig.defaults.unit;
     local selector = 'region="west"';
     local alerts = panels.health([], selector, [], alertName='Service').alerts.spec.vizConfig.spec.options;
     test.expect.eq(
       actual=[
-        latencyUnit(panels.traffic('write', 'Write', [], [], [])),
-        latencyUnit(panels.traffic('read', 'Read', [], [], [], latencyUnit='s')),
         alerts.alertName,
         alerts.alertInstanceLabelFilter,
         'alertName' in panels.health([], selector, []).alerts.spec.vizConfig.spec.options,
       ],
-      expected=['ms', 's', 'Service', selector, false],
+      expected=['Service', selector, false],
     )
   ),
 )

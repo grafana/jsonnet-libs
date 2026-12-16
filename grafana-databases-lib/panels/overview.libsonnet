@@ -21,8 +21,8 @@ function(overview) {
   },
 
   // Use a stable key for the element IDs, independently of the display title.
-  // The display unit must match the supplied expressions. No conversion is applied.
-  traffic(key, title, links, requests, latency, latencyUnit='ms'):: {
+  // Supply latency in seconds. Grafana scales the display unit.
+  traffic(key, title, links, requests, latency):: {
     links: overview.navigation(
       key + '-links',
       links,
@@ -39,7 +39,7 @@ function(overview) {
     latency: overview.series(
       key + '-latency',
       title=title + ' latency',
-      unit=latencyUnit,
+      unit='s',
       queries=latency,
     ),
   },

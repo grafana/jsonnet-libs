@@ -138,7 +138,7 @@ Links with a `uid` forward the time range and URL-synced variables. Use
 `databases.overview.query(legend, expr)` uses the configured datasource.
 Use `dblib.promql.requestsByStatus`, `latency` and `outcomes` to build expressions
 from product-specific rates. The latency helper takes classic histogram bucket,
-sum and count rates and returns percentiles and averages in milliseconds.
+sum and count rates and returns percentiles and averages in seconds. Grafana scales the displayed unit.
 
 Use a distinct traffic key for each path. For example, `reads.latency` and
 `writes.latency` can share a field name because their Grafana element IDs

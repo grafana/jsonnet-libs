@@ -21,10 +21,10 @@
     )
   ||| % requests,
 
-  // Inputs are classic histogram rates in seconds, raw or recorded.
+  // Use raw or recorded classic histogram rates. Durations stay in seconds.
   latency(bucket, sum, count):: {
-    percentile(p):: '1e3 * histogram_quantile(%s, sum by (le) (%s))' % [p, bucket],
-    average: '1e3 * sum(%s) / sum(%s)' % [sum, count],
+    percentile(p):: 'histogram_quantile(%s, sum by (le) (%s))' % [p, bucket],
+    average: 'sum(%s) / sum(%s)' % [sum, count],
   },
 
   outcomes(total, failed):: {
