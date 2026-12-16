@@ -11,6 +11,7 @@ function(this)
     aggFunction: 'avg',
     discoveryMetric: {
       prometheus: 'windows_ad_replication_pending_operations',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       replicationPendingOperations: {
@@ -29,13 +30,12 @@ function(this)
       adReplicationSyncRequestFailures: {
         name: 'AD replication sync request failures',
         nameShort: 'Replication failures',
-        type: 'counter',
-        description: 'Number of replication synchronization request failures',
+        type: 'raw',
+        description: 'Number of failed replication synchronization requests',
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_ad_replication_sync_requests_schema_mismatch_failure_total{%(queriesSelector)s}',
-            rangeFunction: 'increase',
+            expr: 'increase(windows_ad_replication_sync_requests_total{%(queriesSelector)s}[%(interval)s]) - increase(windows_ad_replication_sync_requests_success_total{%(queriesSelector)s}[%(interval)s])',
           },
         },
       },
@@ -83,7 +83,7 @@ function(this)
         nameShort: 'LDAP binds',
         type: 'counter',
         description: 'Rate of LDAP bind requests in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_binds_total{bind_method=~"ldap", %(queriesSelector)s}',
@@ -96,7 +96,7 @@ function(this)
         nameShort: 'LDAP operations',
         type: 'counter',
         description: 'Rate of LDAP operations in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_directory_operations_total{origin=~"ldap", %(queriesSelector)s}',
@@ -110,12 +110,12 @@ function(this)
         nameShort: 'Bind operations',
         type: 'counter',
         description: 'Rate of bind operations in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_binds_total{%(queriesSelector)s}',
-            aggKeepLabels: ['operation'],
-            legendCustomTemplate: '{{ %s }} - {{ operation }}' % xtd.array.slice(this.instanceLabels, -1),
+            aggKeepLabels: ['bind_method'],
+            legendCustomTemplate: '{{ %s }} - {{ bind_method }}' % xtd.array.slice(this.instanceLabels, -1),
           },
         },
       },
@@ -154,7 +154,7 @@ function(this)
         nameShort: 'Object updates',
         type: 'counter',
         description: 'Rate of inbound object replication updates in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_replication_inbound_objects_updated_total{%(queriesSelector)s}',
@@ -166,7 +166,7 @@ function(this)
         nameShort: 'Property updates',
         type: 'counter',
         description: 'Rate of inbound property replication updates in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_replication_inbound_properties_updated_total{%(queriesSelector)s}',
@@ -178,7 +178,7 @@ function(this)
         nameShort: 'DB operations',
         type: 'counter',
         description: 'Rate of database operations in Active Directory',
-        unit: 'reqps',
+        unit: 'ops',
         sources: {
           prometheus: {
             expr: 'windows_ad_database_operations_total{%(queriesSelector)s}',
@@ -195,7 +195,8 @@ function(this)
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'up{job="' + this.alertsMetricsDownJobName + '"}',
+            // A non-empty filteringSelector already scopes the job, and a second job matcher could never match.
+            expr: if this.filteringSelector == '' then 'up{job="' + this.alertsMetricsDownJobName + '", %(queriesSelector)s}' else 'up{%(queriesSelector)s}',
             valueMappings: [
               {
                 type: 'value',

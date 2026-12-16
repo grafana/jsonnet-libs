@@ -21,7 +21,7 @@
                   "uid": "${prometheus_datasource}"
                },
                "enable": true,
-               "expr": "windows_system_boot_time_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"}\nor\nwindows_system_boot_time_timestamp{job=~\"$job\",instance=~\"$instance\"}\nor\nwindows_system_system_up_time{job=~\"$job\",instance=~\"$instance\"}*1000 > $__from < $__to",
+               "expr": "(\n  windows_system_boot_time_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to\nor\n(\n  windows_system_boot_time_timestamp{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to\nor\n(\n  windows_system_system_up_time{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to",
                "hide": true,
                "iconColor": "#fade2a",
                "name": "Reboot",
@@ -47,12 +47,14 @@
       },
       "links": [
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows fleet",
             "type": "link",
             "url": "/d/windows-fleet"
          },
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows overview",
             "type": "link",
@@ -78,7 +80,7 @@
                "x": 0,
                "y": 0
             },
-            "id": 1,
+            "panels": [ ],
             "title": "Disk",
             "type": "row"
          },
@@ -107,7 +109,21 @@
                      "steps": [ ]
                   },
                   "unit": "bytes"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Disk free"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "bytes"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
@@ -115,7 +131,6 @@
                "x": 0,
                "y": 1
             },
-            "id": 2,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -259,7 +274,6 @@
                "x": 12,
                "y": 1
             },
-            "id": 3,
             "pluginVersion": "v11.4.0",
             "targets": [
                {
@@ -433,7 +447,6 @@
                "x": 0,
                "y": 9
             },
-            "id": 4,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -531,7 +544,6 @@
                "x": 12,
                "y": 9
             },
-            "id": 5,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -575,7 +587,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The average time for requests issued to the device to be served.\nThis includes the time spent by the requests in queue and the time spent servicing them.'\n",
+            "description": "The average time for requests issued to the device to be served.\nThis includes the time spent by the requests in queue and the time spent servicing them.\n",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -618,7 +630,6 @@
                "x": 0,
                "y": 17
             },
-            "id": 6,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -681,7 +692,8 @@
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
-                  }
+                  },
+                  "unit": "short"
                },
                "overrides": [
                   {
@@ -704,7 +716,6 @@
                "x": 12,
                "y": 17
             },
-            "id": 7,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -722,7 +733,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "irate(windows_logical_disk_avg_read_requests_queued{volume!~\"HarddiskVolume.*\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])",
+                  "expr": "irate(windows_logical_disk_avg_read_requests_queued{volume!~\"HarddiskVolume.*\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\nor\nirate(windows_logical_disk_read_seconds_total{volume!~\"HarddiskVolume.*\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{ volume }} read queue",
@@ -733,7 +744,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "irate(windows_logical_disk_avg_write_requests_queued{volume!~\"HarddiskVolume.*\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])",
+                  "expr": "irate(windows_logical_disk_avg_write_requests_queued{volume!~\"HarddiskVolume.*\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])\nor\nirate(windows_logical_disk_write_seconds_total{volume!~\"HarddiskVolume.*\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{ volume }} write queue",
@@ -745,7 +756,7 @@
          }
       ],
       "refresh": "1m",
-      "schemaVersion": 36,
+      "schemaVersion": 39,
       "tags": [
          "windows"
       ],
@@ -768,7 +779,7 @@
                "label": "Job",
                "multi": true,
                "name": "job",
-               "query": "label_values(windows_os_info{}, job)",
+               "query": "label_values({__name__=~\"windows_os_info\"}, job)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -783,7 +794,7 @@
                "label": "Instance",
                "multi": false,
                "name": "instance",
-               "query": "label_values(windows_os_info{job=~\"$job\"}, instance)",
+               "query": "label_values({__name__=~\"windows_os_info\",job=~\"$job\"}, instance)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
