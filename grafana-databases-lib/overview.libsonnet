@@ -6,9 +6,10 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
 
 {
   // Links carry dashboard variables and the time range to the detail view.
-  navigation(name, links)::
-    d.panel(name, 'text', 'Explore')
-    + d.withViz(g.panel.text.options.withContent(std.join('\n', [
+  navigation(name, links, intro='')::
+    local heading = if intro == '' then '' else intro + '\n\n';
+    d.panel(name, 'text', if intro == '' then 'Explore' else '')
+    + d.withViz(g.panel.text.options.withContent(heading + std.join('\n', [
       '- [%s](/d/%s?from=${__from}&to=${__to}&var-%s=${datasource:percentencode}&${cluster:queryparam}&var-namespace=${namespace:percentencode})' % [link.title, link.uid, std.get(link, 'datasourceVariable', 'datasource')]
       for link in links
     ]))),
