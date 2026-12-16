@@ -56,9 +56,9 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
       + timeline.standardOptions.color.withMode('thresholds')
       + timeline.standardOptions.thresholds.withMode('absolute')
       + timeline.standardOptions.thresholds.withSteps([
-        { color: colors.green, value: null },
-        { color: colors.amber, value: warning },
-        { color: colors.red, value: critical },
+        { color: colors.success, value: null },
+        { color: colors.warning, value: warning },
+        { color: colors.failure, value: critical },
       ])
     ),
 
@@ -81,16 +81,16 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
   },
 
   httpStatusColors:: [
-    self.colorOverride('2xx', colors.green),
-    self.colorOverride('3xx', colors.cyan),
-    self.colorOverride('4xx', colors.darkOrange),
-    self.colorOverride('5xx', colors.red),
-    self.colorOverride('error', colors.red),
+    self.colorOverride('2xx', colors.success),
+    self.colorOverride('3xx', colors.redirect),
+    self.colorOverride('4xx', colors.clientError),
+    self.colorOverride('5xx', colors.failure),
+    self.colorOverride('error', colors.failure),
   ],
 
   outcomeColors:: [
-    self.colorOverride('/^success(ful)?$/', colors.green, matcher='byRegexp'),
-    self.colorOverride('failed', colors.red),
+    self.colorOverride('/^success(ful)?$/', colors.success, matcher='byRegexp'),
+    self.colorOverride('failed', colors.failure),
   ],
 
   series(name, title, unit, queries, stacked=false, overrides=[])::
