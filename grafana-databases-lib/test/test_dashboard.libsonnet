@@ -11,7 +11,7 @@ local custom = db + dblib.withConfigMixin({
   overview+: {
     variables: [
       dblib.variables.datasource('metrics'),
-      dblib.variables.labels('zone', 'build_info', 'region', shared.datasource) { spec+: { multi: true } },
+      dblib.variables.labels('zone', 'build_info', 'region', shared.datasource, allByDefault=true),
       dblib.variables.datasource('private') { spec+: { skipUrlSync: true } },
     ],
     minInterval: '5s',
@@ -27,7 +27,6 @@ local b = dblib.panel('b', 'stat', 'B');
 local rows = [dblib.row('First', [a, b]), dblib.row('Second', [b])];
 
 test.new(std.thisFile)
-
 + test.case.new(
   name='Panel element',
   test=test.expect.eq(
@@ -207,6 +206,23 @@ test.new(std.thisFile)
         'alertName' in panels.health([], selector, []).alerts.spec.vizConfig.spec.options,
       ],
       expected=['Service', selector, false],
+    )
+  ),
+)
++ test.case.new(
+  name='Only opted-in label variables start with all values selected',
+  test=(
+    local zone = custom.config.overview.variables[1].spec;
+    local job = dblib.variables.labels('job', 'info', 'job', '$metrics').spec;
+    test.expect.eq(
+      actual=[
+        [zone.multi, zone.includeAll, zone.allValue, zone.current],
+        [job.multi, job.includeAll, 'allValue' in job, job.current.value],
+      ],
+      expected=[
+        [true, true, '.*', { text: ['All'], value: ['$__all'] }],
+        [false, false, false, ''],
+      ],
     )
   ),
 )

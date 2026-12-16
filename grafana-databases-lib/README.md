@@ -129,6 +129,10 @@ local reads = panels.traffic(
 };
 ```
 
+Pass `allByDefault=true` to `dblib.variables.labels` to enable multiple
+selections and start with **All** selected. Use a regex matcher (`=~`) for
+that variable in PromQL so the initial `.*` matches every value.
+
 Build the dashboard with `databases.overview.dashboard(uid, title, rows)`.
 Set `config.overview.defaults` to a map of variable names to initial values
 and `config.overview.minInterval` to a minimum interval for query panels.

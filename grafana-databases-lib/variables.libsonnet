@@ -12,6 +12,13 @@ local variable(kind, spec) = {
   } + spec,
 };
 
+local allSelection = {
+  multi: true,
+  includeAll: true,
+  allValue: '.*',
+  current: { text: ['All'], value: ['$__all'] },
+};
+
 {
   datasource(name='datasource', pluginId='prometheus'):: variable('DatasourceVariable', {
     name: name,
@@ -20,7 +27,8 @@ local variable(kind, spec) = {
     regex: '',
   }),
 
-  labels(name, metric, label, datasource):: variable('QueryVariable', {
+  // Match every label value initially and allow narrowing to multiple selections.
+  labels(name, metric, label, datasource, allByDefault=false):: variable('QueryVariable', {
     name: name,
     refresh: 'onDashboardLoad',
     regex: '',
@@ -35,5 +43,5 @@ local variable(kind, spec) = {
         refId: 'PrometheusVariableQueryEditor-VariableQuery',
       },
     },
-  }),
+  } + (if allByDefault then allSelection else {})),
 }
