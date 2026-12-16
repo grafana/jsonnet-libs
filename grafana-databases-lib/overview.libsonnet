@@ -5,7 +5,35 @@ local ts = g.panel.timeSeries;
 local timeline = g.panel.stateTimeline;
 local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
 
-{
+function(config) {
+  local options = config.overview,
+  local defaults = std.get(options, 'defaults', {}),
+  local variables = [
+    if v.spec.name in defaults then
+      local value = defaults[v.spec.name];
+      v { spec+: { current: { text: value, value: value } } }
+    else v
+    for v in std.get(options, 'variables', [])
+  ],
+
+  // Forward multi-selects as repeated parameters and encode single values.
+  local parameter(spec, names) =
+    if std.get(spec, 'multi', false) then '${%s:queryparam}' % spec.name
+    else 'var-%s=${%s:percentencode}' % [std.get(names, spec.name, spec.name), spec.name],
+  local url(link) =
+    if 'url' in link then link.url
+    else '/d/%s?' % link.uid + std.join('&', ['from=${__from}', 'to=${__to}'] + [
+      parameter(v.spec, std.get(link, 'variableNames', {}))
+      for v in variables
+      if !std.get(v.spec, 'skipUrlSync', false)
+    ]),
+
+  query(legend, expr):: d.query('prometheus', config.datasource, {
+    expr: expr,
+    legendFormat: legend,
+    range: true,
+  }),
+
   panels:: (import './panels/overview.libsonnet')(self),
 
   // Links carry dashboard variables and the time range to the detail view.
@@ -13,7 +41,7 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
     local heading = if intro == '' then '' else intro + '\n\n';
     d.panel(name, 'text', if intro == '' then 'Explore' else '')
     + d.withViz(g.panel.text.options.withContent(heading + std.join('\n', [
-      '- [%s](/d/%s?from=${__from}&to=${__to}&var-%s=${datasource:percentencode}&${cluster:queryparam}&var-namespace=${namespace:percentencode})' % [link.title, link.uid, std.get(link, 'datasourceVariable', 'datasource')]
+      '- [%s](%s)' % [link.title, url(link)]
       for link in links
     ]))),
 
@@ -107,37 +135,12 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
          else {})
     ),
 
-  // Scope the namespace choices to the selected cluster using a product build metric.
-  dashboard(uid, title, rows, buildInfo, clusterLabel='cluster', namespaceLabel='namespace', clusterOptions={}, minInterval=null)::
+  dashboard(uid, title, rows)::
     local dash = g.apps.dashboard.v2;
-    local option(value) = { text: value, value: value };
-    local variable(kind, spec) = {
-      kind: kind,
-      spec: {
-        current: option(''),
-        options: [],
-        multi: false,
-        includeAll: false,
-        hide: 'dontHide',
-        skipUrlSync: false,
-        allowCustomValue: true,
-      } + spec,
-    };
-    local labels(name, metric, label) = variable('QueryVariable', {
-      name: name,
-      refresh: 'onDashboardLoad',
-      regex: '',
-      sort: 'alphabeticalAsc',
-      query: { kind: 'DataQuery', group: 'prometheus', version: 'v0', datasource: { name: '$datasource' }, spec: { query: 'label_values(%s, %s)' % [metric, label], refId: 'PrometheusVariableQueryEditor-VariableQuery' } },
-    });
     dash.new(uid, title)
-    + dash.spec.withElements(d.elements(rows, minInterval=minInterval))
+    + dash.spec.withElements(d.elements(rows, minInterval=std.get(options, 'minInterval')))
     + dash.spec.withLayout(d.layout(rows))
-    + dash.spec.withVariables([
-      variable('DatasourceVariable', { name: 'datasource', pluginId: 'prometheus', refresh: 'onDashboardLoad', regex: '' }),
-      labels('cluster', buildInfo, clusterLabel) { spec+: clusterOptions },
-      labels('namespace', buildInfo + '{' + clusterLabel + '=~"$cluster"}', namespaceLabel),
-    ])
+    + dash.spec.withVariables(variables)
     + dash.spec.withAnnotations([])
     + dash.spec.withLinks([])
     + dash.spec.withCursorSync('Off')

@@ -103,12 +103,21 @@ panels a mixin needs to build differently.
 
 ## Overview panels
 
-`dblib.overview.panels` provides `health`, `traffic`, `rules` and `storage` groups.
+`databases.overview.panels` provides `health`, `traffic`, `rules` and `storage` groups.
 Pass the mixin's queries and links to each group. Keep product-specific panels
 alongside the shared panels in the same section.
 
 ```jsonnet
-local panels = dblib.overview.panels;
+local databases = dblib.new({
+  local shared = self,
+  overview+: {
+    variables: [
+      dblib.variables.datasource(),
+      dblib.variables.labels('job', 'service_build_info', 'job', shared.datasource),
+    ],
+  },
+});
+local panels = databases.overview.panels;
 local reads = panels.traffic(
   key='read',
   title='Read',
@@ -119,6 +128,17 @@ local reads = panels.traffic(
   queries: queryRatePanel,
 };
 ```
+
+Build the dashboard with `databases.overview.dashboard(uid, title, rows)`.
+Set `config.overview.defaults` to a map of variable names to initial values
+and `config.overview.minInterval` to a minimum interval for query panels.
+Links with a `uid` forward the time range and URL-synced variables. Use
+`variableNames` to rename single-value parameters or supply a complete `url`.
+
+`databases.overview.query(legend, expr)` uses the configured datasource.
+Use `dblib.promql.requestsByStatus`, `latency` and `outcomes` to build expressions
+from product-specific rates. The latency helper takes classic histogram bucket,
+sum and count rates and returns percentiles and averages in milliseconds.
 
 Use a distinct traffic key for each path. For example, `reads.latency` and
 `writes.latency` can share a field name because their Grafana element IDs

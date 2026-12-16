@@ -4,6 +4,21 @@ local test = import 'github.com/jsonnet-libs/testonnet/main.libsonnet';
 local dblib = import 'grafana-databases-lib/main.libsonnet';
 
 
+local db = dblib.new();
+local custom = db + dblib.withConfigMixin({
+  local shared = self,
+  datasource: '$metrics',
+  overview+: {
+    variables: [
+      dblib.variables.datasource('metrics'),
+      dblib.variables.labels('zone', 'build_info', 'region', shared.datasource) { spec+: { multi: true } },
+      dblib.variables.datasource('private') { spec+: { skipUrlSync: true } },
+    ],
+    minInterval: '5s',
+    defaults: { metrics: 'west' },
+  },
+});
+
 local a = dblib.panel('a', 'timeseries', 'A', queries=[
   dblib.query('prometheus', '$datasource', { expr: 'up' }),
   dblib.query('prometheus', '$datasource', { expr: 'down' }),
@@ -67,16 +82,43 @@ test.new(std.thisFile)
   ),
 )
 + test.case.new(
-  name='Overview filters namespace choices by the configured cluster label',
-  test=test.expect.eq(
-    actual=dblib.overview.dashboard('test', 'Test', rows, 'service_build_info', 'region', 'ns').spec.variables[2].spec.query.spec.query,
-    expected='label_values(service_build_info{region=~"$cluster"}, ns)',
+  name='Dashboard variables and queries use the configured datasource and defaults',
+  test=(
+    local spec = custom.overview.dashboard('test', 'Test', rows).spec;
+    local zone = spec.variables[1].spec;
+    test.expect.eq(
+      actual=[
+        zone.query.spec.query,
+        zone.query.datasource.name,
+        spec.variables[0].spec.current.value,
+        custom.overview.query('Up', 'up').spec.query.datasource.name,
+        spec.elements.a.spec.data.spec.queryOptions.interval,
+        db.overview.dashboard('base', 'Base', rows).spec.variables,
+      ],
+      expected=['label_values(build_info, region)', '$metrics', 'west', '$metrics', '5s', []],
+    )
+  ),
+)
++ test.case.new(
+  name='Navigation forwards only URL variables and preserves explicit links',
+  test=(
+    local panel = custom.overview.navigation('links', [
+      { title: 'Detail', uid: 'detail', variableNames: { metrics: 'prom' } },
+      { title: 'Custom', url: './d/custom?${__all_variables}' },
+    ]);
+    test.expect.eq(
+      actual=std.split(panel.spec.vizConfig.spec.options.content, '\n'),
+      expected=[
+        '- [Detail](/d/detail?from=${__from}&to=${__to}&var-prom=${metrics:percentencode}&${zone:queryparam})',
+        '- [Custom](./d/custom?${__all_variables})',
+      ],
+    )
   ),
 )
 + test.case.new(
   name='Status preserves custom failure thresholds in increasing order',
   test=test.expect.eq(
-    actual=[s.value for s in dblib.overview.status([], 0.02, 0.1).spec.vizConfig.spec.fieldConfig.defaults.thresholds.steps],
+    actual=[s.value for s in db.overview.status([], 0.02, 0.1).spec.vizConfig.spec.fieldConfig.defaults.thresholds.steps],
     expected=[null, 0.02, 0.1],
   ),
 )
@@ -85,7 +127,7 @@ test.new(std.thisFile)
   test=test.expect.eq(
     actual=[
       [item.spec.x, item.spec.width]
-      for item in dblib.overview.row('Health', [a, b, dblib.panel('c', 'text', 'C')], [6, 12, 6]).spec.layout.spec.items
+      for item in db.overview.row('Health', [a, b, dblib.panel('c', 'text', 'C')], [6, 12, 6]).spec.layout.spec.items
     ],
     expected=[[0, 6], [6, 12], [18, 6]],
   ),
@@ -93,7 +135,7 @@ test.new(std.thisFile)
 + test.case.new(
   name='HTTP status colors are keyed by legend even when some classes are absent',
   test=
-  local overview = dblib.overview;
+  local overview = db.overview;
   local requests = overview.series('requests', 'Requests', 'reqps', [], stacked=true, overrides=overview.httpStatusColors);
   local fields = requests.spec.vizConfig.spec.fieldConfig;
   local colors = { [o.matcher.options]: o.properties[0].value.fixedColor for o in fields.overrides };
@@ -105,7 +147,7 @@ test.new(std.thisFile)
 + test.case.new(
   name='Fixed grids follow panel replacements in a row mixin',
   test=
-  local row = dblib.overview.row('Details', [a, b], [12, 12]) { panels:: [b, a] };
+  local row = db.overview.row('Details', [a, b], [12, 12]) { panels:: [b, a] };
   test.expect.eq(
     actual=[item.spec.element.name for item in row.spec.layout.spec.items],
     expected=['b', 'a'],
@@ -114,10 +156,10 @@ test.new(std.thisFile)
 + test.case.new(
   name='Traffic groups with the same display title keep distinct element IDs',
   test=
-  local panels = dblib.overview.panels;
+  local panels = db.overview.panels;
   local primary = panels.traffic('primary', 'Read', [], [], []);
   local replica = panels.traffic('replica', 'Read', [], [], []);
-  local row = dblib.overview.row('Latency', [primary.latency, replica.latency], widths=[12, 12]);
+  local row = db.overview.row('Latency', [primary.latency, replica.latency], widths=[12, 12]);
   test.expect.eq(
     actual=std.objectFields(dblib.elements([row])),
     expected=['primary-latency', 'replica-latency'],
