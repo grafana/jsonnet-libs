@@ -108,7 +108,7 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
     ),
 
   // Scope the namespace choices to the selected cluster using a product build metric.
-  dashboard(uid, title, rows, buildInfo, clusterLabel='cluster', namespaceLabel='namespace', clusterOptions={})::
+  dashboard(uid, title, rows, buildInfo, clusterLabel='cluster', namespaceLabel='namespace', clusterOptions={}, minInterval=null)::
     local dash = g.apps.dashboard.v2;
     local option(value) = { text: value, value: value };
     local variable(kind, spec) = {
@@ -131,7 +131,7 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
       query: { kind: 'DataQuery', group: 'prometheus', version: 'v0', datasource: { name: '$datasource' }, spec: { query: 'label_values(%s, %s)' % [metric, label], refId: 'PrometheusVariableQueryEditor-VariableQuery' } },
     });
     dash.new(uid, title)
-    + dash.spec.withElements(d.elements(rows))
+    + dash.spec.withElements(d.elements(rows, minInterval=minInterval))
     + dash.spec.withLayout(d.layout(rows))
     + dash.spec.withVariables([
       variable('DatasourceVariable', { name: 'datasource', pluginId: 'prometheus', refresh: 'onDashboardLoad', regex: '' }),

@@ -123,3 +123,14 @@ test.new(std.thisFile)
     expected=['primary-latency', 'replica-latency'],
   ),
 )
++ test.case.new(
+  name='Minimum interval applies only to queries without an explicit interval',
+  test=(
+    local custom = a { name:: 'custom', spec+: { data+: { spec+: { queryOptions+: { interval: '1m' } } } } };
+    local panels = dblib.elements([dblib.row('Test', [a, b, custom])], minInterval='1s');
+    test.expect.eq(
+      actual=[panels[key].spec.data.spec.queryOptions for key in ['a', 'b', 'custom']],
+      expected=[{ interval: '1s' }, {}, { interval: '1m' }],
+    )
+  ),
+)
