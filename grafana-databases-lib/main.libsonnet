@@ -57,5 +57,6 @@ local dashboard = import './dashboard.libsonnet';
   query:: dashboard.query,
   withViz:: dashboard.withViz,
 
+  overview:: import './overview.libsonnet',
   legacy:: import './legacy.libsonnet',
 }

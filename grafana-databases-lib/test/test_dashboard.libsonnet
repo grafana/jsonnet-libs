@@ -66,3 +66,17 @@ test.new(std.thisFile)
     expected=['b', 'a'],
   ),
 )
++ test.case.new(
+  name='Overview filters namespace choices by the configured cluster label',
+  test=test.expect.eq(
+    actual=dblib.overview.dashboard('test', 'Test', rows, 'service_build_info', 'region', 'ns').spec.variables[2].spec.query.spec.query,
+    expected='label_values(service_build_info{region=~"$cluster"}, ns)',
+  ),
+)
++ test.case.new(
+  name='Status preserves custom failure thresholds in increasing order',
+  test=test.expect.eq(
+    actual=[s.value for s in dblib.overview.status([], 0.02, 0.1).spec.vizConfig.spec.fieldConfig.defaults.thresholds.steps],
+    expected=[null, 0.02, 0.1],
+  ),
+)

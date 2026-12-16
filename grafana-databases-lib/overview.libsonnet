@@ -1,0 +1,97 @@
+local d = import 'dashboard.libsonnet';
+local g = import 'g.libsonnet';
+local ts = g.panel.timeSeries;
+local timeline = g.panel.stateTimeline;
+local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
+
+{
+  // Links carry dashboard variables and the time range to the detail view.
+  navigation(name, links)::
+    d.panel(name, 'text', 'Explore')
+    + d.withViz(g.panel.text.options.withContent(std.join('\n', [
+      '- [%s](/d/%s?from=${__from}&to=${__to}&var-datasource=${datasource:percentencode}&var-cluster=${cluster:percentencode}&var-namespace=${namespace:percentencode})' % [link.title, link.uid]
+      for link in links
+    ]))),
+
+  // Queries return failure fractions, not percentages.
+  status(queries, warning=0.01, critical=0.05)::
+    d.panel('status', 'state-timeline', 'Status', queries=queries)
+    + d.withViz(
+      timeline.options.withShowValue('never')
+      + timeline.options.withMergeValues(false)
+      + timeline.standardOptions.color.withMode('thresholds')
+      + timeline.standardOptions.thresholds.withMode('absolute')
+      + timeline.standardOptions.thresholds.withSteps([
+        { color: 'green', value: null },
+        { color: 'yellow', value: warning },
+        { color: 'red', value: critical },
+      ])
+    ),
+
+  firingAlerts(selector)::
+    d.panel('alerts', 'alertlist', 'Firing alerts')
+    + d.withViz(
+      alerts.withAlertInstanceLabelFilter(selector)
+      + alerts.withDashboardAlerts(false)
+      + alerts.withMaxItems(100)
+      + alerts.withSortOrder(3)
+      + alerts.withStateFilter({ firing: true, pending: false, noData: false, normal: false, 'error': true })
+    ),
+
+  series(name, title, unit, queries, stacked=false)::
+    d.panel(name, 'timeseries', title, queries=queries)
+    + d.withViz(
+      ts.standardOptions.withUnit(unit)
+      + ts.standardOptions.withMin(0)
+      + ts.options.legend.withShowLegend(true)
+      + (if stacked then
+           ts.fieldConfig.defaults.custom.withStacking({ mode: 'normal', group: 'A' })
+           + ts.fieldConfig.defaults.custom.withFillOpacity(100)
+           + ts.fieldConfig.defaults.custom.withLineWidth(0)
+         else {})
+    ),
+
+  // Scope the namespace choices to the selected cluster using a product build metric.
+  dashboard(uid, title, rows, buildInfo, clusterLabel='cluster', namespaceLabel='namespace')::
+    local dash = g.apps.dashboard.v2;
+    local option(value) = { text: value, value: value };
+    local variable(kind, spec) = {
+      kind: kind,
+      spec: {
+        current: option(''),
+        options: [],
+        multi: false,
+        includeAll: false,
+        hide: 'dontHide',
+        skipUrlSync: false,
+        allowCustomValue: true,
+      } + spec,
+    };
+    local labels(name, metric, label) = variable('QueryVariable', {
+      name: name,
+      refresh: 'onDashboardLoad',
+      regex: '',
+      sort: 'alphabeticalAsc',
+      query: { kind: 'DataQuery', group: 'prometheus', version: 'v0', datasource: { name: '$datasource' }, spec: { query: 'label_values(%s, %s)' % [metric, label], refId: 'PrometheusVariableQueryEditor-VariableQuery' } },
+    });
+    dash.new(uid, title)
+    + dash.spec.withElements(d.elements(rows))
+    + dash.spec.withLayout(d.layout(rows))
+    + dash.spec.withVariables([
+      variable('DatasourceVariable', { name: 'datasource', pluginId: 'prometheus', refresh: 'onDashboardLoad', regex: '' }),
+      labels('cluster', buildInfo, clusterLabel),
+      labels('namespace', buildInfo + '{' + clusterLabel + '=~"$cluster"}', namespaceLabel),
+    ])
+    + dash.spec.withAnnotations([])
+    + dash.spec.withLinks([])
+    + dash.spec.withCursorSync('Off')
+    + dash.spec.withPreload(false)
+    + dash.spec.withTimeSettings({
+      from: 'now-6h',
+      to: 'now',
+      autoRefresh: '',
+      autoRefreshIntervals: ['5m', '15m', '1h'],
+      hideTimepicker: false,
+      fiscalYearStartMonth: 0,
+    }),
+}
