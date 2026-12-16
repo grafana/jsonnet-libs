@@ -101,6 +101,30 @@ Named panels per component: `replicas`, `desiredReplicas`,
 (`replicasPanel`, `desiredReplicasPanel`, `failuresPanel`) are exposed too, for
 panels a mixin needs to build differently.
 
+## Overview panels
+
+`dblib.overview.panels` provides `health`, `traffic`, `rules` and `storage` groups.
+Pass the mixin's queries and links to each group. Keep product-specific panels
+alongside the shared panels in the same section.
+
+```jsonnet
+local panels = dblib.overview.panels;
+local reads = panels.traffic(
+  key='read',
+  title='Read',
+  links=links.read,
+  requests=queries.readRequests,
+  latency=queries.readLatency,
+) {
+  queries: queryRatePanel,
+};
+```
+
+Use a distinct traffic key for each path. For example, `reads.latency` and
+`writes.latency` can share a field name because their Grafana element IDs
+are `read-latency` and `write-latency`. Each dashboard has its own element
+namespace. Use one health, rules and storage group per dashboard.
+
 ## Migrating grafana-builder dashboards
 
 `dblib.legacy` lets dashboards still built with grafana-builder use the

@@ -111,3 +111,15 @@ test.new(std.thisFile)
     expected=['b', 'a'],
   ),
 )
++ test.case.new(
+  name='Traffic groups with the same display title keep distinct element IDs',
+  test=
+  local panels = dblib.overview.panels;
+  local primary = panels.traffic('primary', 'Read', [], [], []);
+  local replica = panels.traffic('replica', 'Read', [], [], []);
+  local row = dblib.overview.row('Latency', [primary.latency, replica.latency], widths=[12, 12]);
+  test.expect.eq(
+    actual=std.objectFields(dblib.elements([row])),
+    expected=['primary-latency', 'replica-latency'],
+  ),
+)

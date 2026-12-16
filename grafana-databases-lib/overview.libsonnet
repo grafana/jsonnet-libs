@@ -5,6 +5,8 @@ local timeline = g.panel.stateTimeline;
 local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
 
 {
+  panels:: (import './panels/overview.libsonnet')(self),
+
   // Links carry dashboard variables and the time range to the detail view.
   navigation(name, links, intro='')::
     local heading = if intro == '' then '' else intro + '\n\n';
