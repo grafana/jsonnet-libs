@@ -9,7 +9,7 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
   navigation(name, links)::
     d.panel(name, 'text', 'Explore')
     + d.withViz(g.panel.text.options.withContent(std.join('\n', [
-      '- [%s](/d/%s?from=${__from}&to=${__to}&var-datasource=${datasource:percentencode}&var-cluster=${cluster:percentencode}&var-namespace=${namespace:percentencode})' % [link.title, link.uid]
+      '- [%s](/d/%s?from=${__from}&to=${__to}&var-%s=${datasource:percentencode}&var-cluster=${cluster:percentencode}&var-namespace=${namespace:percentencode})' % [link.title, link.uid, std.get(link, 'datasourceVariable', 'datasource')]
       for link in links
     ]))),
 
