@@ -13,6 +13,32 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
       for link in links
     ]))),
 
+  // Keep the health timeline aligned with the two middle columns of detail rows.
+  row(title, panels, widths=[6, 6, 6, 6])::
+    assert std.length(panels) == std.length(widths) && std.sum(widths) == 24;
+    d.row(title, panels) {
+      spec+: {
+        layout: {
+          kind: 'GridLayout',
+          spec: {
+            items: [
+              {
+                kind: 'GridLayoutItem',
+                spec: {
+                  x: std.sum(widths[:i]),
+                  y: 0,
+                  width: widths[i],
+                  height: 8,
+                  element: { kind: 'ElementReference', name: panels[i].name },
+                },
+              }
+              for i in std.range(0, std.length(panels) - 1)
+            ],
+          },
+        },
+      },
+    },
+
   // Queries return failure fractions, not percentages.
   status(queries, warning=0.01, critical=0.05)::
     d.panel('status', 'state-timeline', 'Status', queries=queries)

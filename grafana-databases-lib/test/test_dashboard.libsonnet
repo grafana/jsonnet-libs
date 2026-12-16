@@ -80,3 +80,13 @@ test.new(std.thisFile)
     expected=[null, 0.02, 0.1],
   ),
 )
++ test.case.new(
+  name='Overview timeline spans the middle two columns',
+  test=test.expect.eq(
+    actual=[
+      [item.spec.x, item.spec.width]
+      for item in dblib.overview.row('Health', [a, b, dblib.panel('c', 'text', 'C')], [6, 12, 6]).spec.layout.spec.items
+    ],
+    expected=[[0, 6], [6, 12], [18, 6]],
+  ),
+)
