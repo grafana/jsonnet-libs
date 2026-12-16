@@ -9,7 +9,7 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
   navigation(name, links)::
     d.panel(name, 'text', 'Explore')
     + d.withViz(g.panel.text.options.withContent(std.join('\n', [
-      '- [%s](/d/%s?from=${__from}&to=${__to}&var-%s=${datasource:percentencode}&var-cluster=${cluster:percentencode}&var-namespace=${namespace:percentencode})' % [link.title, link.uid, std.get(link, 'datasourceVariable', 'datasource')]
+      '- [%s](/d/%s?from=${__from}&to=${__to}&var-%s=${datasource:percentencode}&${cluster:queryparam}&var-namespace=${namespace:percentencode})' % [link.title, link.uid, std.get(link, 'datasourceVariable', 'datasource')]
       for link in links
     ]))),
 
@@ -78,7 +78,7 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
     ),
 
   // Scope the namespace choices to the selected cluster using a product build metric.
-  dashboard(uid, title, rows, buildInfo, clusterLabel='cluster', namespaceLabel='namespace')::
+  dashboard(uid, title, rows, buildInfo, clusterLabel='cluster', namespaceLabel='namespace', clusterOptions={})::
     local dash = g.apps.dashboard.v2;
     local option(value) = { text: value, value: value };
     local variable(kind, spec) = {
@@ -105,7 +105,7 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
     + dash.spec.withLayout(d.layout(rows))
     + dash.spec.withVariables([
       variable('DatasourceVariable', { name: 'datasource', pluginId: 'prometheus', refresh: 'onDashboardLoad', regex: '' }),
-      labels('cluster', buildInfo, clusterLabel),
+      labels('cluster', buildInfo, clusterLabel) { spec+: clusterOptions },
       labels('namespace', buildInfo + '{' + clusterLabel + '=~"$cluster"}', namespaceLabel),
     ])
     + dash.spec.withAnnotations([])
