@@ -90,3 +90,15 @@ test.new(std.thisFile)
     expected=[[0, 6], [6, 12], [18, 6]],
   ),
 )
++ test.case.new(
+  name='HTTP status colors are keyed by legend even when some classes are absent',
+  test=
+  local overview = dblib.overview;
+  local requests = overview.series('requests', 'Requests', 'reqps', [], stacked=true, overrides=overview.httpStatusColors);
+  local fields = requests.spec.vizConfig.spec.fieldConfig;
+  local colors = { [o.matcher.options]: o.properties[0].value.fixedColor for o in fields.overrides };
+  test.expect.eq(
+    actual=[fields.defaults.custom.fillOpacity, colors['2xx'], colors['4xx'], colors['5xx'], colors['error']],
+    expected=[100, '#7EB26D', '#EF843C', '#E24D42', '#E24D42'],
+  ),
+)

@@ -46,12 +46,15 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
     + d.withViz(
       timeline.options.withShowValue('never')
       + timeline.options.withMergeValues(false)
+      + timeline.options.withRowHeight(0.9)
+      + timeline.options.withAlignValue('center')
+      + timeline.standardOptions.withMin(0)
       + timeline.standardOptions.color.withMode('thresholds')
       + timeline.standardOptions.thresholds.withMode('absolute')
       + timeline.standardOptions.thresholds.withSteps([
-        { color: 'green', value: null },
-        { color: 'yellow', value: warning },
-        { color: 'red', value: critical },
+        { color: '#7EB26D', value: null },
+        { color: '#EAB839', value: warning },
+        { color: '#E24D42', value: critical },
       ])
     ),
 
@@ -65,10 +68,32 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
       + alerts.withStateFilter({ firing: true, pending: false, noData: false, normal: false, 'error': true })
     ),
 
-  series(name, title, unit, queries, stacked=false)::
+  // Match the legend, so colors stay stable when some status classes are absent.
+  colorOverride(name, color, displayName=null, matcher='byName'):: {
+    matcher: { id: matcher, options: name },
+    properties: (if displayName == null then [] else [{ id: 'displayName', value: displayName }]) + [
+      { id: 'color', value: { mode: 'fixed', fixedColor: color } },
+    ],
+  },
+
+  httpStatusColors:: [
+    self.colorOverride('2xx', '#7EB26D'),
+    self.colorOverride('3xx', '#6ED0E0'),
+    self.colorOverride('4xx', '#EF843C'),
+    self.colorOverride('5xx', '#E24D42'),
+    self.colorOverride('error', '#E24D42'),
+  ],
+
+  outcomeColors:: [
+    self.colorOverride('/^success(ful)?$/', '#7EB26D', matcher='byRegexp'),
+    self.colorOverride('failed', '#E24D42'),
+  ],
+
+  series(name, title, unit, queries, stacked=false, overrides=[])::
     d.panel(name, 'timeseries', title, queries=queries)
     + d.withViz(
       ts.standardOptions.withUnit(unit)
+      + ts.standardOptions.withOverrides(overrides)
       + ts.standardOptions.withMin(0)
       + ts.options.legend.withShowLegend(true)
       + (if stacked then
