@@ -102,3 +102,12 @@ test.new(std.thisFile)
     expected=[100, '#7EB26D', '#EF843C', '#E24D42', '#E24D42'],
   ),
 )
++ test.case.new(
+  name='Fixed grids follow panel replacements in a row mixin',
+  test=
+  local row = dblib.overview.row('Details', [a, b], [12, 12]) { panels:: [b, a] };
+  test.expect.eq(
+    actual=[item.spec.element.name for item in row.spec.layout.spec.items],
+    expected=['b', 'a'],
+  ),
+)

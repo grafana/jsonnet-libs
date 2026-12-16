@@ -16,8 +16,9 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
 
   // Keep the health timeline aligned with the two middle columns of detail rows.
   row(title, panels, widths=[6, 6, 6, 6])::
-    assert std.length(panels) == std.length(widths) && std.sum(widths) == 24;
     d.row(title, panels) {
+      local row = self,
+      assert std.length(row.panels) == std.length(widths) && std.sum(widths) == 24,
       spec+: {
         layout: {
           kind: 'GridLayout',
@@ -30,10 +31,10 @@ local alerts = g.panel.alertList.options.UnifiedAlertListOptions;
                   y: 0,
                   width: widths[i],
                   height: 8,
-                  element: { kind: 'ElementReference', name: panels[i].name },
+                  element: { kind: 'ElementReference', name: row.panels[i].name },
                 },
               }
-              for i in std.range(0, std.length(panels) - 1)
+              for i in std.range(0, std.length(row.panels) - 1)
             ],
           },
         },
