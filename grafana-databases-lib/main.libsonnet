@@ -50,6 +50,17 @@ local dashboard = import './dashboard.libsonnet';
     },
   },
 
+  // Both arguments are full PromQL counter selectors. Missing failures count
+  // as zero, while a missing total leaves the error ratio undefined.
+  errors(errLabels, labels):: |||
+    (
+      sum(rate(%(errors)s[$__rate_interval]))
+      or vector(0)
+    )
+    /
+    sum(rate(%(total)s[$__rate_interval]))
+  ||| % { errors: errLabels, total: labels },
+
   elements:: dashboard.elements,
   layout:: dashboard.layout,
   row:: dashboard.row,
