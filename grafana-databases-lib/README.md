@@ -101,6 +101,76 @@ Named panels per component: `replicas`, `desiredReplicas`,
 (`replicasPanel`, `desiredReplicasPanel`, `failuresPanel`) are exposed too, for
 panels a mixin needs to build differently.
 
+## Overview panels
+
+`databases.overview.panels` provides `health`, `traffic`, `rules` and `storage` groups.
+Pass the mixin's queries and links to each group. Keep product-specific panels
+alongside the shared panels in the same section.
+
+```jsonnet
+local databases = dblib.new({
+  local shared = self,
+  overview+: {
+    variables: [
+      dblib.variables.datasource(),
+      dblib.variables.labels('job', 'service_build_info', 'job', shared.datasource),
+    ],
+  },
+});
+local panels = databases.overview.panels;
+local reads = panels.traffic(
+  key='read',
+  title='Read',
+  links=links.read,
+  requests=queries.readRequests,
+  latency=queries.readLatency,
+) {
+  queries: queryRatePanel,
+};
+```
+
+Pass `allByDefault=true` to `dblib.variables.labels` to enable multiple
+selections and start with **All** selected. Use a regex matcher (`=~`) for
+that variable in PromQL so the initial `.*` matches every value.
+
+Build the dashboard with `databases.overview.dashboard(uid, title, rows)`.
+It opens on the last hour with a shared crosshair across panels.
+Set `config.overview.defaults` to a map of variable names to initial values
+and `config.overview.minInterval` to a minimum interval for query panels.
+Links with a `uid` forward the time range and URL-synced variables. Use
+`variableNames` to rename single-value parameters or supply a complete `url`.
+
+`databases.overview.query(legend, expr)` uses the configured datasource.
+For native histograms, pass a raw or recorded histogram rate to
+`dblib.promql.latency`. For classic histograms, pass the bucket, sum and
+count rates to `dblib.promql.classicLatency`. Both return percentiles and averages
+in seconds. Grafana scales the displayed unit.
+
+When both formats are possible, supply a classic fallback. At each time step
+PromQL prefers the native result and uses the classic result only when the
+native sample is absent. Both expressions are evaluated. This selects between
+aggregates, so it does not combine traffic from different histogram formats.
+
+```jsonnet
+local rate(suffix) = 'rate(request_duration_seconds%s{job="api"}[$__rate_interval])' % suffix;
+local latency = dblib.promql.latency(
+  rate(''),
+  fallback=dblib.promql.classicLatency(rate('_bucket'), rate('_sum'), rate('_count')),
+);
+local queries = [
+  databases.overview.query('99th percentile', latency.percentile(0.99)),
+  databases.overview.query('Average', latency.average),
+];
+```
+
+Use `dblib.promql.requestsByStatus` and `dblib.promql.outcomes` for request
+and outcome rates.
+
+Use a distinct traffic key for each path. For example, `reads.latency` and
+`writes.latency` can share a field name because their Grafana element IDs
+are `read-latency` and `write-latency`. Each dashboard has its own element
+namespace. Use one health, rules and storage group per dashboard.
+
 ## Migrating grafana-builder dashboards
 
 `dblib.legacy` lets dashboards still built with grafana-builder use the
