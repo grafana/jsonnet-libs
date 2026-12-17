@@ -15,7 +15,7 @@ local g = (import 'grafana-builder/grafana.libsonnet');
         }
       )
       .addMultiTemplate('cluster', 'memcached_commands_total', $._config.clusterLabel, allValue='.*')
-      .addMultiTemplate('namespace', 'memcached_commands_total{' + $._config.clusterLabel + '=~"$cluster"}', 'namespace')
+      .addMultiTemplate('namespace', 'memcached_commands_total{' + $._config.clusterLabel + '=~"$cluster"}', 'namespace', allValue='.*')
       .addMultiTemplate('job', 'memcached_commands_total{' + $._config.clusterLabel + '=~"$cluster",namespace=~"$namespace"}', 'job')
       .addMultiTemplate('instance', 'memcached_commands_total{' + $._config.clusterLabel + '=~"$cluster",namespace=~"$namespace",job=~"$job"}', 'instance')
       .addRow(
