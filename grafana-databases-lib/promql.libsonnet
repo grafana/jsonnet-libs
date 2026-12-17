@@ -21,7 +21,15 @@
     )
   ||| % requests,
 
-  // Aggregate native histogram rates before computing the request-weighted mean.
+  // Build percentile(p) and average expressions in seconds.
+  // histogramRate is a PromQL string returning native histogram rates, e.g.
+  // 'rate(request_duration_seconds{job="api"}[$__rate_interval])' or a recording
+  // rule that already computes the rate. Apply rate before aggregating replicas.
+  //
+  // Omit fallback for native-only queries. For automatic fallback, pass the
+  // result of classicLatency(bucketRate, sumRate, countRate) for the same traffic.
+  // At each step, the classic aggregate is used only if the native result is
+  // absent. A native zero or NaN is still a sample.
   latency(histogramRate, fallback=null)::
     local combined = 'sum(%s)' % histogramRate;
     // Both results are unlabelled. PromQL or keeps the native sample when present.
