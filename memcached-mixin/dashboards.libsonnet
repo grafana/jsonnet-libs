@@ -4,6 +4,7 @@ local g = (import 'grafana-builder/grafana.libsonnet');
   grafanaDashboards+:: {
     // The instance label repeats across namespaces. Group by the cluster, namespace, job and instance of each pod.
     local perPod(expr) = 'sum by(%s, namespace, job, instance) (%s)' % [$._config.clusterLabel, expr],
+    local selector = '%s=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"' % $._config.clusterLabel,
 
     'memcached-overview.json':
       (
@@ -23,10 +24,10 @@ local g = (import 'grafana-builder/grafana.libsonnet');
         .addPanel(
           g.panel('Hit Rate') +
           g.queryPanel(|||
-            sum by (%(cluster)s, namespace, job) (rate(memcached_commands_total{%(cluster)s=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance", command="get", status="hit"}[$__rate_interval]))
+            sum by (%(cluster)s, namespace, job) (rate(memcached_commands_total{%(selector)s, command="get", status="hit"}[$__rate_interval]))
             /
-            sum by (%(cluster)s, namespace, job) (rate(memcached_commands_total{%(cluster)s=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance", command="get"}[$__rate_interval]))
-          ||| % { cluster: $._config.clusterLabel }, '{{job}}') +
+            sum by (%(cluster)s, namespace, job) (rate(memcached_commands_total{%(selector)s, command="get"}[$__rate_interval]))
+          ||| % { cluster: $._config.clusterLabel, selector: selector }, '{{job}}') +
           {
             yaxes: g.yaxes({ format: 'percentunit', max: 1 }),
             fill: 0,
@@ -35,15 +36,15 @@ local g = (import 'grafana-builder/grafana.libsonnet');
         )
         .addPanel(
           g.panel('Commands') +
-          g.queryPanel('sum by(command, status) (rate(memcached_commands_total{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[$__rate_interval]))', '{{command}} {{status}}')
+          g.queryPanel('sum by(command, status) (rate(memcached_commands_total{' + selector + '}[$__rate_interval]))', '{{command}} {{status}}')
         )
         .addPanel(
           g.panel('Evictions') +
-          g.queryPanel(perPod('rate(memcached_items_evicted_total{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[$__rate_interval])'), '{{instance}}')
+          g.queryPanel(perPod('rate(memcached_items_evicted_total{' + selector + '}[$__rate_interval])'), '{{instance}}')
         )
         .addPanel(
           g.panel('Stored') +
-          g.queryPanel(perPod('rate(memcached_items_total{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[$__rate_interval])'), '{{instance}}')
+          g.queryPanel(perPod('rate(memcached_items_total{' + selector + '}[$__rate_interval])'), '{{instance}}')
         )
       )
       .addRow(
@@ -52,23 +53,23 @@ local g = (import 'grafana-builder/grafana.libsonnet');
           g.panel('Top 20 Highest Connection Usage') +
           g.queryPanel(|||
             topk(20,
-              max by (%s, job, instance) (
-                memcached_current_connections{%s=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"} / memcached_max_connections{%s=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}
+              max by (%(cluster)s, job, instance) (
+                memcached_current_connections{%(selector)s} / memcached_max_connections{%(selector)s}
             ))
-          ||| % [$._config.clusterLabel, $._config.clusterLabel, $._config.clusterLabel], '{{ ' + $._config.clusterLabel + ' }} / {{ job }} / {{ instance }}') +
+          ||| % { cluster: $._config.clusterLabel, selector: selector }, '{{ ' + $._config.clusterLabel + ' }} / {{ job }} / {{ instance }}') +
           { yaxes: g.yaxes('percentunit') },
         )
         .addPanel(
           g.panel('Connections / sec') +
           g.queryPanel([
-            perPod('rate(memcached_connections_total{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[$__rate_interval])'),
+            perPod('rate(memcached_connections_total{' + selector + '}[$__rate_interval])'),
           ], [
             '{{instance}}',
           ])
         )
         .addPanel(
           g.panel('Rejected Connections') +
-          g.queryPanel(perPod('clamp_min(last_over_time(memcached_connections_rejected_total{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[1h]) - last_over_time(memcached_connections_rejected_total{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[1h] offset ${__interval_ms}ms), 0)'), '{{instance}}') +
+          g.queryPanel(perPod('clamp_min(last_over_time(memcached_connections_rejected_total{' + selector + '}[1h]) - last_over_time(memcached_connections_rejected_total{' + selector + '}[1h] offset ${__interval_ms}ms), 0)'), '{{instance}}') +
           {
             description: |||
               Connections that memcached rejected at its connection limit, in each time step.
@@ -82,7 +83,7 @@ local g = (import 'grafana-builder/grafana.libsonnet');
         )
         .addPanel(
           g.panel('Unreachable Instances') +
-          g.queryPanel('sum by (' + $._config.clusterLabel + ', namespace, job) (memcached_up{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"} == bool 0)', '{{job}}') +
+          g.queryPanel('sum by (' + $._config.clusterLabel + ', namespace, job) (memcached_up{' + selector + '} == bool 0)', '{{job}}') +
           {
             description: |||
               Instances with `memcached_up` 0. This includes:
@@ -101,29 +102,29 @@ local g = (import 'grafana-builder/grafana.libsonnet');
         .addPanel(
           g.panel('CPU') +
           g.queryPanel(perPod(|||
-            rate(memcached_process_user_cpu_seconds_total{%(cluster)s=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[$__rate_interval]) +
-            rate(memcached_process_system_cpu_seconds_total{%(cluster)s=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[$__rate_interval])
-          ||| % { cluster: $._config.clusterLabel }), '{{instance}}') +
+            rate(memcached_process_user_cpu_seconds_total{%(selector)s}[$__rate_interval]) +
+            rate(memcached_process_system_cpu_seconds_total{%(selector)s}[$__rate_interval])
+          ||| % { selector: selector }), '{{instance}}') +
           g.stack,
         )
         .addPanel(
           g.panel('Memory') +
-          g.queryPanel(perPod('memcached_current_bytes{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}'), '{{instance}}') +
+          g.queryPanel(perPod('memcached_current_bytes{' + selector + '}'), '{{instance}}') +
           g.stack +
           { yaxes: g.yaxes('bytes') },
           // TODO add memcached_limit_bytes
         )
         .addPanel(
           g.panel('Items') +
-          g.queryPanel(perPod('memcached_current_items{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}'), '{{instance}}') +
+          g.queryPanel(perPod('memcached_current_items{' + selector + '}'), '{{instance}}') +
           g.stack,
         )
         .addPanel(
           g.panel('Current Connections') +
           g.queryPanel([
-            perPod('memcached_current_connections{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}'),
+            perPod('memcached_current_connections{' + selector + '}'),
             // Be conservative showing the lowest setting for max connections among all selected instances.
-            'min(memcached_max_connections{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"})',
+            'min(memcached_max_connections{' + selector + '})',
           ], [
             '{{instance}}',
             'Max Connections (min setting across all instances)',
@@ -146,12 +147,12 @@ local g = (import 'grafana-builder/grafana.libsonnet');
         g.row('Network')
         .addPanel(
           g.panel('Bytes received') +
-          g.queryPanel(perPod('rate(memcached_read_bytes_total{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[$__rate_interval])'), '{{instance}}') +
+          g.queryPanel(perPod('rate(memcached_read_bytes_total{' + selector + '}[$__rate_interval])'), '{{instance}}') +
           { yaxes: g.yaxes('Bps') },
         )
         .addPanel(
           g.panel('Bytes transmitted') +
-          g.queryPanel(perPod('rate(memcached_written_bytes_total{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"}[$__rate_interval])'), '{{instance}}') +
+          g.queryPanel(perPod('rate(memcached_written_bytes_total{' + selector + '}[$__rate_interval])'), '{{instance}}') +
           { yaxes: g.yaxes('Bps') },
         )
       )
@@ -160,8 +161,8 @@ local g = (import 'grafana-builder/grafana.libsonnet');
         .addPanel(
           g.panel('Memcached Info') +
           g.tablePanel([
-            'count by (' + $._config.clusterLabel + ', namespace, job, version) (memcached_version{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"})',
-            'min by (' + $._config.clusterLabel + ', namespace, job, version) (memcached_uptime_seconds{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"} * on (' + $._config.clusterLabel + ', namespace, job, instance) group_left (version) memcached_version{' + $._config.clusterLabel + '=~"$cluster", namespace=~"$namespace", job=~"$job", instance=~"$instance"})',
+            'count by (' + $._config.clusterLabel + ', namespace, job, version) (memcached_version{' + selector + '})',
+            'min by (' + $._config.clusterLabel + ', namespace, job, version) (memcached_uptime_seconds{' + selector + '} * on (' + $._config.clusterLabel + ', namespace, job, instance) group_left (version) memcached_version{' + selector + '})',
           ], {
             [$._config.clusterLabel]: { alias: 'Cluster' },
             job: { alias: 'Job' },
