@@ -134,15 +134,28 @@ selections and start with **All** selected. Use a regex matcher (`=~`) for
 that variable in PromQL so the initial `.*` matches every value.
 
 Build the dashboard with `databases.overview.dashboard(uid, title, rows)`.
+It opens on the last hour with a shared crosshair across panels.
 Set `config.overview.defaults` to a map of variable names to initial values
 and `config.overview.minInterval` to a minimum interval for query panels.
 Links with a `uid` forward the time range and URL-synced variables. Use
 `variableNames` to rename single-value parameters or supply a complete `url`.
 
 `databases.overview.query(legend, expr)` uses the configured datasource.
-Use `dblib.promql.requestsByStatus`, `latency` and `outcomes` to build expressions
-from product-specific rates. The latency helper takes classic histogram bucket,
-sum and count rates and returns percentiles and averages in seconds. Grafana scales the displayed unit.
+For native histograms, pass a raw or recorded histogram rate to
+`dblib.promql.nativeLatency`. For classic histograms, pass the bucket, sum and
+count rates to `dblib.promql.latency`. Both return percentiles and averages
+in seconds. Grafana scales the displayed unit.
+
+```jsonnet
+local latency = dblib.promql.nativeLatency('rate(request_duration_seconds{job="api"}[$__rate_interval])');
+local queries = [
+  databases.overview.query('99th percentile', latency.percentile(0.99)),
+  databases.overview.query('Average', latency.average),
+];
+```
+
+Use `dblib.promql.requestsByStatus` and `dblib.promql.outcomes` for request
+and outcome rates.
 
 Use a distinct traffic key for each path. For example, `reads.latency` and
 `writes.latency` can share a field name because their Grafana element IDs

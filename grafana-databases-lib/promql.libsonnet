@@ -27,6 +27,14 @@
     average: 'sum(%s) / sum(%s)' % [sum, count],
   },
 
+  // Aggregate native histogram rates before computing the request-weighted mean.
+  nativeLatency(histogramRate)::
+    local combined = 'sum(%s)' % histogramRate;
+    {
+      percentile(p):: 'histogram_quantile(%s, %s)' % [p, combined],
+      average: 'histogram_avg(%s)' % combined,
+    },
+
   outcomes(total, failed):: {
     successful: '%s - %s' % [total, failed],
     failed: failed,

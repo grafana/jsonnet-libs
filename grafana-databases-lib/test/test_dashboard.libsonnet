@@ -176,7 +176,30 @@ test.new(std.thisFile)
   ),
 )
 + test.case.new(
-  name='Traffic latency stays in seconds from PromQL through the panel',
+  name='Overview opens on the last hour with a shared crosshair',
+  test=(
+    local spec = db.overview.dashboard('overview', 'Overview', rows).spec;
+    test.expect.eq(
+      actual=[spec.timeSettings.from, spec.timeSettings.to, spec.cursorSync],
+      expected=['now-1h', 'now', 'Crosshair'],
+    )
+  ),
+)
++ test.case.new(
+  name='Native latency aggregates histogram rates before computing quantiles and averages',
+  test=(
+    local latency = dblib.promql.nativeLatency('rate(request_duration_seconds[5m])');
+    test.expect.eq(
+      actual=[latency.percentile(0.5), latency.average],
+      expected=[
+        'histogram_quantile(0.5, sum(rate(request_duration_seconds[5m])))',
+        'histogram_avg(sum(rate(request_duration_seconds[5m])))',
+      ],
+    )
+  ),
+)
++ test.case.new(
+  name='Classic traffic latency stays in seconds from PromQL through the panel',
   test=(
     local rates = dblib.promql.latency('bucket_rate', 'sum_rate', 'count_rate');
     local queries = [

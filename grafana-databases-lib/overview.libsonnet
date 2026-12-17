@@ -144,10 +144,10 @@ function(config) {
     + dash.spec.withVariables(variables)
     + dash.spec.withAnnotations([])
     + dash.spec.withLinks([])
-    + dash.spec.withCursorSync('Off')
+    + dash.spec.withCursorSync('Crosshair')
     + dash.spec.withPreload(false)
     + dash.spec.withTimeSettings({
-      from: 'now-6h',
+      from: 'now-1h',
       to: 'now',
       autoRefresh: '',
       autoRefreshIntervals: ['5m', '15m', '1h'],
