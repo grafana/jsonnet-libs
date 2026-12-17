@@ -188,7 +188,7 @@ test.new(std.thisFile)
 + test.case.new(
   name='Native latency aggregates histogram rates before computing quantiles and averages',
   test=(
-    local latency = dblib.promql.nativeLatency('rate(request_duration_seconds[5m])');
+    local latency = dblib.promql.latency('rate(request_duration_seconds[5m])');
     test.expect.eq(
       actual=[latency.percentile(0.5), latency.average],
       expected=[
@@ -201,7 +201,7 @@ test.new(std.thisFile)
 + test.case.new(
   name='Classic traffic latency stays in seconds from PromQL through the panel',
   test=(
-    local rates = dblib.promql.latency('bucket_rate', 'sum_rate', 'count_rate');
+    local rates = dblib.promql.classicLatency('bucket_rate', 'sum_rate', 'count_rate');
     local queries = [
       db.overview.query('Median', rates.percentile(0.5)),
       db.overview.query('Average', rates.average),

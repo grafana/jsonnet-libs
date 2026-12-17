@@ -142,12 +142,12 @@ Links with a `uid` forward the time range and URL-synced variables. Use
 
 `databases.overview.query(legend, expr)` uses the configured datasource.
 For native histograms, pass a raw or recorded histogram rate to
-`dblib.promql.nativeLatency`. For classic histograms, pass the bucket, sum and
-count rates to `dblib.promql.latency`. Both return percentiles and averages
+`dblib.promql.latency`. For classic histograms, pass the bucket, sum and
+count rates to `dblib.promql.classicLatency`. Both return percentiles and averages
 in seconds. Grafana scales the displayed unit.
 
 ```jsonnet
-local latency = dblib.promql.nativeLatency('rate(request_duration_seconds{job="api"}[$__rate_interval])');
+local latency = dblib.promql.latency('rate(request_duration_seconds{job="api"}[$__rate_interval])');
 local queries = [
   databases.overview.query('99th percentile', latency.percentile(0.99)),
   databases.overview.query('Average', latency.average),

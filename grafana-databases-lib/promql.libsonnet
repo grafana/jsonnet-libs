@@ -21,19 +21,19 @@
     )
   ||| % requests,
 
-  // Use raw or recorded classic histogram rates. Durations stay in seconds.
-  latency(bucket, sum, count):: {
-    percentile(p):: 'histogram_quantile(%s, sum by (le) (%s))' % [p, bucket],
-    average: 'sum(%s) / sum(%s)' % [sum, count],
-  },
-
   // Aggregate native histogram rates before computing the request-weighted mean.
-  nativeLatency(histogramRate)::
+  latency(histogramRate)::
     local combined = 'sum(%s)' % histogramRate;
     {
       percentile(p):: 'histogram_quantile(%s, %s)' % [p, combined],
       average: 'histogram_avg(%s)' % combined,
     },
+
+  // Use raw or recorded classic histogram rates. Durations stay in seconds.
+  classicLatency(bucket, sum, count):: {
+    percentile(p):: 'histogram_quantile(%s, sum by (le) (%s))' % [p, bucket],
+    average: 'sum(%s) / sum(%s)' % [sum, count],
+  },
 
   outcomes(total, failed):: {
     successful: '%s - %s' % [total, failed],
