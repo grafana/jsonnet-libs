@@ -22,11 +22,17 @@
   ||| % requests,
 
   // Aggregate native histogram rates before computing the request-weighted mean.
-  latency(histogramRate)::
+  latency(histogramRate, fallback=null)::
     local combined = 'sum(%s)' % histogramRate;
+    // Both results are unlabelled. PromQL or keeps the native sample when present.
+    local preferNative(native, classic) =
+      if fallback == null then native else '(%s) or (%s)' % [native, classic];
     {
-      percentile(p):: 'histogram_quantile(%s, %s)' % [p, combined],
-      average: 'histogram_avg(%s)' % combined,
+      percentile(p):: preferNative(
+        'histogram_quantile(%s, %s)' % [p, combined],
+        fallback.percentile(p),
+      ),
+      average: preferNative('histogram_avg(%s)' % combined, fallback.average),
     },
 
   // Use raw or recorded classic histogram rates. Durations stay in seconds.

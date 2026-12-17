@@ -199,6 +199,20 @@ test.new(std.thisFile)
   ),
 )
 + test.case.new(
+  name='Latency prefers native samples and falls back to classic for missing samples',
+  test=(
+    local classic = dblib.promql.classicLatency('buckets', 'total', 'requests');
+    local latency = dblib.promql.latency('native_rate', fallback=classic);
+    test.expect.eq(
+      actual=[latency.percentile(0.5), latency.average],
+      expected=[
+        '(histogram_quantile(0.5, sum(native_rate))) or (histogram_quantile(0.5, sum by (le) (buckets)))',
+        '(histogram_avg(sum(native_rate))) or (sum(total) / sum(requests))',
+      ],
+    )
+  ),
+)
++ test.case.new(
   name='Classic traffic latency stays in seconds from PromQL through the panel',
   test=(
     local rates = dblib.promql.classicLatency('bucket_rate', 'sum_rate', 'count_rate');
