@@ -176,6 +176,32 @@ test.new(std.thisFile)
   ),
 )
 + test.case.new(
+  name='Overview traffic panels use the declared datasource and expose rates and durations',
+  test=(
+    local overview = dblib.new({ overview+: { variables: [dblib.variables.datasource()] } }).overview;
+    local requests = overview.query('Requests', 'sum(rate(requests_total[5m]))');
+    local latency = overview.query('Average', 'histogram_avg(sum(rate(request_duration_seconds[5m])))');
+    local traffic = overview.panels.traffic('read', 'Read', [], [requests], [latency]);
+    local row = overview.row('Reads', [traffic.requests, traffic.latency], widths=[12, 12]);
+    local dashboard = overview.dashboard('overview', 'Overview', [row]);
+    local datasource = dashboard.spec.variables[0].spec;
+    local panels = [
+      dashboard.spec.elements[item.spec.element.name].spec
+      for item in dashboard.spec.layout.spec.rows[0].spec.layout.spec.items
+    ];
+    test.expect.eq(
+      actual=[
+        dashboard.metadata.name,
+        dashboard.spec.title,
+        std.get(datasource, 'label'),
+        [panel.vizConfig.spec.fieldConfig.defaults.unit for panel in panels],
+        [panel.data.spec.queries[0].spec.query.datasource.name for panel in panels],
+      ],
+      expected=['overview', 'Overview', 'Data source', ['reqps', 's'], ['$' + datasource.name, '$' + datasource.name]],
+    )
+  ),
+)
++ test.case.new(
   name='Overview opens on the last hour with a shared crosshair',
   test=(
     local spec = db.overview.dashboard('overview', 'Overview', rows).spec;
