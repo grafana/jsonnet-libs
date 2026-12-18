@@ -1,133 +1,110 @@
-// Signals for the Microsoft IIS Overview dashboard
+// Signals for the Microsoft IIS overview dashboard, per site
 function(this)
+  local server = '{{%s}}' % this.instanceLabel;
   {
     filteringSelector: this.filteringSelector,
     groupLabels: this.groupLabels,
-    instanceLabels: this.instanceLabels,
+    instanceLabels: this.instanceLabels + ['site'],
     enableLokiLogs: this.enableLokiLogs,
-    aggLevel: 'none',
+    aggLevel: 'instance',
     aggFunction: 'sum',
+    discoveryMetric: {
+      prometheus: 'windows_iis_requests_total',
+      prometheus_pre_0_32: self.prometheus,
+    },
     signals: {
       // Requests signals
       requests: {
-        name: 'Requests per second',
+        name: 'Requests',
         type: 'counter',
-        description: 'The request rate split by HTTP Method for an IIS site.',
+        description: 'Requests per second to each site, by HTTP method.',
         unit: 'reqps',
         sources: {
           prometheus: {
-            expr: 'windows_iis_requests_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{site}} - {{method}}',
+            expr: 'windows_iis_requests_total{%(queriesSelector)s}',
+            aggKeepLabels: ['method'],
+            legendCustomTemplate: '%s - {{site}} - {{method}}' % server,
           },
         },
       },
 
       lockedErrors: {
-        name: 'Locked errors per second',
+        name: 'Locked errors',
         type: 'counter',
-        description: 'Requests that resulted in locked errors for an IIS site.',
+        description: 'Requests per second to each site that failed because the resource was locked.',
         unit: 'errors/sec',
         sources: {
           prometheus: {
-            expr: 'windows_iis_locked_errors_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{site}} - locked',
+            expr: 'windows_iis_locked_errors_total{%(queriesSelector)s}',
+            legendCustomTemplate: '%s - {{site}} - locked' % server,
           },
         },
       },
 
       notFoundErrors: {
-        name: 'Not found errors per second',
+        name: 'Not found errors',
         type: 'counter',
-        description: 'Requests that resulted in not found errors for an IIS site.',
+        description: 'Requests per second to each site that failed because the resource was not found.',
         unit: 'errors/sec',
         sources: {
           prometheus: {
-            expr: 'windows_iis_not_found_errors_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{site}} - not found',
-          },
-        },
-      },
-
-      // Async I/O signals
-      blockedAsyncIORequests: {
-        name: 'Blocked async I/O requests',
-        type: 'counter',
-        description: 'Number of async I/O requests that are currently queued for an IIS site.',
-        unit: 'requests',
-        sources: {
-          prometheus: {
-            expr: 'windows_iis_blocked_async_io_requests_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
-            rangeFunction: 'increase',
-          },
-        },
-      },
-
-      rejectedAsyncIORequests: {
-        name: 'Rejected async I/O requests',
-        type: 'counter',
-        description: 'Number of async I/O requests that have been rejected for an IIS site.',
-        unit: 'requests',
-        sources: {
-          prometheus: {
-            expr: 'windows_iis_rejected_async_io_requests_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
-            rangeFunction: 'increase',
+            expr: 'windows_iis_not_found_errors_total{%(queriesSelector)s}',
+            legendCustomTemplate: '%s - {{site}} - not found' % server,
           },
         },
       },
 
       // Data transfer signals
       bytesSent: {
-        name: 'Bytes sent per second',
+        name: 'Traffic sent',
         type: 'counter',
-        description: 'The traffic sent by an IIS site.',
+        description: 'Bytes per second each site sends.',
         unit: 'Bps',
         sources: {
           prometheus: {
-            expr: 'windows_iis_sent_bytes_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            expr: 'windows_iis_sent_bytes_total{%(queriesSelector)s}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
 
       bytesReceived: {
-        name: 'Bytes received per second',
+        name: 'Traffic received',
         type: 'counter',
-        description: 'The traffic received by an IIS site.',
+        description: 'Bytes per second each site receives.',
         unit: 'Bps',
         sources: {
           prometheus: {
-            expr: 'windows_iis_received_bytes_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            expr: 'windows_iis_received_bytes_total{%(queriesSelector)s}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
 
       filesSent: {
-        name: 'Files sent per second',
+        name: 'Files sent',
         type: 'counter',
-        description: 'The files sent by an IIS site.',
+        description: 'Files each site sent in each interval of the graph.',
         unit: 'files',
         sources: {
           prometheus: {
-            expr: 'windows_iis_files_sent_total{%(queriesSelector)s, site=~"$site"}',
+            expr: 'windows_iis_files_sent_total{%(queriesSelector)s}',
             rangeFunction: 'increase',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
 
       filesReceived: {
-        name: 'Files received per second',
+        name: 'Files received',
         type: 'counter',
-        description: 'The files received by an IIS site.',
+        description: 'Files each site received in each interval of the graph.',
         unit: 'files',
         sources: {
           prometheus: {
-            expr: 'windows_iis_files_received_total{%(queriesSelector)s, site=~"$site"}',
+            expr: 'windows_iis_files_received_total{%(queriesSelector)s}',
             rangeFunction: 'increase',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
@@ -136,79 +113,25 @@ function(this)
       currentConnections: {
         name: 'Current connections',
         type: 'gauge',
-        description: 'The number of current connections to an IIS site.',
-        unit: 'none',
+        description: 'Connections open to each site.',
+        unit: 'short',
         sources: {
           prometheus: {
-            expr: 'windows_iis_current_connections{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
+            expr: 'windows_iis_current_connections{%(queriesSelector)s}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
 
       connectionAttempts: {
-        name: 'Connection attempts',
+        name: 'Attempted connections',
         type: 'counter',
-        rangeFunction: 'increase',
-        description: 'The number of attempted connections to an IIS site.',
-        unit: 'none',
+        description: 'Connection attempts per second to each site.',
+        unit: 'attempts/s',
         sources: {
           prometheus: {
-            expr: 'windows_iis_connection_attempts_all_instances_total{%(queriesSelector)s, site=~"$site"}',
-            legendCustomTemplate: '{{instance}} - {{site}}',
-          },
-        },
-      },
-
-      // Server cache signals
-      fileCacheHitRatio: {
-        name: 'File cache hit ratio',
-        type: 'raw',
-        description: 'The current file cache hit ratio for an IIS server.',
-        unit: 'percent',
-        sources: {
-          prometheus: {
-            expr: 'increase(windows_iis_server_file_cache_hits_total{%(queriesSelector)s}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_file_cache_queries_total{%(queriesSelector)s}[$__interval:] offset $__interval),1) * 100',
-            legendCustomTemplate: '{{job}} - {{instance}}',
-          },
-        },
-      },
-
-      uriCacheHitRatio: {
-        name: 'URI cache hit ratio',
-        type: 'raw',
-        description: 'The current URI cache hit ratio for an IIS server.',
-        unit: 'percent',
-        sources: {
-          prometheus: {
-            expr: 'sum by(instance, job) (increase(windows_iis_server_uri_cache_hits_total{%(queriesSelector)s}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_uri_cache_queries_total{%(queriesSelector)s}[$__interval:] offset $__interval),1)) * 100',
-            legendCustomTemplate: '{{job}} - {{instance}}',
-          },
-        },
-      },
-
-      metadataCacheHitRatio: {
-        name: 'Metadata cache hit ratio',
-        type: 'raw',
-        description: 'The current metadata cache hit ratio for an IIS server.',
-        unit: 'percent',
-        sources: {
-          prometheus: {
-            expr: 'increase(windows_iis_server_metadata_cache_hits_total{%(queriesSelector)s}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_metadata_cache_queries_total{%(queriesSelector)s}[$__interval:] offset $__interval),1) * 100',
-            legendCustomTemplate: '{{job}} - {{instance}}',
-          },
-        },
-      },
-
-      outputCacheHitRatio: {
-        name: 'Output cache hit ratio',
-        type: 'raw',
-        description: 'The current output cache hit ratio for an IIS site.',
-        unit: 'percent',
-        sources: {
-          prometheus: {
-            expr: 'increase(windows_iis_server_output_cache_hits_total{%(queriesSelector)s}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_output_cache_queries_total{%(queriesSelector)s}[$__interval:] offset $__interval), 1) * 100',
-            legendCustomTemplate: '{{job}} - {{instance}}',
+            expr: 'windows_iis_connection_attempts_all_instances_total{%(queriesSelector)s}',
+            legendCustomTemplate: '%s - {{site}}' % server,
           },
         },
       },
