@@ -82,7 +82,20 @@
   // elements returns the `spec.elements` of a dashboard holding `rows`: their
   // panels keyed by element name, with unique ids in the order they first
   // appear. A panel used in several rows is one element.
-  elements(rows)::
+  // minInterval sets a dashboard default for query panels. Explicit panel settings win.
+  elements(rows, minInterval=null)::
+    local configure(panel, id) =
+      local data = panel.spec.data.spec;
+      local numbered = panel { spec+: { id: id } };
+      if minInterval == null || std.length(data.queries) == 0 || 'interval' in data.queryOptions then numbered
+      else numbered {
+        spec+: {
+          data+: {
+            spec+: { queryOptions+: { interval: minInterval } },
+          },
+        },
+      };
+
     local panels = std.flattenArrays([r.panels for r in rows]);
     local unique = std.foldl(
       function(acc, p) if std.objectHas(acc.byName, p.name) then acc else acc { names+: [p.name], byName+: { [p.name]: p } },
@@ -90,7 +103,7 @@
       { names: [], byName: {} },
     );
     {
-      [unique.names[i]]: unique.byName[unique.names[i]] { spec+: { id: i + 1 } }
+      [unique.names[i]]: configure(unique.byName[unique.names[i]], i + 1)
       for i in std.range(0, std.length(unique.names) - 1)
     },
 
