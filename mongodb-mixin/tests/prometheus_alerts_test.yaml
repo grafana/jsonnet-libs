@@ -1,0 +1,211 @@
+rule_files:
+- ../prometheus_rules_out/prometheus_alerts.yaml
+evaluation_interval: 1m
+tests:
+- name: MongodbDown
+  interval: 1m
+  input_series:
+  - series: mongodb_up{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1"}
+    values: 1 0x10
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: MongodbDown
+    exp_alerts:
+    - exp_labels:
+        job: integrations/mongodb
+        mongodb_cluster: prod
+        service_name: Shard
+        instance: mongo-1
+        severity: critical
+      exp_annotations:
+        summary: MongoDB instance is down.
+        description: 'MongoDB instance mongo-1 is down.'
+- name: MongodbReplicaMemberUnhealthy
+  interval: 1m
+  input_series:
+  # Two nodes report on the member that is down, and all three report on a healthy one.
+  - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",rs_nm="rs0",member_idx="mongo-2:27017",member_state="(not reachable/healthy)"}
+    values: 1 0x10
+  - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-3",rs_nm="rs0",member_idx="mongo-2:27017",member_state="(not reachable/healthy)"}
+    values: 1 0x10
+  - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",rs_nm="rs0",member_idx="mongo-3:27017",member_state="SECONDARY"}
+    values: 1x11
+  - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-2",rs_nm="rs0",member_idx="mongo-3:27017",member_state="SECONDARY"}
+    values: 1x11
+  - series: mongodb_rs_members_health{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-3",rs_nm="rs0",member_idx="mongo-3:27017",member_state="SECONDARY"}
+    values: 1x11
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: MongodbReplicaMemberUnhealthy
+    exp_alerts:
+    - exp_labels:
+        job: integrations/mongodb
+        mongodb_cluster: prod
+        rs_nm: rs0
+        member_idx: 'mongo-2:27017'
+        severity: critical
+      exp_annotations:
+        summary: MongoDB replica member is unhealthy.
+        description: 'MongoDB replica set member mongo-2:27017 of rs0 is unhealthy.'
+- name: MongodbReplicationLag
+  interval: 1m
+  input_series:
+  # mongo-2 is behind. Every node of the replica set reports it, and only mongo-2's own report alerts.
+  - series: mongodb_mongod_replset_member_replication_lag{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",set="rs0",name="mongo-2:27017",state="SECONDARY",self="0"}
+    values: 0 120x10
+  - series: mongodb_mongod_replset_member_replication_lag{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-2",set="rs0",name="mongo-2:27017",state="SECONDARY",self="1"}
+    values: 0 120x10
+  - series: mongodb_mongod_replset_member_replication_lag{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-3",set="rs0",name="mongo-2:27017",state="SECONDARY",self="0"}
+    values: 0 120x10
+  - series: mongodb_mongod_replset_member_replication_lag{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-3",set="rs0",name="mongo-3:27017",state="SECONDARY",self="1"}
+    values: 0x10
+  alert_rule_test:
+  - eval_time: 6m
+    alertname: MongodbReplicationLag
+    exp_alerts:
+    - exp_labels:
+        job: integrations/mongodb
+        mongodb_cluster: prod
+        service_name: Shard
+        instance: mongo-2
+        set: rs0
+        name: 'mongo-2:27017'
+        state: SECONDARY
+        self: '1'
+        severity: critical
+      exp_annotations:
+        summary: MongoDB replication lag is exceeding the threshold.
+        description: 'MongoDB replication lag is more than 60s (instance mongo-2).'
+- name: MongodbReplicationHeadroom
+  interval: 1m
+  input_series:
+  # rs0 has a 1000s oplog window, one secondary 1500s behind and one 1s behind. rs1 has the same window and a secondary 5s behind.
+  - series: mongodb_mongod_replset_oplog_head_timestamp{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1"}
+    values: 10000x10
+  - series: mongodb_mongod_replset_oplog_tail_timestamp{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1"}
+    values: 9000x10
+  - series: mongodb_rs_members_optimeDate{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",rs_nm="rs0",member_idx="mongo-1:27017",member_state="PRIMARY"}
+    values: 10000000x10
+  - series: mongodb_rs_members_optimeDate{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",rs_nm="rs0",member_idx="mongo-2:27017",member_state="SECONDARY"}
+    values: 8500000x10
+  - series: mongodb_rs_members_optimeDate{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",rs_nm="rs0",member_idx="mongo-3:27017",member_state="SECONDARY"}
+    values: 9999000x10
+  - series: mongodb_mongod_replset_my_state{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",set="rs0"}
+    values: 1x10
+  - series: mongodb_mongod_replset_oplog_head_timestamp{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-4"}
+    values: 10000x10
+  - series: mongodb_mongod_replset_oplog_tail_timestamp{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-4"}
+    values: 9000x10
+  - series: mongodb_rs_members_optimeDate{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-4",rs_nm="rs1",member_idx="mongo-4:27017",member_state="PRIMARY"}
+    values: 10000000x10
+  - series: mongodb_rs_members_optimeDate{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-4",rs_nm="rs1",member_idx="mongo-5:27017",member_state="SECONDARY"}
+    values: 9995000x10
+  - series: mongodb_mongod_replset_my_state{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-4",set="rs1"}
+    values: 1x10
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: MongodbReplicationHeadroom
+    exp_alerts:
+    - exp_labels:
+        job: integrations/mongodb
+        mongodb_cluster: prod
+        set: rs0
+        severity: critical
+      exp_annotations:
+        summary: MongoDB replication headroom has run out.
+        description: 'The oplog window of replica set rs0 in prod is shorter than the time its furthest-behind secondary is behind the primary.'
+- name: MongodbNumberCursorsOpen
+  interval: 1m
+  input_series:
+  - series: mongodb_mongod_metrics_cursor_open{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",state="total"}
+    values: 10001x10
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: MongodbNumberCursorsOpen
+    exp_alerts:
+    - exp_labels:
+        job: integrations/mongodb
+        mongodb_cluster: prod
+        service_name: Shard
+        instance: mongo-1
+        state: total
+        severity: warning
+      exp_annotations:
+        summary: MongoDB number of cursors open too high.
+        description: 'Too many cursors opened by MongoDB for clients (> 10000) on mongo-1.'
+- name: MongodbCursorsTimeouts
+  interval: 1m
+  input_series:
+  - series: mongodb_mongod_metrics_cursor_timed_out_total{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1"}
+    values: 0+150x20
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: MongodbCursorsTimeouts
+    exp_alerts:
+    - exp_labels:
+        job: integrations/mongodb
+        mongodb_cluster: prod
+        service_name: Shard
+        instance: mongo-1
+        severity: warning
+      exp_annotations:
+        summary: MongoDB cursors timeouts are exceeding the threshold.
+        description: 'More than 100 cursors a minute are timing out on mongo-1.'
+- name: MongodbTooManyConnections
+  interval: 1m
+  input_series:
+  - series: mongodb_connections{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",state="current"}
+    values: 90x10
+  - series: mongodb_connections{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",state="available"}
+    values: 10x10
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: MongodbTooManyConnections
+    exp_alerts:
+    - exp_labels:
+        job: integrations/mongodb
+        mongodb_cluster: prod
+        service_name: Shard
+        instance: mongo-1
+        severity: warning
+      exp_annotations:
+        summary: MongoDB has too many connections.
+        description: 'Too many connections to MongoDB instance mongo-1 (> 80%).'
+- name: MongodbReadRequestsQueueingUp
+  interval: 1m
+  input_series:
+  - series: mongodb_mongod_global_lock_current_queue{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",type="reader"}
+    values: 0+2x20
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: MongodbReadRequestsQueueingUp
+    exp_alerts:
+    - exp_labels:
+        job: integrations/mongodb
+        mongodb_cluster: prod
+        service_name: Shard
+        instance: mongo-1
+        type: reader
+        severity: warning
+      exp_annotations:
+        summary: MongoDB read requests are queueing up.
+        description: 'MongoDB read requests are queueing up on mongo-1.'
+- name: MongodbWriteRequestsQueueingUp
+  interval: 1m
+  input_series:
+  - series: mongodb_mongod_global_lock_current_queue{job="integrations/mongodb",mongodb_cluster="prod",service_name="Shard",instance="mongo-1",type="writer"}
+    values: 0+2x20
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: MongodbWriteRequestsQueueingUp
+    exp_alerts:
+    - exp_labels:
+        job: integrations/mongodb
+        mongodb_cluster: prod
+        service_name: Shard
+        instance: mongo-1
+        type: writer
+        severity: warning
+      exp_annotations:
+        summary: MongoDB write requests are queueing up.
+        description: 'MongoDB write requests are queueing up on mongo-1.'
