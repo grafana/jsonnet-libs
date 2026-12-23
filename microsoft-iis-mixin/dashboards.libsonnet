@@ -8,7 +8,7 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
     local links = this.grafana.links;
     local tags = this.config.dashboardTags;
     local uid = g.util.string.slugify(this.config.uid);
-    local vars = this.grafana.variables;
+    local applicationVars = this.signals.applications;
     local annotations = this.grafana.annotations;
     local refresh = this.config.dashboardRefresh;
     local period = this.config.dashboardPeriod;
@@ -23,25 +23,19 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
           g.util.panel.resolveCollapsedFlagOnRows(
             g.util.grid.wrapPanels(
               [
+                this.grafana.rows.overviewCollection,
+                this.grafana.rows.overviewAlerts,
                 this.grafana.rows.overviewRequests,
-                this.grafana.rows.overviewAsyncIO,
                 this.grafana.rows.overviewTraffic,
                 this.grafana.rows.overviewConnections,
                 this.grafana.rows.overviewCache,
               ]
             )
-          )
+          ),
+          setPanelIDs=false
         )
         + root.applyCommon(
-          vars.multiInstance + [
-            g.dashboard.variable.query.new('site')
-            + g.dashboard.variable.query.withDatasourceFromVariable(vars.datasources.prometheus)
-            + g.dashboard.variable.query.queryTypes.withLabelValues('site', 'windows_iis_requests_total{job=~"$job", instance=~"$instance"}')
-            + g.dashboard.variable.query.generalOptions.withLabel('Site')
-            + g.dashboard.variable.query.selectionOptions.withMulti(true)
-            + g.dashboard.variable.query.selectionOptions.withIncludeAll(true, '.+')
-            + g.dashboard.variable.query.refresh.onTime(),
-          ],
+          this.signals.overview.getVariablesMultiChoice(),
           uid + '_overview',
           tags,
           links { microsoftIISOverview+:: {} },
@@ -60,18 +54,22 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
             g.util.grid.wrapPanels(
               [
                 this.grafana.rows.applicationsRequests,
+                this.grafana.rows.applicationsRequestQueue,
                 this.grafana.rows.applicationsWebsocket,
                 this.grafana.rows.applicationsWorkerProcesses,
                 this.grafana.rows.applicationsCache,
               ]
             )
-          )
+          ),
+          setPanelIDs=false
         )
         + root.applyCommon(
-          vars.multiInstance + [
+          applicationVars.getVariablesMultiChoice() + [
+            // Saved links that set var-application need this variable to keep the name application.
+            // The signal group's variable would be named app, after its label.
             g.dashboard.variable.query.new('application')
-            + g.dashboard.variable.query.withDatasourceFromVariable(vars.datasources.prometheus)
-            + g.dashboard.variable.query.queryTypes.withLabelValues('app', 'windows_iis_current_application_pool_state{job=~"$job", instance=~"$instance"}')
+            + g.dashboard.variable.query.withDatasourceFromVariable(applicationVars.getVariablesDatasource())
+            + g.dashboard.variable.query.queryTypes.withLabelValues('app', 'windows_iis_current_application_pool_state{%s}' % applicationVars.getVariables().queriesSelector)
             + g.dashboard.variable.query.generalOptions.withLabel('Application')
             + g.dashboard.variable.query.selectionOptions.withMulti(true)
             + g.dashboard.variable.query.selectionOptions.withIncludeAll(true, '.+')
@@ -93,12 +91,14 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
         'microsoft-iis-logs.json':
           logslib.new(
             prefix + ' logs',
-            datasourceName=this.grafana.variables.datasources.loki.name,
-            datasourceRegex=this.grafana.variables.datasources.loki.regex,
-            filterSelector=this.config.filteringSelector,
-            labels=this.config.groupLabels + this.config.extraLogLabels,
+            datasourceName='loki_datasource',
+            datasourceRegex='',
+            filterSelector=this.config.logsFilteringSelector,
+            labels=this.config.logsGroupLabels + this.config.logsInstanceLabels + this.config.extraLogLabels,
             formatParser=null,
             showLogsVolume=this.config.showLogsVolume,
+            logsVolumeGroupBy=this.config.logsVolumeGroupBy,
+            extraFilters=this.config.logsExtraFilters,
             customAllValue=this.config.customAllValue,
           )
           {
@@ -116,7 +116,7 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
               },
             variables+: {
               toArray+: [
-                this.grafana.variables.datasources.prometheus { hide: 2 },
+                this.signals.overview.getVariablesDatasource() { hide: 2 },
               ],
             },
           }.dashboards.logs,
@@ -127,6 +127,7 @@ local logslib = import 'logs-lib/logs/main.libsonnet';
     + g.dashboard.withUid(uid)
     + g.dashboard.withLinks(std.objectValues(links))
     + g.dashboard.withTimezone(timezone)
+    + g.dashboard.withEditable(false)
     + g.dashboard.withRefresh(refresh)
     + g.dashboard.time.withFrom(period)
     + g.dashboard.withVariables(vars)

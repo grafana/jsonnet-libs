@@ -15,7 +15,7 @@ To use them, you need to have `mixtool`, `jb` and `jsonnetfmt` installed. If you
 ```bash
 go install github.com/monitoring-mixins/mixtool/cmd/mixtool@main
 go install github.com/google/go-jsonnet/cmd/jsonnet@v0.20.0
-go install github.com/jsonnet-bundler/jsonnet-bundler/cmd/jb@v0.5.1
+go install github.com/jsonnet-bundler/jsonnet-bundler/cmd/jb@v0.6.1
 ```
 
 You can then build a directory `dashboard_out` with the JSON dashboard files for Grafana:

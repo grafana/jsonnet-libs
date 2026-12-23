@@ -22,7 +22,7 @@ groups:
           annotations:
             description: Vultr instances have used {{ printf "%.0f" $value }}% of their pooled outbound bandwidth allowance this billing period, above the threshold of 80%.
             summary: Vultr instances are close to their pooled bandwidth allowance.
-          expr: 100 * sum by (job) (vultr_instance_bandwidth_tx_bytes_total{}) / (sum by (job) (vultr_instance_bandwidth_allowed_bytes{}) > 0) > 80
+          expr: 100 * sum by (job,vultr_org_id) (vultr_instance_bandwidth_tx_bytes_total{}) / (sum by (job,vultr_org_id) (vultr_instance_bandwidth_allowed_bytes{}) > 0) > 80
           for: 5m
           labels:
             severity: warning
@@ -30,7 +30,7 @@ groups:
           annotations:
             description: Vultr instances have used {{ printf "%.0f" $value }}% of their pooled outbound bandwidth allowance this billing period, above the threshold of 95%. Overage charges may apply.
             summary: Vultr instances have nearly used their pooled bandwidth allowance.
-          expr: 100 * sum by (job) (vultr_instance_bandwidth_tx_bytes_total{}) / (sum by (job) (vultr_instance_bandwidth_allowed_bytes{}) > 0) > 95
+          expr: 100 * sum by (job,vultr_org_id) (vultr_instance_bandwidth_tx_bytes_total{}) / (sum by (job,vultr_org_id) (vultr_instance_bandwidth_allowed_bytes{}) > 0) > 95
           for: 5m
           labels:
             severity: critical
