@@ -153,7 +153,7 @@
             expr: 'sum(rate(cilium_k8s_client_api_calls_total{endpoint!="metrics",return_code!~"2[0-9][0-9]"}[5m])) by (%s) > 0' % std.join(', ', (['pod', 'endpoint', 'return_code'] + $._config.alertAggregationLabels)),
             annotations: {
               summary: 'Cilium Agent API on Pod is experiencing a high error rate.',
-              description: 'Cilium Agent API on Pod {{$labels.pod}} is experiencing a high error rate for response code: {{$labels.response_code}} on endpoint {{$labels.endpoint}}.',
+              description: 'Cilium Agent API on Pod {{$labels.pod}} is experiencing a high error rate for response code: {{$labels.return_code}} on endpoint {{$labels.endpoint}}.',
             },
             labels: {
               severity: 'info',
@@ -246,7 +246,7 @@
             expr: 'sum(cilium_identity{type="cluster_local"}) by (%s) / (2^16-256) > .8' % std.join(', ', $._config.alertAggregationLabels),
             annotations: {
               summary: 'Cilium is using a very high percent of its maximum cluster identity limit (65280).',
-              description: 'Cilium is using a very high percent of its maximum cluster identity limit ({{value}}/65280) . If this capacity is exhausted Cilium may be unable to allocate new identities. Very high identity allocations can also indicate other problems',
+              description: 'Cilium is using a very high percent of its maximum cluster identity limit ({{ $value | humanizePercentage }} of 65280). If this capacity is exhausted Cilium may be unable to allocate new identities. Very high identity allocations can also indicate other problems',
             },
             labels: {
               severity: 'warning',
