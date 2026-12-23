@@ -3,8 +3,10 @@
          "list": [ ]
       },
       "description": "Dashboard providing an overview of Microsoft IIS performance.",
+      "editable": false,
       "links": [
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Microsoft IIS logs",
             "type": "link",
@@ -22,6 +24,7 @@
             "includeVars": true,
             "keepTime": true,
             "tags": [
+               "microsoft-iis",
                "microsoft-iis-mixin"
             ],
             "title": "All dashboards",
@@ -37,7 +40,136 @@
                "x": 0,
                "y": 0
             },
-            "id": 1,
+            "panels": [ ],
+            "title": "Collection",
+            "type": "row"
+         },
+         {
+            "datasource": {
+               "type": "prometheus",
+               "uid": "${prometheus_datasource}"
+            },
+            "description": "Whether the last scrape of the Windows exporter on each server succeeded.",
+            "fieldConfig": {
+               "defaults": {
+                  "color": {
+                     "fixedColor": "#5794f2",
+                     "mode": "thresholds"
+                  },
+                  "mappings": [
+                     {
+                        "options": {
+                           "0": {
+                              "color": "red",
+                              "index": 0,
+                              "text": "Not collecting"
+                           },
+                           "1": {
+                              "color": "green",
+                              "index": 1,
+                              "text": "Collecting"
+                           }
+                        },
+                        "type": "value"
+                     }
+                  ],
+                  "noValue": "No data",
+                  "thresholds": {
+                     "mode": "absolute",
+                     "steps": [
+                        {
+                           "color": "red",
+                           "value": null
+                        },
+                        {
+                           "color": "green",
+                           "value": 1
+                        }
+                     ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Collection status"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  }
+               ]
+            },
+            "gridPos": {
+               "h": 4,
+               "w": 24,
+               "x": 0,
+               "y": 1
+            },
+            "options": {
+               "graphMode": "none"
+            },
+            "pluginVersion": "v11.4.0",
+            "targets": [
+               {
+                  "datasource": {
+                     "type": "prometheus",
+                     "uid": "${prometheus_datasource}"
+                  },
+                  "expr": "max by (job,instance) (\n  up{job=~\"$job\",instance=~\"$instance\"} and on (job,instance) group by (job,instance) (last_over_time(windows_iis_requests_total{job=~\"$job\",instance=~\"$instance\"}[1h]))\n)",
+                  "format": "time_series",
+                  "instant": true,
+                  "legendFormat": "{{instance}}: Collection status",
+                  "refId": "Collection status"
+               }
+            ],
+            "title": "Collection status",
+            "type": "stat"
+         },
+         {
+            "collapsed": false,
+            "gridPos": {
+               "h": 1,
+               "w": 0,
+               "x": 0,
+               "y": 5
+            },
+            "panels": [ ],
+            "title": "Alerts",
+            "type": "row"
+         },
+         {
+            "datasource": {
+               "type": "datasource",
+               "uid": "-- Mixed --"
+            },
+            "description": "Currently firing alerts.",
+            "gridPos": {
+               "h": 6,
+               "w": 24,
+               "x": 0,
+               "y": 6
+            },
+            "options": {
+               "alertInstanceLabelFilter": "job=~\"${job:regex}\",instance=~\"${instance:regex}\",alertname=~\"MicrosoftIIS.*\"",
+               "groupMode": "default"
+            },
+            "pluginVersion": "v11.4.0",
+            "title": "Alerts",
+            "type": "alertlist"
+         },
+         {
+            "collapsed": false,
+            "gridPos": {
+               "h": 1,
+               "w": 0,
+               "x": 0,
+               "y": 12
+            },
             "panels": [ ],
             "title": "Requests and errors",
             "type": "row"
@@ -47,39 +179,59 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The request rate split by HTTP Method for an IIS site",
+            "description": "Requests per second to each site, by HTTP method.",
             "fieldConfig": {
                "defaults": {
                   "color": {
-                     "fixedColor": "#5794f2",
-                     "mode": "palette-classic"
+                     "fixedColor": "#ca95e5",
+                     "mode": "shades"
                   },
                   "custom": {
-                     "fillOpacity": 30,
+                     "drawStyle": "bars",
+                     "fillOpacity": 100,
                      "gradientMode": "opacity",
                      "lineInterpolation": "smooth",
                      "lineWidth": 2,
-                     "showPoints": "never"
+                     "showPoints": "never",
+                     "stacking": {
+                        "mode": "normal"
+                     }
                   },
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
                   },
                   "unit": "reqps"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Requests"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "reqps"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 0,
-               "y": 1
+               "y": 13
             },
-            "id": 2,
+            "maxDataPoints": 100,
             "options": {
                "legend": {
-                  "asTable": true,
-                  "calcs": [ ],
-                  "displayMode": "list",
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
                   "placement": "right"
                },
                "tooltip": {
@@ -94,11 +246,11 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "rate(windows_iis_requests_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__rate_interval])",
+                  "expr": "sum by (job,instance,site,method) (\n  rate(windows_iis_requests_total{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}[$__rate_interval])\n)",
                   "format": "time_series",
                   "instant": false,
-                  "legendFormat": "{{site}} - {{method}}",
-                  "refId": "Requests per second"
+                  "legendFormat": "{{instance}} - {{site}} - {{method}}",
+                  "refId": "Requests"
                }
             ],
             "title": "Requests",
@@ -109,7 +261,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "Requests that have resulted in errors for an IIS site.",
+            "description": "Locked errors (sum): Requests per second to each site that failed because the resource was locked.  \n\nNot found errors (sum): Requests per second to each site that failed because the resource was not found.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -133,21 +285,48 @@
                      "steps": [ ]
                   },
                   "unit": "errors/sec"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Locked errors"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "errors/sec"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Not found errors"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "errors/sec"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 12,
-               "y": 1
+               "y": 13
             },
-            "id": 3,
             "maxDataPoints": 100,
             "options": {
                "legend": {
-                  "asTable": true,
-                  "calcs": [ ],
-                  "displayMode": "list",
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
                   "placement": "right"
                },
                "tooltip": {
@@ -162,22 +341,22 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "rate(windows_iis_locked_errors_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__rate_interval])",
+                  "expr": "sum by (job,instance,site) (\n  rate(windows_iis_locked_errors_total{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}[$__rate_interval])\n)",
                   "format": "time_series",
                   "instant": false,
-                  "legendFormat": "{{site}} - locked",
-                  "refId": "Locked errors per second"
+                  "legendFormat": "{{instance}} - {{site}} - locked",
+                  "refId": "Locked errors"
                },
                {
                   "datasource": {
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "rate(windows_iis_not_found_errors_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__rate_interval])",
+                  "expr": "sum by (job,instance,site) (\n  rate(windows_iis_not_found_errors_total{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}[$__rate_interval])\n)",
                   "format": "time_series",
                   "instant": false,
-                  "legendFormat": "{{site}} - not found",
-                  "refId": "Not found errors per second"
+                  "legendFormat": "{{instance}} - {{site}} - not found",
+                  "refId": "Not found errors"
                }
             ],
             "title": "Request errors",
@@ -189,149 +368,8 @@
                "h": 1,
                "w": 0,
                "x": 0,
-               "y": 9
+               "y": 21
             },
-            "id": 4,
-            "panels": [ ],
-            "title": "Async I/O",
-            "type": "row"
-         },
-         {
-            "datasource": {
-               "type": "prometheus",
-               "uid": "${prometheus_datasource}"
-            },
-            "description": "Number of async I/O requests that are currently queued for an IIS site.",
-            "fieldConfig": {
-               "defaults": {
-                  "color": {
-                     "fixedColor": "#5794f2",
-                     "mode": "palette-classic"
-                  },
-                  "custom": {
-                     "fillOpacity": 30,
-                     "gradientMode": "opacity",
-                     "lineInterpolation": "smooth",
-                     "lineWidth": 2,
-                     "showPoints": "never"
-                  },
-                  "thresholds": {
-                     "mode": "absolute",
-                     "steps": [ ]
-                  },
-                  "unit": "requests"
-               }
-            },
-            "gridPos": {
-               "h": 8,
-               "w": 12,
-               "x": 0,
-               "y": 10
-            },
-            "id": 5,
-            "options": {
-               "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
-               },
-               "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-               }
-            },
-            "pluginVersion": "v11.4.0",
-            "targets": [
-               {
-                  "datasource": {
-                     "type": "prometheus",
-                     "uid": "${prometheus_datasource}"
-                  },
-                  "expr": "increase(windows_iis_blocked_async_io_requests_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__interval:] offset -$__interval)",
-                  "format": "time_series",
-                  "instant": false,
-                  "interval": "2m",
-                  "legendFormat": "{{instance}} - {{site}}",
-                  "refId": "Blocked async I/O requests"
-               }
-            ],
-            "title": "Blocked async I/O requests",
-            "type": "timeseries"
-         },
-         {
-            "datasource": {
-               "type": "prometheus",
-               "uid": "${prometheus_datasource}"
-            },
-            "description": "Number of async I/O requests that have been rejected for an IIS site.",
-            "fieldConfig": {
-               "defaults": {
-                  "color": {
-                     "fixedColor": "#5794f2",
-                     "mode": "palette-classic"
-                  },
-                  "custom": {
-                     "fillOpacity": 30,
-                     "gradientMode": "opacity",
-                     "lineInterpolation": "smooth",
-                     "lineWidth": 2,
-                     "showPoints": "never"
-                  },
-                  "decimals": 1,
-                  "min": 0,
-                  "noValue": "No packets",
-                  "thresholds": {
-                     "mode": "absolute",
-                     "steps": [ ]
-                  },
-                  "unit": "requests"
-               }
-            },
-            "gridPos": {
-               "h": 8,
-               "w": 12,
-               "x": 12,
-               "y": 10
-            },
-            "id": 6,
-            "options": {
-               "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
-               },
-               "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-               }
-            },
-            "pluginVersion": "v11.4.0",
-            "targets": [
-               {
-                  "datasource": {
-                     "type": "prometheus",
-                     "uid": "${prometheus_datasource}"
-                  },
-                  "expr": "increase(windows_iis_rejected_async_io_requests_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__interval:] offset -$__interval)",
-                  "format": "time_series",
-                  "instant": false,
-                  "interval": "2m",
-                  "legendFormat": "{{instance}} - {{site}}",
-                  "refId": "Rejected async I/O requests"
-               }
-            ],
-            "title": "Rejected async I/O requests",
-            "type": "timeseries"
-         },
-         {
-            "collapsed": false,
-            "gridPos": {
-               "h": 1,
-               "w": 0,
-               "x": 0,
-               "y": 18
-            },
-            "id": 7,
             "panels": [ ],
             "title": "Traffic",
             "type": "row"
@@ -341,7 +379,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The traffic sent by an IIS site.",
+            "description": "Bytes per second each site sends.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -362,20 +400,36 @@
                      "steps": [ ]
                   },
                   "unit": "Bps"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Traffic sent"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "Bps"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 0,
-               "y": 19
+               "y": 22
             },
-            "id": 8,
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -389,11 +443,11 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "rate(windows_iis_sent_bytes_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__rate_interval])",
+                  "expr": "sum by (job,instance,site) (\n  rate(windows_iis_sent_bytes_total{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}[$__rate_interval])\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}} - {{site}}",
-                  "refId": "Bytes sent per second"
+                  "refId": "Traffic sent"
                }
             ],
             "title": "Traffic sent",
@@ -404,7 +458,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The traffic received by an IIS site.",
+            "description": "Bytes per second each site receives.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -425,20 +479,36 @@
                      "steps": [ ]
                   },
                   "unit": "Bps"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Traffic received"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "Bps"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 12,
-               "y": 19
+               "y": 22
             },
-            "id": 9,
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -452,11 +522,11 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "rate(windows_iis_received_bytes_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__rate_interval])",
+                  "expr": "sum by (job,instance,site) (\n  rate(windows_iis_received_bytes_total{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}[$__rate_interval])\n)",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "{{instance}} - {{site}}",
-                  "refId": "Bytes received per second"
+                  "refId": "Traffic received"
                }
             ],
             "title": "Traffic received",
@@ -467,7 +537,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The files sent by an IIS site.",
+            "description": "Files each site sent in each interval of the graph.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -486,20 +556,37 @@
                      "steps": [ ]
                   },
                   "unit": "files"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Files sent"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "files"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 0,
-               "y": 27
+               "y": 30
             },
-            "id": 10,
+            "interval": "2m",
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -513,12 +600,11 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "increase(windows_iis_files_sent_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__interval:] offset -$__interval)",
+                  "expr": "sum by (job,instance,site) (\n  increase(windows_iis_files_sent_total{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}[$__interval:] offset -$__interval)\n)",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
                   "legendFormat": "{{instance}} - {{site}}",
-                  "refId": "Files sent per second"
+                  "refId": "Files sent"
                }
             ],
             "title": "Files sent",
@@ -529,7 +615,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The files received by an IIS site.",
+            "description": "Files each site received in each interval of the graph.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -548,20 +634,37 @@
                      "steps": [ ]
                   },
                   "unit": "files"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Files received"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "files"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 12,
-               "y": 27
+               "y": 30
             },
-            "id": 11,
+            "interval": "2m",
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -575,12 +678,11 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "increase(windows_iis_files_received_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__interval:] offset -$__interval)",
+                  "expr": "sum by (job,instance,site) (\n  increase(windows_iis_files_received_total{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}[$__interval:] offset -$__interval)\n)",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
                   "legendFormat": "{{instance}} - {{site}}",
-                  "refId": "Files received per second"
+                  "refId": "Files received"
                }
             ],
             "title": "Files received",
@@ -592,9 +694,8 @@
                "h": 1,
                "w": 0,
                "x": 0,
-               "y": 35
+               "y": 38
             },
-            "id": 12,
             "panels": [ ],
             "title": "Connections",
             "type": "row"
@@ -604,7 +705,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The number of current connections to an IIS site.",
+            "description": "Connections open to each site.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -618,27 +719,42 @@
                      "lineWidth": 2,
                      "showPoints": "never"
                   },
-                  "decimals": 1,
-                  "noValue": "No packets",
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
                   },
-                  "unit": "pps"
-               }
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Current connections"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 0,
-               "y": 36
+               "y": 39
             },
-            "id": 13,
+            "interval": "2m",
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -652,10 +768,9 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "windows_iis_current_connections{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}",
+                  "expr": "sum by (job,instance,site) (\n  windows_iis_current_connections{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}\n)",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
                   "legendFormat": "{{instance}} - {{site}}",
                   "refId": "Current connections"
                }
@@ -668,7 +783,7 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The number of attempted connections to an IIS site.",
+            "description": "Connection attempts per second to each site.",
             "fieldConfig": {
                "defaults": {
                   "color": {
@@ -682,27 +797,42 @@
                      "lineWidth": 2,
                      "showPoints": "never"
                   },
-                  "decimals": 1,
-                  "noValue": "No packets",
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
                   },
-                  "unit": "pps"
-               }
+                  "unit": "attempts/s"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Attempted connections"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "attempts/s"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 12,
-               "y": 36
+               "y": 39
             },
-            "id": 14,
+            "interval": "2m",
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -716,12 +846,11 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "rate(windows_iis_connection_attempts_all_instances_total{job=~\"$job\",instance=~\"$instance\", site=~\"$site\"}[$__rate_interval])",
+                  "expr": "sum by (job,instance,site) (\n  rate(windows_iis_connection_attempts_all_instances_total{job=~\"$job\",instance=~\"$instance\",site=~\"$site\"}[$__rate_interval])\n)",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
                   "legendFormat": "{{instance}} - {{site}}",
-                  "refId": "Connection attempts"
+                  "refId": "Attempted connections"
                }
             ],
             "title": "Attempted connections",
@@ -733,9 +862,8 @@
                "h": 1,
                "w": 0,
                "x": 0,
-               "y": 44
+               "y": 47
             },
-            "id": 15,
             "panels": [ ],
             "title": "Cache",
             "type": "row"
@@ -745,39 +873,59 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The current file cache hit ratio for an IIS server.",
+            "description": "Share of file cache lookups on each server that found the file in the user-mode file cache.",
             "fieldConfig": {
                "defaults": {
                   "color": {
                      "fixedColor": "#5794f2",
-                     "mode": "palette-classic"
+                     "mode": "continuous-RdYlGr"
                   },
                   "custom": {
                      "fillOpacity": 30,
-                     "gradientMode": "opacity",
+                     "gradientMode": "scheme",
                      "lineInterpolation": "smooth",
                      "lineWidth": 2,
                      "showPoints": "never"
                   },
+                  "decimals": 1,
+                  "max": 100,
+                  "min": 0,
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
                   },
                   "unit": "percent"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "File cache hit ratio"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "percent"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 0,
-               "y": 45
+               "y": 48
             },
-            "id": 16,
+            "interval": "2m",
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -791,11 +939,10 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "increase(windows_iis_server_file_cache_hits_total{job=~\"$job\",instance=~\"$instance\"}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_file_cache_queries_total{job=~\"$job\",instance=~\"$instance\"}[$__interval:] offset $__interval),1) * 100",
+                  "expr": "sum by (job,instance) (rate(windows_iis_server_file_cache_hits_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) / (sum by (job,instance) (rate(windows_iis_server_file_cache_queries_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) > 0) * 100",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
-                  "legendFormat": "{{job}} - {{instance}}",
+                  "legendFormat": "{{instance}}",
                   "refId": "File cache hit ratio"
                }
             ],
@@ -807,40 +954,59 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The current URI cache hit ratio for an IIS server.",
+            "description": "Share of URI cache lookups on each server that found the URI in the kernel-mode and user-mode caches.",
             "fieldConfig": {
                "defaults": {
                   "color": {
                      "fixedColor": "#5794f2",
-                     "mode": "palette-classic"
+                     "mode": "continuous-RdYlGr"
                   },
                   "custom": {
                      "fillOpacity": 30,
-                     "gradientMode": "opacity",
+                     "gradientMode": "scheme",
                      "lineInterpolation": "smooth",
                      "lineWidth": 2,
                      "showPoints": "never"
                   },
+                  "decimals": 1,
+                  "max": 100,
                   "min": 0,
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
                   },
                   "unit": "percent"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "URI cache hit ratio"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "percent"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 12,
-               "y": 45
+               "y": 48
             },
-            "id": 17,
+            "interval": "2m",
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -854,11 +1020,10 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "sum by(instance, job) (increase(windows_iis_server_uri_cache_hits_total{job=~\"$job\",instance=~\"$instance\"}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_uri_cache_queries_total{job=~\"$job\",instance=~\"$instance\"}[$__interval:] offset $__interval),1)) * 100",
+                  "expr": "sum by (job,instance) (rate(windows_iis_server_uri_cache_hits_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) / (sum by (job,instance) (rate(windows_iis_server_uri_cache_queries_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) > 0) * 100",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
-                  "legendFormat": "{{job}} - {{instance}}",
+                  "legendFormat": "{{instance}}",
                   "refId": "URI cache hit ratio"
                }
             ],
@@ -870,40 +1035,59 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The current metadata cache hit ratio for an IIS server.",
+            "description": "Share of metadata cache lookups on each server that found the metadata in the cache, across all application pools.",
             "fieldConfig": {
                "defaults": {
                   "color": {
                      "fixedColor": "#5794f2",
-                     "mode": "palette-classic"
+                     "mode": "continuous-RdYlGr"
                   },
                   "custom": {
                      "fillOpacity": 30,
-                     "gradientMode": "opacity",
+                     "gradientMode": "scheme",
                      "lineInterpolation": "smooth",
                      "lineWidth": 2,
                      "showPoints": "never"
                   },
+                  "decimals": 1,
+                  "max": 100,
                   "min": 0,
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
                   },
                   "unit": "percent"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Metadata cache hit ratio"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "percent"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 0,
-               "y": 53
+               "y": 56
             },
-            "id": 18,
+            "interval": "2m",
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -917,11 +1101,10 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "increase(windows_iis_server_metadata_cache_hits_total{job=~\"$job\",instance=~\"$instance\"}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_metadata_cache_queries_total{job=~\"$job\",instance=~\"$instance\"}[$__interval:] offset $__interval),1) * 100",
+                  "expr": "sum by (job,instance) (rate(windows_iis_worker_metadata_cache_hits_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) / (sum by (job,instance) (rate(windows_iis_worker_metadata_cache_queries_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) > 0) * 100",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
-                  "legendFormat": "{{job}} - {{instance}}",
+                  "legendFormat": "{{instance}}",
                   "refId": "Metadata cache hit ratio"
                }
             ],
@@ -933,39 +1116,59 @@
                "type": "prometheus",
                "uid": "${prometheus_datasource}"
             },
-            "description": "The current output cache hit ratio for an IIS site.",
+            "description": "Share of output cache lookups on each server that found the response in the cache.",
             "fieldConfig": {
                "defaults": {
                   "color": {
                      "fixedColor": "#5794f2",
-                     "mode": "palette-classic"
+                     "mode": "continuous-RdYlGr"
                   },
                   "custom": {
                      "fillOpacity": 30,
-                     "gradientMode": "opacity",
+                     "gradientMode": "scheme",
                      "lineInterpolation": "smooth",
                      "lineWidth": 2,
                      "showPoints": "never"
                   },
+                  "decimals": 1,
+                  "max": 100,
+                  "min": 0,
                   "thresholds": {
                      "mode": "absolute",
                      "steps": [ ]
                   },
                   "unit": "percent"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Output cache hit ratio"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "percent"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 8,
                "w": 12,
                "x": 12,
-               "y": 53
+               "y": 56
             },
-            "id": 19,
+            "interval": "2m",
             "options": {
                "legend": {
-                  "calcs": [ ],
-                  "displayMode": "list",
-                  "placement": "bottom"
+                  "calcs": [
+                     "lastNotNull",
+                     "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right"
                },
                "tooltip": {
                   "mode": "multi",
@@ -979,11 +1182,10 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "increase(windows_iis_server_output_cache_hits_total{job=~\"$job\",instance=~\"$instance\"}[$__interval:] offset $__interval) / clamp_min(increase(windows_iis_server_output_cache_queries_total{job=~\"$job\",instance=~\"$instance\"}[$__interval:] offset $__interval), 1) * 100",
+                  "expr": "sum by (job,instance) (rate(windows_iis_server_output_cache_hits_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) / (sum by (job,instance) (rate(windows_iis_server_output_cache_queries_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) > 0) * 100",
                   "format": "time_series",
                   "instant": false,
-                  "interval": "2m",
-                  "legendFormat": "{{job}} - {{instance}}",
+                  "legendFormat": "{{instance}}",
                   "refId": "Output cache hit ratio"
                }
             ],
@@ -994,6 +1196,7 @@
       "refresh": "1m",
       "schemaVersion": 39,
       "tags": [
+         "microsoft-iis",
          "microsoft-iis-mixin"
       ],
       "templating": {
@@ -1015,7 +1218,7 @@
                "label": "Job",
                "multi": true,
                "name": "job",
-               "query": "label_values(windows_iis_requests_total{}, job)",
+               "query": "label_values({__name__=~\"windows_iis_requests_total\"}, job)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -1030,7 +1233,22 @@
                "label": "Instance",
                "multi": true,
                "name": "instance",
-               "query": "label_values(windows_iis_requests_total{job=~\"$job\"}, instance)",
+               "query": "label_values({__name__=~\"windows_iis_requests_total\",job=~\"$job\"}, instance)",
+               "refresh": 2,
+               "sort": 1,
+               "type": "query"
+            },
+            {
+               "allValue": ".+",
+               "datasource": {
+                  "type": "prometheus",
+                  "uid": "${prometheus_datasource}"
+               },
+               "includeAll": true,
+               "label": "Site",
+               "multi": true,
+               "name": "site",
+               "query": "label_values({__name__=~\"windows_iis_requests_total\",job=~\"$job\",instance=~\"$instance\"}, site)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -1042,25 +1260,11 @@
                "query": "loki",
                "regex": "",
                "type": "datasource"
-            },
-            {
-               "allValue": ".*",
-               "datasource": {
-                  "type": "prometheus",
-                  "uid": "${prometheus_datasource}"
-               },
-               "includeAll": true,
-               "label": "Site",
-               "multi": true,
-               "name": "site",
-               "query": "label_values(windows_iis_requests_total{job=~\"$job\", instance=~\"$instance\"}, site)",
-               "refresh": 2,
-               "type": "query"
             }
          ]
       },
       "time": {
-         "from": "now-30m",
+         "from": "now-1h",
          "to": "now"
       },
       "timezone": "",

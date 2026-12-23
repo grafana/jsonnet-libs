@@ -32,9 +32,11 @@ local dashboard = import './dashboard.libsonnet';
       groupBy: [shared.clusterLabel, shared.namespaceLabel],
 
       autoscaling: autoscaling.defaults(shared),
+      overview: { variables: [], defaults: {}, minInterval: null },
     },
 
     autoscaling: autoscaling.new(this.config),
+    overview: (import './overview.libsonnet')(this.config),
   } + self.withConfigMixin(config),
 
   // withConfigMixin merges into the library-wide config.
@@ -57,5 +59,8 @@ local dashboard = import './dashboard.libsonnet';
   query:: dashboard.query,
   withViz:: dashboard.withViz,
 
+  promql:: import './promql.libsonnet',
+  colors:: import './colors.libsonnet',
+  variables:: import './variables.libsonnet',
   legacy:: import './legacy.libsonnet',
 }
