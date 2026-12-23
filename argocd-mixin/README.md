@@ -19,8 +19,13 @@ ArgoCD dashbaord provides details on the overall status of the ArgoCD applicatio
 
 ## Alerts Overview
 - ArgoAppOutOfSync: An ArgoCD application has status OutOfSync.
-- ArgoAppSyncFailed: Sync Operation has failed for an ArgoCD Application.
+- ArgoAppSyncFailed: An unsuccessful sync was observed in the last five minutes, with a one-minute pending period. This is a recent-event alert, not the application's current operation phase. A later successful sync does not erase failures still in that window.
 - ArgoAppMissing: An ArgoCD application has status missing.
+
+## How sync failures are detected
+The alert checks for increases in `argocd_app_sync_total` over five minutes. A failed sync can create a new phase series that starts at 1. The alert also counts a positive series that was absent five minutes ago if `argocd_app_info` was already present for the same `job` and `instance` then.
+
+This check avoids treating existing counts on a newly discovered target as fresh failures. It can miss a first failure without target history or report an old count if only the counter disappears and returns.
 
 ## Tools
 To use them, you need to have `mixtool` and `jsonnetfmt` installed. If you have a working Go development environment, it's easiest to run the following:
