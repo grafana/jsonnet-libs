@@ -1,11 +1,12 @@
 exclusions:
-  panel-units-rule:
+  template-job-rule:
+    reason: "The Active Directory dashboard sets allValue to null so the alert list panel filter matches selected hosts exactly"
     entries:
-      - panel: Disk average queue
-      - panel: CPU count
+      - dashboard: Windows Active Directory overview
   template-instance-rule:
-    reason: "These dashboards are designed to be single instance"
+    reason: "These dashboards are designed to be single instance. The Active Directory dashboard sets allValue to null so the alert list panel filter matches selected hosts exactly"
     entries:
       - dashboard: Windows overview
       - dashboard: Windows CPU and system
       - dashboard: Windows disks and filesystems
+      - dashboard: Windows Active Directory overview
