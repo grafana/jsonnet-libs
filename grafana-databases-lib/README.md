@@ -47,6 +47,9 @@ dash.new('my-dashboard', 'My dashboard')
 // + variables, timeSettings, ... see test/dashboard.jsonnet
 ```
 
+Rows can reuse an identical panel. `dblib.elements` assigns IDs in first-seen
+order and rejects different panel definitions with the same name.
+
 Everything reads `config` through `self`, so a config mixin applies wherever it
 is added, and overriding a named panel also changes it in its rows:
 
