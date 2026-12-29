@@ -86,7 +86,7 @@ local jsonSignals =
     },
   };
 
-local signals = signal.unmarshallJsonMulti(jsonSignals, 'otel');
+local signals = signal.unmarshallJsonMulti(jsonSignals, ['otel']);
 
 {
   multiChoice: {
@@ -99,11 +99,11 @@ local signals = signal.unmarshallJsonMulti(jsonSignals, 'otel');
       },
       testGroupSelector: {
         actual: raw[1],
-        expect: { allValue: '.+', datasource: { type: 'prometheus', uid: '${prometheus_datasource}' }, includeAll: true, label: 'Job', multi: true, name: 'job', query: 'label_values(up2{job="integrations/agent"}, job)', refresh: 2, sort: 1, type: 'query' },
+        expect: { allValue: '.+', datasource: { type: 'prometheus', uid: '${prometheus_datasource}' }, includeAll: true, label: 'Job', multi: true, name: 'job', query: 'label_values({__name__=~"up2",job="integrations/agent"}, job)', refresh: 2, sort: 1, type: 'query' },
       },
       testInstanceSelector: {
         actual: raw[2],
-        expect: { allValue: '.+', datasource: { type: 'prometheus', uid: '${prometheus_datasource}' }, includeAll: true, label: 'Instance', multi: true, name: 'instance', query: 'label_values(up2{job="integrations/agent",job=~"$job"}, instance)', refresh: 2, sort: 1, type: 'query' },
+        expect: { allValue: '.+', datasource: { type: 'prometheus', uid: '${prometheus_datasource}' }, includeAll: true, label: 'Instance', multi: true, name: 'instance', query: 'label_values({__name__=~"up2",job="integrations/agent",job=~"$job"}, instance)', refresh: 2, sort: 1, type: 'query' },
       },
       testLokiDs: {
         actual: raw[3],
@@ -121,11 +121,11 @@ local signals = signal.unmarshallJsonMulti(jsonSignals, 'otel');
       },
       testGroupSelector: {
         actual: raw[1],
-        expect: { allValue: '.+', datasource: { type: 'prometheus', uid: '${prometheus_datasource}' }, includeAll: true, label: 'Job', multi: true, name: 'job', query: 'label_values(up2{job="integrations/agent"}, job)', refresh: 2, sort: 1, type: 'query' },
+        expect: { allValue: '.+', datasource: { type: 'prometheus', uid: '${prometheus_datasource}' }, includeAll: true, label: 'Job', multi: true, name: 'job', query: 'label_values({__name__=~"up2",job="integrations/agent"}, job)', refresh: 2, sort: 1, type: 'query' },
       },
       testInstanceSelector: {
         actual: raw[2],
-        expect: { allValue: '.+', datasource: { type: 'prometheus', uid: '${prometheus_datasource}' }, includeAll: false, label: 'Instance', multi: false, name: 'instance', query: 'label_values(up2{job="integrations/agent",job=~"$job"}, instance)', refresh: 2, sort: 1, type: 'query' },
+        expect: { allValue: '.+', datasource: { type: 'prometheus', uid: '${prometheus_datasource}' }, includeAll: false, label: 'Instance', multi: false, name: 'instance', query: 'label_values({__name__=~"up2",job="integrations/agent",job=~"$job"}, instance)', refresh: 2, sort: 1, type: 'query' },
       },
       testLokiDs: {
         actual: raw[3],

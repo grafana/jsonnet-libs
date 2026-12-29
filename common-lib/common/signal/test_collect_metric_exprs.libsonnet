@@ -47,12 +47,12 @@ local jsonSignals = {
   },
 };
 
-local signals = signal.unmarshallJsonMulti(jsonSignals, 'prometheus');
+local signals = signal.unmarshallJsonMulti(jsonSignals, ['prometheus']);
 local exprs = signal.collectMetricExprs(signals);
 
 local groupedSignals = {
-  overview: signal.unmarshallJsonMulti(jsonSignals, 'prometheus'),
-  instance: signal.unmarshallJsonMulti(jsonSignals, 'prometheus'),
+  overview: signal.unmarshallJsonMulti(jsonSignals, ['prometheus']),
+  instance: signal.unmarshallJsonMulti(jsonSignals, ['prometheus']),
 };
 local groupedExprs = signal.collectMetricExprs(groupedSignals);
 

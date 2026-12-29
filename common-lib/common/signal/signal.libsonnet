@@ -77,15 +77,9 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
       for s in std.objectFieldsAll(signalsJson.signals)
     },
 
-  unmarshallJsonMulti(signalsJson, type='prometheus'):
+  unmarshallJsonMulti(signalsJson, type=['prometheus']):
+    assert std.isArray(type) : 'unmarshallJsonMulti: type must be an array, for example ["prometheus"]. Set metricsSource as an array.';
 
-    local typeArr =
-      (
-        if std.type(type) == 'string' then
-          [type]
-        else  //array
-          type
-      );
     local defaultSignalSource = std.get(signalsJson, 'defaultSignalSource', 'prometheus');
 
     self.init(
@@ -130,7 +124,7 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
               else if
                 std.objectHas(signalsJson.signals[s].sources, defaultSignalSource) then defaultSignalSource
             )
-            for sourceName in typeArr
+            for sourceName in type
           ];
           local sourceMaps =
             [
@@ -375,12 +369,9 @@ local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
   getVarMetric(signalsJson, type, defaultSignalSource):
     if std.objectHas(signalsJson, 'discoveryMetric')
     then
-      if std.type(type) == 'array' then
-        std.prune(
-          [std.get(signalsJson.discoveryMetric, t, std.get(signalsJson.discoveryMetric, defaultSignalSource, null)) for t in type]
-        )
-      else
-        std.get(signalsJson.discoveryMetric, type, std.get(signalsJson.discoveryMetric, defaultSignalSource, 'up'))
+      std.prune(
+        [std.get(signalsJson.discoveryMetric, t, std.get(signalsJson.discoveryMetric, defaultSignalSource, null)) for t in type]
+      )
     else 'up',
 
   // Returns the templated PromQL expr for each signal; stub signals
