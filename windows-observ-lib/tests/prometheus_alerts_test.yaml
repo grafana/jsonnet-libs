@@ -156,6 +156,27 @@ tests:
               summary: 'Node has rebooted.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowshostrebooted.md'
 
+  # host1 boots at 39m and is first scraped 6m later. The condition holds from 45m to 48m, so the alert must fire without a for.
+  - interval: 1m
+    input_series:
+      - series: 'windows_system_boot_time_timestamp{instance="host1"}'
+        values: '0x36 _x8 2340x20'
+
+    alert_rule_test:
+      - eval_time: 45m
+        alertname: WindowsNodeHasRebooted
+        exp_alerts:
+          - exp_labels:
+              severity: info
+              instance: host1
+            exp_annotations:
+              description: 'Node host1 has rebooted 360 seconds ago.'
+              summary: 'Node has rebooted.'
+              runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowshostrebooted.md'
+      - eval_time: 49m
+        alertname: WindowsNodeHasRebooted
+        exp_alerts: []
+
   # windows_exporter v0.32.0 and later. Only svc_stopped fires: svc_running runs, svc_manual is manual and svc_trigger is trigger-start.
   - interval: 1m
     input_series:
@@ -444,7 +465,7 @@ tests:
         values: '0+1x1620'
 
     alert_rule_test:
-      - eval_time: 4m
+      - eval_time: 2m
         alertname: WinADHighPasswordChanges
         exp_alerts: []
       - eval_time: 15m
@@ -469,6 +490,37 @@ tests:
                 The number of password changes on host1 is 37.50 which is greater than the threshold of 25. This alert would resolve itself if no new anomalies are detected within 24 hours.
               summary: 'There is a high number of password changes. This may indicate unauthorized changes or attacks.'
       - eval_time: 1600m
+        alertname: WinADHighPasswordChanges
+        exp_alerts: []
+
+  # host1 changes 60 passwords within one minute at 11m. One burst holds the condition from 11m to 14m, so the alert must fire without a for.
+  - interval: 1m
+    input_series:
+      - series: 'windows_ad_sam_password_changes_total{instance="host1"}'
+        values: '0x10 60x1600'
+
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: WinADHighPasswordChanges
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: |
+                The number of password changes on host1 is 60.00 which is greater than the threshold of 25. This alert would resolve itself if no new anomalies are detected within 24 hours.
+              summary: 'There is a high number of password changes. This may indicate unauthorized changes or attacks.'
+      - eval_time: 1000m
+        alertname: WinADHighPasswordChanges
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: host1
+            exp_annotations:
+              description: |
+                The number of password changes on host1 is 60.00 which is greater than the threshold of 25. This alert would resolve itself if no new anomalies are detected within 24 hours.
+              summary: 'There is a high number of password changes. This may indicate unauthorized changes or attacks.'
+      - eval_time: 1500m
         alertname: WinADHighPasswordChanges
         exp_alerts: []
 

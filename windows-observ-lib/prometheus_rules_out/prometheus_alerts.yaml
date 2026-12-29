@@ -206,7 +206,6 @@ groups:
             summary: There is a high number of password changes. This may indicate unauthorized changes or attacks.
           expr: |
             (increase(windows_ad_sam_password_changes_total{}[5m])) > 25
-          for: 5m
           keep_firing_for: 24h
           labels:
             severity: warning
