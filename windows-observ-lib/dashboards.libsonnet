@@ -200,6 +200,7 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
     + g.dashboard.withUid(uid)
     + g.dashboard.withLinks(std.objectValues(links))
     + g.dashboard.withTimezone(timezone)
+    + g.dashboard.withEditable(false)
     + g.dashboard.withRefresh(refresh)
     + g.dashboard.time.withFrom(period)
     + g.dashboard.withVariables(vars)

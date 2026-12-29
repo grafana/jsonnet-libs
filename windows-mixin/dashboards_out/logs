@@ -45,6 +45,7 @@
             }
          ]
       },
+      "editable": false,
       "links": [
          {
             "includeVars": true,
