@@ -142,7 +142,7 @@ Default thresholds can be changed in `config.libsonnet`. Threshold values are st
     alertsHighPendingReplicationOperations: '50',  // count
     alertsHighReplicationSyncRequestFailures: '0',  // count
     alertsHighPasswordChanges: '25',  // count
-    // used only when filteringSelector is empty, otherwise the selector already scopes the job
+    // used unless filteringSelector has a job= or job=~ matcher
     alertsMetricsDownJobName: 'integrations/windows_exporter',
   },
 }

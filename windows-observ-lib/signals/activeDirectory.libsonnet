@@ -2,6 +2,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
 
 function(this)
+  local hasJobMatcher = std.length([m for m in std.split(std.strReplace(this.filteringSelector, ' ', ''), ',') if std.startsWith(m, 'job=')]) > 0;
   {
     filteringSelector: this.filteringSelector,
     groupLabels: this.groupLabels,
@@ -195,8 +196,8 @@ function(this)
         unit: 'short',
         sources: {
           prometheus: {
-            // A non-empty filteringSelector already scopes the job, and a second job matcher could never match.
-            expr: if this.filteringSelector == '' then 'up{job="' + this.alertsMetricsDownJobName + '", %(queriesSelector)s}' else 'up{%(queriesSelector)s}',
+            // Keep the job matcher unless filteringSelector selects a job. Other labels, such as env, match every job's targets.
+            expr: if hasJobMatcher then 'up{%(queriesSelector)s}' else 'up{job="' + this.alertsMetricsDownJobName + '", %(queriesSelector)s}',
             valueMappings: [
               {
                 type: 'value',

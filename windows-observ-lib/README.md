@@ -91,7 +91,7 @@ All keys are optional. Thresholds are strings, because they are rendered into th
 | `alertsHighPendingReplicationOperations` | `'50'` | Count of pending replication operations. |
 | `alertsHighReplicationSyncRequestFailures` | `'0'` | Count of replication sync request failures. |
 | `alertsHighPasswordChanges` | `'25'` | Count of password changes. |
-| `alertsMetricsDownJobName` | `'integrations/windows_exporter'` | Job name checked by `WinADMetricsDown`. |
+| `alertsMetricsDownJobName` | `'integrations/windows_exporter'` | Job matched by `WinADMetricsDown` when `filteringSelector` has no `job=` or `job=~` matcher. |
 | `enableLokiLogs` | `true` | Add the logs dashboard and logs annotations. |
 | `extraLogLabels` | `['channel', 'source', 'keywords', 'level']` | Extra labels of the logs dashboard. |
 | `logsVolumeGroupBy` | `'level'` | Label that groups the logs volume. |
