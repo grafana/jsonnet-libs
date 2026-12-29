@@ -69,7 +69,7 @@ All keys are optional. Thresholds are strings, because they are rendered into th
 | `dashboardTags` | `['windows']` | Tags of all dashboards. |
 | `uid` | `'windows'` | Prefix of all dashboard uids and of the alert group name. |
 | `dashboardNamePrefix` | `''` | Prefix of all dashboard titles. |
-| `metricsSource` | all four sources | Exporter metric schemas to cover. See Metrics sources. |
+| `metricsSource` | all four sources | Array of exporter metric schemas to cover. A string is rejected. See Metrics sources. |
 | `ignoreVolumes` | `'HarddiskVolume.*'` | Regex of volumes excluded from the disk alerts. |
 | `alertsCPUThresholdWarning` | `'90'` | CPU usage percent. |
 | `alertsCPUSaturationThresholdWarning` | `'2'` | Threads waiting per logical processor. |

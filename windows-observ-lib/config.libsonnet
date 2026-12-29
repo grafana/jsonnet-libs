@@ -21,6 +21,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
   // 'prometheus' points to current metrics schema (v0.32.0+).
   // Use any of the above or combination based on your exporter version.
   metricsSource: ['prometheus', 'prometheus_pre_0_32', 'prometheus_pre_0_31', 'prometheus_pre_0_30'],
+  assert std.isArray(self.metricsSource) : 'metricsSource must be an array, for example ["prometheus_pre_0_32"]',
 
   // optional
   ignoreVolumes: 'HarddiskVolume.*',
