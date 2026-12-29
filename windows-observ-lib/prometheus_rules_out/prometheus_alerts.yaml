@@ -87,7 +87,7 @@ groups:
             runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsdiskreadlatencyhigh.md
             summary: Windows disk read latency is high.
           expr: |
-            (rate(windows_logical_disk_read_seconds_total{volume!~"HarddiskVolume.*", }[5m]) / rate(windows_logical_disk_reads_total{volume!~"HarddiskVolume.*", }[5m])) > 0.05
+            (rate(windows_logical_disk_read_seconds_total{volume!~"HarddiskVolume.*", }[5m]) / (rate(windows_logical_disk_reads_total{volume!~"HarddiskVolume.*", }[5m]) > 0)) > 0.05
           for: 15m
           labels:
             severity: warning
@@ -97,7 +97,7 @@ groups:
             runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsdiskwritelatencyhigh.md
             summary: Windows disk write latency is high.
           expr: |
-            (rate(windows_logical_disk_write_seconds_total{volume!~"HarddiskVolume.*", }[5m]) / rate(windows_logical_disk_writes_total{volume!~"HarddiskVolume.*", }[5m])) > 0.05
+            (rate(windows_logical_disk_write_seconds_total{volume!~"HarddiskVolume.*", }[5m]) / (rate(windows_logical_disk_writes_total{volume!~"HarddiskVolume.*", }[5m]) > 0)) > 0.05
           for: 15m
           labels:
             severity: warning

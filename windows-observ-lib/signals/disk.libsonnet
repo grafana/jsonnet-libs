@@ -205,7 +205,7 @@ function(this)
           },
         },
       },
-      // diskReadLatency and diskWriteLatency repeat diskReadTime and diskWriteTime with rate for the alerts. A raw expression cannot switch from the panels' irate.
+      // diskReadLatency and diskWriteLatency repeat diskReadTime and diskWriteTime with rate and a zero guard for the alerts. A raw expression cannot switch from the panels' irate.
       diskReadLatency: {
         name: 'Disk read latency',
         nameShort: 'Read latency',
@@ -215,7 +215,7 @@ function(this)
         sources: {
           // v0.20.0 to v0.32.1 export these counters with the same names and meaning, so one source serves every metricsSource.
           prometheus: {
-            expr: 'rate(windows_logical_disk_read_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) / rate(windows_logical_disk_reads_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s])',
+            expr: 'rate(windows_logical_disk_read_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) / (rate(windows_logical_disk_reads_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) > 0)',
             legendCustomTemplate: '{{ volume }} read latency',
           },
         },
@@ -229,7 +229,7 @@ function(this)
         sources: {
           // v0.20.0 to v0.32.1 export these counters with the same names and meaning, so one source serves every metricsSource.
           prometheus: {
-            expr: 'rate(windows_logical_disk_write_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) / rate(windows_logical_disk_writes_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s])',
+            expr: 'rate(windows_logical_disk_write_seconds_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) / (rate(windows_logical_disk_writes_total{volume!~"' + this.ignoreVolumes + '", %(queriesSelector)s}[%(interval)s]) > 0)',
             legendCustomTemplate: '{{ volume }} write latency',
           },
         },

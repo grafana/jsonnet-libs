@@ -261,6 +261,26 @@ tests:
               summary: 'Windows disk write latency is high.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsdiskwritelatencyhigh.md'
 
+  # Time advances while no operation completes, so the unguarded ratio would be +Inf. The zero guard keeps both alerts out.
+  - interval: 1m
+    input_series:
+      - series: 'windows_logical_disk_read_seconds_total{volume="C:", instance="host1"}'
+        values: '0+1x40'
+      - series: 'windows_logical_disk_reads_total{volume="C:", instance="host1"}'
+        values: '100x40'
+      - series: 'windows_logical_disk_write_seconds_total{volume="C:", instance="host1"}'
+        values: '0+1x40'
+      - series: 'windows_logical_disk_writes_total{volume="C:", instance="host1"}'
+        values: '100x40'
+
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: WindowsDiskReadLatencyHigh
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: WindowsDiskWriteLatencyHigh
+        exp_alerts: []
+
   # eth0 has errors on 2% of packets. eth1 has 0.25%. eth2 has errors but no packets, so the zero guard keeps it out.
   - interval: 1m
     input_series:
