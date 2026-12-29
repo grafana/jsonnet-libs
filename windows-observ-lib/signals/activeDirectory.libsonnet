@@ -1,4 +1,3 @@
-local commonlib = import 'common-lib/common/main.libsonnet';
 local xtd = import 'github.com/jsonnet-libs/xtd/main.libsonnet';
 
 function(this)

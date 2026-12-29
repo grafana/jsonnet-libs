@@ -1,5 +1,3 @@
-local commonlib = import 'common-lib/common/main.libsonnet';
-
 function(this)
   {
     filteringSelector: this.logsFilteringSelector,

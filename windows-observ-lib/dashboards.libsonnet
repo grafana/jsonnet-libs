@@ -29,7 +29,6 @@ local logslib = import 'github.com/grafana/jsonnet-libs/logs-lib/logs/main.libso
     local period = this.config.dashboardPeriod;
     local timezone = this.config.dashboardTimezone;
     local panels = this.grafana.panels;
-    local stat = g.panel.stat;
     {
       fleet:
         local title = prefix + 'Windows fleet overview';
