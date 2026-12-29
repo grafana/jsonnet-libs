@@ -52,7 +52,8 @@
             "includeVars": true,
             "keepTime": true,
             "tags": [
-               "windows"
+               "windows",
+               "active-directory"
             ],
             "title": "All Windows Active Directory dashboards",
             "type": "dashboards"
@@ -257,7 +258,8 @@
       "refresh": "1m",
       "schemaVersion": 39,
       "tags": [
-         "windows"
+         "windows",
+         "active-directory"
       ],
       "templating": {
          "list": [

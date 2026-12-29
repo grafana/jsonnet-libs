@@ -3,6 +3,7 @@
     enableADDashboard: true,
     groupLabels: ['job'],
     uid: 'active-directory',
+    dashboardTags: ['windows', 'active-directory'],
     prometheusDatasourceRegex: 'Prometheus|Cortex|Mimir|grafanacloud-.+-prom',
     lokiDatasourceRegex: 'Loki|.+logs',
     // The `query` template function is only supported by Prometheus/Mimir (datasource-managed) rule evaluation.
