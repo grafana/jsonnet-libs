@@ -16,9 +16,25 @@ The logs dashboard can be disabled with `enableLokiLogs: false`.
 
 ## Alerts
 
-The alerts come from the lib and cover CPU, memory, disks, network, time sync, reboots and services.
-`make` leaves `prometheus_rules_out/` empty in this directory. The lib renders, lints and tests the alerts in `windows-observ-lib/prometheus_rules_out/`.
+The alerts come from the lib:
+
+- WindowsCPUHighUsage
+- WindowsCPUSaturation
+- WindowsMemoryHighUtilization
+- WindowsDiskAlmostOutOfSpace
+- WindowsDiskDriveNotHealthy
+- WindowsDiskReadLatencyHigh
+- WindowsDiskWriteLatencyHigh
+- WindowsNetworkErrors
+- WindowsNTPClientDelay
+- WindowsNTPTimeOffset
+- WindowsNodeHasRebooted
+- WindowsServiceNotRunning
+- WindowsServiceNotHealthy
+
 The Active Directory alerts are added when `enableADDashboard` is `true`.
+
+`make` leaves `prometheus_rules_out/` empty in this directory. The lib renders, lints and tests the alerts in `windows-observ-lib/prometheus_rules_out/`. To import them into Prometheus, render them with `mixtool generate alerts mixin.libsonnet -a prometheus_alerts.yaml`.
 
 ## Change the configuration
 

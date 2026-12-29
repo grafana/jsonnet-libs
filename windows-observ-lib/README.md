@@ -69,7 +69,7 @@ All keys are optional. Thresholds are strings, because they are rendered into th
 | `dashboardTags` | `['windows']` | Tags of all dashboards. |
 | `uid` | `'windows'` | Prefix of all dashboard uids and of the alert group name. |
 | `dashboardNamePrefix` | `''` | Prefix of all dashboard titles. |
-| `metricsSource` | all four sources | Array of exporter metric schemas to cover. A string is rejected. See Metrics sources. |
+| `metricsSource` | every source in Metrics sources | Array of exporter metric schemas to cover. A string is rejected. See Metrics sources. |
 | `ignoreVolumes` | `'HarddiskVolume.*'` | Regex of volumes excluded from the disk alerts. |
 | `alertsCPUThresholdWarning` | `'90'` | CPU usage percent. |
 | `alertsCPUSaturationThresholdWarning` | `'2'` | Threads waiting per logical processor. |
@@ -104,7 +104,7 @@ All keys are optional. Thresholds are strings, because they are rendered into th
 
 ## Alerts
 
-The rule group is named `windows-alerts-<uid>`. The four `WinAD*` alerts render only with `enableADDashboard: true`.
+The rule group is named `windows-alerts-<uid>`. The `WinAD*` alerts render only with `enableADDashboard: true`. `WindowsServiceNotHealthy` renders only when `metricsSource` includes `prometheus_pre_0_30`.
 
 | Alert | Severity | Description |
 |---|---|---|
@@ -139,11 +139,11 @@ The runbook links point to the upstream windows_exporter runbooks. Their thresho
 | `prometheus_pre_0_31` | v0.30.x |
 | `prometheus_pre_0_30` | before v0.30.0 |
 
-The default lists all four.
+The default lists every source.
 
 `WindowsServiceNotRunning` needs windows_exporter v0.32.0 or later, which adds the `trigger_start` label. The rule renders only when `metricsSource` includes `prometheus`.
 
-Set `alertsServiceSelector` to add matchers to all three service selectors of this rule, i.e. `service!~"sppsvc|gupdate"`. It does not affect panels or other alerts.
+Set `alertsServiceSelector` to add matchers to every service selector of this rule, i.e. `service!~"sppsvc|gupdate"`. It does not affect panels or other alerts.
 
 ## Collectors used:
 
