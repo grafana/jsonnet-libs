@@ -201,9 +201,13 @@
                                     This exceeds the threshold of %s%%.
                                   ||| % [instanceLabel, config.alertDiskUsageThresholdCritical]
                                   + queryDescription(|||
-                                    Current disk free: {{ with printf `windows_logical_disk_free_bytes{volume="%%s", %(instanceLabel)s="%%s", %(filteringSelector)s}` $labels.volume $labels.%(instanceLabel)s | query | first | value | humanize }}{{ . }}{{ end }}.
-                                    Total disk size: {{ with printf `windows_logical_disk_size_bytes{volume="%%s", %(instanceLabel)s="%%s", %(filteringSelector)s}` $labels.volume $labels.%(instanceLabel)s | query | first | value | humanize }}{{ . }}{{ end }}.
-                                  ||| % { instanceLabel: instanceLabel, filteringSelector: config.filteringSelector })
+                                    Current disk free: {{ with printf `%(diskFree)s` $labels.volume $labels.%(instanceLabel)s | query | first | value | humanize }}{{ . }}{{ end }}.
+                                    Total disk size: {{ with printf `%(diskTotal)s` $labels.volume $labels.%(instanceLabel)s | query | first | value | humanize }}{{ . }}{{ end }}.
+                                  ||| % {
+                                    instanceLabel: instanceLabel,
+                                    diskFree: signals.disk.diskFree.withFilteringSelectorMixin('volume="%[1]s", ' + instanceLabel + '="%[2]s"').asRuleExpression(),
+                                    diskTotal: signals.disk.diskTotal.withFilteringSelectorMixin('volume="%[1]s", ' + instanceLabel + '="%[2]s"').asRuleExpression(),
+                                  })
                                   + |||
                                     Consider cleaning up unnecessary files or increasing disk capacity.
                                   |||,

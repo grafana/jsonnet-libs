@@ -56,8 +56,8 @@ groups:
             description: |
                 Disk space on volume {{ $labels.volume }} of host {{ $labels.instance }} is critically low, with {{ printf "%.2f" $value }}% of total space used.
                 This exceeds the threshold of 90%.
-                Current disk free: {{ with printf `windows_logical_disk_free_bytes{volume="%s", instance="%s", }` $labels.volume $labels.instance | query | first | value | humanize }}{{ . }}{{ end }}.
-                Total disk size: {{ with printf `windows_logical_disk_size_bytes{volume="%s", instance="%s", }` $labels.volume $labels.instance | query | first | value | humanize }}{{ . }}{{ end }}.
+                Current disk free: {{ with printf `windows_logical_disk_free_bytes{volume!~"HarddiskVolume.*", volume="%[1]s", instance="%[2]s"}` $labels.volume $labels.instance | query | first | value | humanize }}{{ . }}{{ end }}.
+                Total disk size: {{ with printf `windows_logical_disk_size_bytes{volume!~"HarddiskVolume.*", volume="%[1]s", instance="%[2]s"}` $labels.volume $labels.instance | query | first | value | humanize }}{{ . }}{{ end }}.
                 Consider cleaning up unnecessary files or increasing disk capacity.
             runbook_url: https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowsdiskalmostfull.md
             summary: Disk is almost full on Windows host.
