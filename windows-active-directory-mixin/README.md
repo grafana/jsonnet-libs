@@ -6,7 +6,7 @@ The Windows Active Directory mixin contains the following dashboards:
 - Windows Active Directory overview
 - Windows logs
 
-and the following alerts:
+and the following Active Directory alerts, in addition to the Windows host alerts listed in [Alerts overview](#alerts-overview):
 
 - WinADHighPendingReplicationOperations
 - WinADHighReplicationSyncRequestFailures
@@ -174,7 +174,7 @@ go install github.com/google/go-jsonnet/cmd/jsonnetfmt@latest
 The files in `dashboards_out` need to be imported
 into your Grafana server. The exact details will be depending on your environment.
 
-`prometheus_alerts.yaml` needs to be imported into Prometheus.
+`make` leaves `prometheus_rules_out/` empty in this directory, because the alerts come from the lib. To import them into Prometheus, render them with `mixtool generate alerts mixin.libsonnet -a prometheus_alerts.yaml`.
 
 ## Generate dashboards and alerts
 Edit `config.libsonnet` if required and then build JSON dashboard files for Grafana:
