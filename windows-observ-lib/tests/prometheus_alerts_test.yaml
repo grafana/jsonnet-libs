@@ -156,21 +156,21 @@ tests:
               summary: 'Node has rebooted.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowshostrebooted.md'
 
-  # host1 boots at 39m and is first scraped 6m later. The condition holds from 45m to 48m, so the alert must fire without a for.
+  # host1 boots at 39m and is first scraped 8m later. The condition holds at 47m and 48m only, so the alert must fire without a for.
   - interval: 1m
     input_series:
       - series: 'windows_system_boot_time_timestamp{instance="host1"}'
-        values: '0x36 _x8 2340x20'
+        values: '0x36 _x10 2340x20'
 
     alert_rule_test:
-      - eval_time: 45m
+      - eval_time: 47m
         alertname: WindowsNodeHasRebooted
         exp_alerts:
           - exp_labels:
               severity: info
               instance: host1
             exp_annotations:
-              description: 'Node host1 has rebooted 360 seconds ago.'
+              description: 'Node host1 has rebooted 480 seconds ago.'
               summary: 'Node has rebooted.'
               runbook_url: 'https://github.com/prometheus-community/windows_exporter/blob/v0.32.1/docs/runbooks/windowshostrebooted.md'
       - eval_time: 49m
@@ -493,14 +493,17 @@ tests:
         alertname: WinADHighPasswordChanges
         exp_alerts: []
 
-  # host1 changes 60 passwords within one minute at 11m. One burst holds the condition from 11m to 14m, so the alert must fire without a for.
+  # host1 changes 60 passwords within one minute at 11m. One burst holds the condition from 11m to 14m, so a for of 2m fires at 13m.
   - interval: 1m
     input_series:
       - series: 'windows_ad_sam_password_changes_total{instance="host1"}'
         values: '0x10 60x1600'
 
     alert_rule_test:
-      - eval_time: 11m
+      - eval_time: 12m
+        alertname: WinADHighPasswordChanges
+        exp_alerts: []
+      - eval_time: 13m
         alertname: WinADHighPasswordChanges
         exp_alerts:
           - exp_labels:

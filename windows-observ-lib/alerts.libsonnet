@@ -69,7 +69,8 @@
           signals.activeDirectory.adPasswordChanges.asRuleExpression(),
           config.alertsHighPasswordChanges,
         ],
-        // No for: one burst holds increase[5m] above the threshold for under 5m, the shortest reliable for on Grafana Cloud.
+        // 2m, under the 5m default, because one burst holds increase[5m] above the threshold for only 4m.
+        'for': '2m',
         keep_firing_for: '24h',
         labels: {
           severity: 'warning',
@@ -330,7 +331,7 @@
                  },
                  {
                    alert: 'WindowsNodeHasRebooted',
-                   // No for: the condition holds only until uptime passes the threshold, which can be under 5m after a slow boot.
+                   // No for: the condition holds only until uptime passes the threshold, which can be under 2m after a slow boot.
                    // last_over_time keeps the pre-reboot uptime when the host was down for longer than the 5m lookback.
                    expr: |||
                      (%(uptime)s) < %(threshold)s
