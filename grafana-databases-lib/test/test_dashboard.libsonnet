@@ -176,6 +176,22 @@ test.new(std.thisFile)
   ),
 )
 + test.case.new(
+  name='Datasource labels can distinguish plugins without changing variable names',
+  test=(
+    local variables = [
+      dblib.variables.datasource('prometheus_datasource', label='Prometheus data source'),
+      dblib.variables.datasource('loki_datasource', 'loki', 'Loki data source'),
+    ];
+    test.expect.eq(
+      actual=[[v.spec.name, v.spec.pluginId, v.spec.label] for v in variables],
+      expected=[
+        ['prometheus_datasource', 'prometheus', 'Prometheus data source'],
+        ['loki_datasource', 'loki', 'Loki data source'],
+      ],
+    )
+  ),
+)
++ test.case.new(
   name='Overview traffic panels use the declared datasource and expose rates and durations',
   test=(
     local overview = dblib.new({ overview+: { variables: [dblib.variables.datasource()] } }).overview;
