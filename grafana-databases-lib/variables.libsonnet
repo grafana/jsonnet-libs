@@ -20,8 +20,9 @@ local allSelection = {
 };
 
 {
-  datasource(name='datasource', pluginId='prometheus'):: variable('DatasourceVariable', {
+  datasource(name='datasource', pluginId='prometheus', label='Data source'):: variable('DatasourceVariable', {
     name: name,
+    label: label,
     pluginId: pluginId,
     refresh: 'onDashboardLoad',
     regex: '',

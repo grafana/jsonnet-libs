@@ -133,6 +133,10 @@ Pass `allByDefault=true` to `dblib.variables.labels` to enable multiple
 selections and start with **All** selected. Use a regex matcher (`=~`) for
 that variable in PromQL so the initial `.*` matches every value.
 
+The datasource dropdown defaults to `Data source`. To distinguish multiple
+datasources, pass a label such as
+`dblib.variables.datasource('loki_datasource', 'loki', label='Loki data source')`.
+
 Build the dashboard with `databases.overview.dashboard(uid, title, rows)`.
 It opens on the last hour with a shared crosshair across panels.
 Set `config.overview.defaults` to a map of variable names to initial values
