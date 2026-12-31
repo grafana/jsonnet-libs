@@ -1,8 +1,4 @@
 exclusions:
-  panel-units-rule:
-    entries:
-      - panel: Disk average queue
-      - panel: CPU count
   template-instance-rule:
     reason: "These dashboards are designed to be single instance"
     entries:

@@ -2,7 +2,7 @@
 rule {
   match {
     kind = "alerting"
-    name = "WindowsDiskAlmostOutOfSpace"
+    name = "WindowsDiskAlmostOutOfSpace|WindowsDiskReadLatencyHigh|WindowsDiskWriteLatencyHigh"
   }
   disable = ["promql/regexp"]
 }

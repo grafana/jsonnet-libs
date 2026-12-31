@@ -1,16 +1,10 @@
 local windowsobservlib = import '../windows-observ-lib/main.libsonnet';
-local alerts = import './alerts/alerts.libsonnet';
 local g = import './g.libsonnet';
-local var = g.dashboard.variable;
 local config = (import './config.libsonnet')._config;
 local activedirectorymixin =
   windowsobservlib.new()
-
-  {
-    config+: config,
-  }
-
-  {
+  + windowsobservlib.withConfigMixin(config)
+  + {
     grafana+: {
       local link = g.dashboard.link,
       links: {
@@ -20,25 +14,17 @@ local activedirectorymixin =
           + link.dashboards.options.withKeepTime(true)
           + link.dashboards.options.withAsDropdown(true),
       },
-      variables+: {
-        datasources+: {
-          loki+: var.datasource.withRegex('Loki|.+logs'),
-          prometheus+: var.datasource.withRegex('Prometheus|Cortex|Mimir|grafanacloud-.+-prom'),
-        },
-      },
-
     },
   };
 
 local activedirectorydashboards = ['activedirectory', 'logs'];
-local selectedDashboards = {
-  [key]: activedirectorymixin.grafana.dashboards[key]
-  for key in activedirectorydashboards
-  if key in activedirectorymixin.grafana.dashboards
-};
 
 {
-  grafanaDashboards+:: selectedDashboards,
+  grafanaDashboards+:: {
+    [key]: activedirectorymixin.grafana.dashboards[key]
+    for key in activedirectorydashboards
+    if key in activedirectorymixin.grafana.dashboards
+  },
   prometheusAlerts+:: activedirectorymixin.prometheus.alerts,
   prometheusRules+:: activedirectorymixin.prometheus.recordingRules,
 }

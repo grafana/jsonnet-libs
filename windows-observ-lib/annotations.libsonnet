@@ -1,4 +1,3 @@
-local g = import './g.libsonnet';
 local commonlib = import 'common-lib/common/main.libsonnet';
 
 {
@@ -8,10 +7,7 @@ local commonlib = import 'common-lib/common/main.libsonnet';
 
     reboot: commonlib.annotations.reboot.new(
               title='Reboot',
-              target=signals.system.bootTime.asTarget() +
-                     {
-                       expr: signals.system.bootTime.asPanelExpression() + '*1000 > $__from < $__to',
-                     },
+              target=signals.system.bootTime.withExprWrappersMixin(['(', ')*1000 > $__from < $__to']).asTarget(),
               instanceLabels=std.join(',', config.instanceLabels),
             )
             + commonlib.annotations.base.withTagKeys(std.join(',', config.groupLabels + config.instanceLabels)),

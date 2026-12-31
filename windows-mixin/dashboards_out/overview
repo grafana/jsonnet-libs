@@ -21,7 +21,7 @@
                   "uid": "${prometheus_datasource}"
                },
                "enable": true,
-               "expr": "windows_system_boot_time_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"}\nor\nwindows_system_boot_time_timestamp{job=~\"$job\",instance=~\"$instance\"}\nor\nwindows_system_system_up_time{job=~\"$job\",instance=~\"$instance\"}*1000 > $__from < $__to",
+               "expr": "(\n  windows_system_boot_time_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to\nor\n(\n  windows_system_boot_time_timestamp{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to\nor\n(\n  windows_system_system_up_time{job=~\"$job\",instance=~\"$instance\"}\n)*1000 > $__from < $__to",
                "hide": true,
                "iconColor": "#fade2a",
                "name": "Reboot",
@@ -45,8 +45,10 @@
             }
          ]
       },
+      "editable": false,
       "links": [
          {
+            "includeVars": true,
             "keepTime": true,
             "title": "Back to Windows fleet",
             "type": "link",
@@ -72,7 +74,7 @@
                "x": 0,
                "y": 0
             },
-            "id": 1,
+            "panels": [ ],
             "title": "Overview",
             "type": "row"
          },
@@ -103,7 +105,21 @@
                      ]
                   },
                   "unit": "dtdurations"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "System uptime"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "dtdurations"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 2,
@@ -111,7 +127,6 @@
                "x": 0,
                "y": 1
             },
-            "id": 2,
             "options": {
                "colorMode": "value",
                "graphMode": "none",
@@ -158,8 +173,23 @@
                            "value": null
                         }
                      ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "OS information"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 2,
@@ -167,7 +197,6 @@
                "x": 6,
                "y": 1
             },
-            "id": 3,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -214,8 +243,23 @@
                            "value": null
                         }
                      ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "OS information"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 2,
@@ -223,7 +267,6 @@
                "x": 12,
                "y": 1
             },
-            "id": 4,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -270,8 +313,23 @@
                            "value": null
                         }
                      ]
+                  },
+                  "unit": "short"
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "OS information"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "short"
+                        }
+                     ]
                   }
-               }
+               ]
             },
             "gridPos": {
                "h": 2,
@@ -279,7 +337,6 @@
                "x": 18,
                "y": 1
             },
-            "id": 5,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -328,7 +385,21 @@
                      ]
                   },
                   "unit": "none"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "CPU count"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "none"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 2,
@@ -336,7 +407,6 @@
                "x": 0,
                "y": 3
             },
-            "id": 6,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -384,7 +454,21 @@
                      ]
                   },
                   "unit": "bytes"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Memory total"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "bytes"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 2,
@@ -392,7 +476,6 @@
                "x": 6,
                "y": 3
             },
-            "id": 7,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -440,7 +523,21 @@
                      ]
                   },
                   "unit": "bytes"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Page file total"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "bytes"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 2,
@@ -448,7 +545,6 @@
                "x": 12,
                "y": 3
             },
-            "id": 8,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -496,7 +592,21 @@
                      ]
                   },
                   "unit": "bytes"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "C: drive"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "bytes"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 2,
@@ -504,7 +614,6 @@
                "x": 18,
                "y": 3
             },
-            "id": 9,
             "options": {
                "graphMode": "none",
                "reduceOptions": {
@@ -538,7 +647,7 @@
                "x": 24,
                "y": 5
             },
-            "id": 10,
+            "panels": [ ],
             "title": "CPU",
             "type": "row"
          },
@@ -567,7 +676,21 @@
                      ]
                   },
                   "unit": "percent"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "CPU usage"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "percent"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -575,7 +698,6 @@
                "x": 0,
                "y": 6
             },
-            "id": 11,
             "options": {
                "colorMode": "value",
                "reduceOptions": {
@@ -591,7 +713,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))",
+                  "expr": "100 - (avg without (mode,core) (rate(windows_cpu_time_seconds_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))\nor\n100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "CPU usage",
@@ -628,7 +750,21 @@
                      "steps": [ ]
                   },
                   "unit": "percent"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "CPU usage"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "percent"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -636,7 +772,6 @@
                "x": 6,
                "y": 6
             },
-            "id": 12,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -654,7 +789,7 @@
                      "type": "prometheus",
                      "uid": "${prometheus_datasource}"
                   },
-                  "expr": "100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))",
+                  "expr": "100 - (avg without (mode,core) (rate(windows_cpu_time_seconds_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))\nor\n100 - (avg without (mode,core) (rate(windows_cpu_time_total{mode=\"idle\", job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])*100))",
                   "format": "time_series",
                   "instant": false,
                   "legendFormat": "CPU usage",
@@ -672,7 +807,7 @@
                "x": 24,
                "y": 12
             },
-            "id": 13,
+            "panels": [ ],
             "title": "Memory",
             "type": "row"
          },
@@ -701,7 +836,21 @@
                      ]
                   },
                   "unit": "percent"
-               }
+               },
+               "overrides": [
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Memory usage"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "percent"
+                        }
+                     ]
+                  }
+               ]
             },
             "gridPos": {
                "h": 6,
@@ -709,7 +858,6 @@
                "x": 0,
                "y": 13
             },
-            "id": 14,
             "options": {
                "colorMode": "value",
                "reduceOptions": {
@@ -764,6 +912,30 @@
                "overrides": [
                   {
                      "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Memory used"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "bytes"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byFrameRefID",
+                        "options": "Memory total"
+                     },
+                     "properties": [
+                        {
+                           "id": "unit",
+                           "value": "bytes"
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
                         "id": "byRegexp",
                         "options": ".*(T|t)otal.*"
                      },
@@ -799,7 +971,6 @@
                "x": 6,
                "y": 13
             },
-            "id": 15,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -846,7 +1017,7 @@
                "x": 24,
                "y": 19
             },
-            "id": 16,
+            "panels": [ ],
             "title": "Disk",
             "type": "row"
          },
@@ -904,7 +1075,6 @@
                "x": 0,
                "y": 20
             },
-            "id": 17,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -1070,7 +1240,6 @@
                "x": 12,
                "y": 20
             },
-            "id": 18,
             "pluginVersion": "v11.4.0",
             "targets": [
                {
@@ -1198,7 +1367,7 @@
                "x": 24,
                "y": 28
             },
-            "id": 19,
+            "panels": [ ],
             "title": "Network",
             "type": "row"
          },
@@ -1252,7 +1421,6 @@
                "x": 0,
                "y": 29
             },
-            "id": 20,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -1341,7 +1509,6 @@
                "x": 12,
                "y": 29
             },
-            "id": 21,
             "options": {
                "legend": {
                   "calcs": [ ],
@@ -1415,7 +1582,7 @@
          }
       ],
       "refresh": "1m",
-      "schemaVersion": 36,
+      "schemaVersion": 39,
       "tags": [
          "windows"
       ],
@@ -1438,7 +1605,7 @@
                "label": "Job",
                "multi": true,
                "name": "job",
-               "query": "label_values(windows_os_info{}, job)",
+               "query": "label_values({__name__=~\"windows_os_info\"}, job)",
                "refresh": 2,
                "sort": 1,
                "type": "query"
@@ -1453,7 +1620,7 @@
                "label": "Instance",
                "multi": false,
                "name": "instance",
-               "query": "label_values(windows_os_info{job=~\"$job\"}, instance)",
+               "query": "label_values({__name__=~\"windows_os_info\",job=~\"$job\"}, instance)",
                "refresh": 2,
                "sort": 1,
                "type": "query"

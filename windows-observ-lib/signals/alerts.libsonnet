@@ -1,5 +1,3 @@
-local commonlib = import 'common-lib/common/main.libsonnet';
-
 function(this)
   {
     filteringSelector: this.filteringSelector,
@@ -10,6 +8,7 @@ function(this)
     aggFunction: 'avg',
     discoveryMetric: {
       prometheus: 'ALERTS',
+      prometheus_pre_0_32: self.prometheus,
     },
     signals: {
       alertsCritical: {
@@ -20,7 +19,7 @@ function(this)
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'count by (%(agg)s) (max_over_time(ALERTS{%(queriesSelector)s, alertstate="firing", severity="critical"}[1m])) * group by (%(agg)s) (windows_os_info{%(queriesSelector)s})',
+            expr: 'count by (%(agg)s) (max_over_time(ALERTS{alertstate="firing", severity="critical", %(queriesSelector)s}[1m])) * group by (%(agg)s) (windows_os_info{%(queriesSelector)s})',
           },
         },
       },
@@ -32,7 +31,7 @@ function(this)
         unit: 'short',
         sources: {
           prometheus: {
-            expr: 'count by (%(agg)s) (max_over_time(ALERTS{%(queriesSelector)s, alertstate="firing", severity="warning"}[1m])) * group by (%(agg)s) (windows_os_info{%(queriesSelector)s})',
+            expr: 'count by (%(agg)s) (max_over_time(ALERTS{alertstate="firing", severity="warning", %(queriesSelector)s}[1m])) * group by (%(agg)s) (windows_os_info{%(queriesSelector)s})',
           },
         },
       },
