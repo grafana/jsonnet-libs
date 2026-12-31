@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "packageRules": [
+    {
+      "description": "Exclude mixin vendoring from lockfile maintenance",
+      "matchFileNames": ["**/jsonnetfile.json", "**/jsonnetfile.lock.json"],
+      "lockFileMaintenance": {
+        "enabled": false
+      }
+    }
+  ]
+}
