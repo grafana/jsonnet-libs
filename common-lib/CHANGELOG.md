@@ -1,3 +1,6 @@
+# 0.7.0
+- [Signal] breaking: `unmarshallJsonMulti()` requires `type` to be an array, for example `['prometheus']`. A string made `std.member` a substring test, so `prometheus` also matched `prometheus_pre_0_32`.
+
 # 0.6.6
 - [Panels] feat: add `percentageUnit` styles for generic timeSeries, stat and table panels (0-1 ratios).
 

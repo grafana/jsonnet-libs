@@ -242,7 +242,7 @@ Same as example 1, but you can actually merge multiple sources together in one q
 
 ```jsonnet
 local jsonSignals = <see example1>;
-local signals = signal.unmarshallJsonMulti(jsonSignals,type=['prometheus','opentelemetry]);
+local signals = signal.unmarshallJsonMulti(jsonSignals,type=['prometheus','opentelemetry']);
 ```
 
 This would make your dashboards and alerts universal, suitable for multiple sources.
