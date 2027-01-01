@@ -98,7 +98,11 @@
 
     local panels = std.flattenArrays([r.panels for r in rows]);
     local unique = std.foldl(
-      function(acc, p) if std.objectHas(acc.byName, p.name) then acc else acc { names+: [p.name], byName+: { [p.name]: p } },
+      function(acc, p)
+        if std.objectHas(acc.byName, p.name) then
+          assert acc.byName[p.name] == p : "Conflicting definitions for panel '%s'" % p.name;
+          acc
+        else acc { names+: [p.name], byName+: { [p.name]: p } },
       panels,
       { names: [], byName: {} },
     );
